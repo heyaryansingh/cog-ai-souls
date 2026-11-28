@@ -478,8 +478,8 @@ func step_boss():
     if b_pos.length() > ARENA_R: b_pos = b_pos.normalized() * ARENA_R
     # bodies don't overlap
     var sep := p_pos - b_pos; sep.y = 0
-    if sep.length() < 1.3:
-        p_pos = b_pos + sep.normalized() * 1.3
+    if sep.length() < 2.0:
+        p_pos = b_pos + sep.normalized() * 2.0
 
 func body_seg_player() -> Array:
     return [p_pos + Vector3(0, 0.25, 0), p_pos + Vector3(0, 1.45, 0)]
@@ -566,14 +566,10 @@ func update_camera():
     away = away.normalized()
     var target := cam.position
     # pull back along the lock-on line as far as the courtyard allows; if the wall is too close, swing sideways
-    var best_dir := away; var best_t := 0.0; var best_s := -99.0
-    for k in [0, 1, -1, 2, -2, 3, -3]:
-        var dir := away.rotated(Vector3.UP, k * 0.45)
-        var tt := ray_in_circle(p_pos, dir, ARENA_R - 0.6)
-        var sc := minf(tt, 7.0) - 0.8 * absf(k)
-        if sc > best_s: best_s = sc; best_t = tt; best_dir = dir
-    var dist := clampf(best_t, 1.2, 7.0)
-    var want := p_pos + best_dir * dist + Vector3(0, 3.0 + 0.25 * (7.0 - dist), 0)
+    # behind the player on the lock-on line; with a wall behind, come in closer and higher (over the shoulder)
+    var tt := ray_in_circle(p_pos, away, ARENA_R - 0.6)
+    var dist := clampf(tt, 0.8, 7.0)
+    var want := p_pos + away * dist + Vector3(0, 3.0 + 0.45 * (7.0 - dist), 0) + away.cross(Vector3.UP) * 0.8
     cam.position = want if t < 2 else target.lerp(want, 0.25)
     cam.look_at((p_pos * 0.45 + b_pos * 0.55) + Vector3(0, 2.6, 0), Vector3.UP)
 
