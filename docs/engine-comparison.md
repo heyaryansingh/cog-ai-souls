@@ -45,3 +45,15 @@ close sweeps reach more often) gave 28/60 (`results/godot_lp_s{2,3}_v0.jsonl`).
 Reading: the boss is now too easy for this planner: the benchmark is saturated. Next: a harder, more
 souls-like boss (more moves incl. delayed and area attacks, faster tracking, punishes rolls), then honest
 perception (read the boss's pose instead of being told its move).
+
+## G2: boss v2 "the Unbowed" (Nov 28)
+Same planner and protocol against boss v2 (faster tracking, roll reading, shockwaves on chop/leap, whirlwind,
+shorter recoveries, 1.6 m reach): **4/90 wins** (1/30, 1/30, 2/30), mean damage dealt ~51%. No learning trend
+within 30 fights. The benchmark is no longer saturated.
+
+## G3: two-step plans vs boss v2 (Nov 28)
+Planner now scores each of its top 3 first actions with the best of 5 follow-ups (roll back/left/right, guard,
+light), so "attack then roll out" is valued as a plan rather than greedily. Same protocol as G2:
+**3/90 wins** (0, 2, 1) vs 4/90; mean damage dealt 56.8% vs 50.9% (per seed 58/58/55 vs 49/52/52).
+Reading: deeper plans make the agent hit harder but do not keep it alive; wins are flat. The bottleneck is
+surviving boss v2's strings, not choosing what to do after an attack.

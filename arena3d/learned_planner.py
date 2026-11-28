@@ -188,23 +188,27 @@ class LearnedPlanner:
         if L: return L[int(self.rng.integers(len(L)))]
         return None
 
-    def _imagine(self, o, a):
+    def _seg(self, a, k0, p0, ang):
+        """One action segment of my own body in imagination: (btn, dir, body, start, start pos, angle, free_at)."""
+        btn, di = a % N_BUTTONS, a // N_BUTTONS
+        body = self._body(a) if btn not in (NONE, GUARD) else None
+        if btn in (ROLL, LIGHT, HEAVY, BACKSTEP, HEAL) and body is None:
+            body = (np.zeros((20, 2)), 20)
+        free = body[1] if body is not None else max(1, (6 if di else 1) // self.wm.dt)
+        mv = _rot(np.array([1.0, 0.0]), ang + (di - 1) * np.pi / 4) if di else np.zeros(2)
+        return dict(btn=btn, di=di, body=body, k0=k0, p0=p0.copy(), ang=ang, free=k0 + free, mv=mv)
+
+    def _imagine(self, o, a, a2=None):
         wm = self.wm; c = wm.cur
         if c is None: return 0.0
-        btn, di = a % N_BUTTONS, a // N_BUTTONS
-        # boss: current instance continues from tau
+        dt = wm.dt
         tau = len(c["path"]) - 1
         inst = wm.sample_inst(c["a"], tau + 1)
         ba, bxy0, byaw0 = c["a"], c["xy0"], c["yaw0"]
         p = o["player_xy"].copy(); to_b = o["boss_xy"] - p; ang0 = float(np.arctan2(to_b[1], to_b[0]))
-        body = self._body(a) if btn != NONE and btn != GUARD else None
-        if btn in (ROLL, LIGHT, HEAVY, BACKSTEP, HEAL) and body is None:
-            body = (np.zeros((20, 2)), 20)
-        dt = wm.dt; free_at = body[1] if body is not None else max(1, (6 if di else 1) // dt)
+        sg = self._seg(a, 0, p, ang0); first = sg
         hit_inst = 0.0; taken = 0.0; dealt = 0.0
-        mv_dir = _rot(np.array([1.0, 0.0]), ang0 + (di - 1) * np.pi / 4) if di else np.zeros(2)
-        a_now, t_in = btn, 0
-        prev = ba; bxy = o["boss_xy"]
+        prev = ba; bxy = o["boss_xy"]; byaw = o["boss_yaw"]
         for k in range(max(1, self.H // dt)):
             # boss pose
             if inst is not None and tau + 1 < inst[2]:
@@ -213,33 +217,36 @@ class LearnedPlanner:
             else:   # the boss decides its next animation from where I am and what I do (H2)
                 bxy = bxy0 + (_rot(inst[0][-1], byaw0) if inst is not None else np.zeros(2))
                 d = float(np.linalg.norm(p - bxy))
-                nxt = wm.sample_next(prev, d, _ucls(a_now))
+                nxt = wm.sample_next(prev, d, _ucls(sg["btn"] if k < sg["free"] else NONE))
                 if nxt is None: break
                 prev = ba = nxt; inst = wm.sample_inst(ba); tau = 0; hit_inst = 0.0
                 tp = p - bxy; bxy0, byaw0 = bxy, float(np.arctan2(tp[1], tp[0]))
                 if inst is None: break
                 byaw = byaw0
-            # my body
-            if body is not None and k < len(body[0]):
-                p = o["player_xy"] + _rot(body[0][k], ang0)
-            elif k < free_at and di and btn in (NONE, GUARD):
-                p = p + mv_dir * (wm.v_guard if btn == GUARD else wm.v_walk) * dt
-            a_now = btn if k < free_at else NONE
-            t_in = k * dt + 1
+            # my body: the follow-up starts as soon as the first action lets me act again
+            if a2 is not None and sg is first and k >= first["free"]:
+                tb = bxy - p; sg = self._seg(a2, k, p, float(np.arctan2(tb[1], tb[0])))
+            j = k - sg["k0"]
+            if sg["body"] is not None and j < len(sg["body"][0]):
+                p = sg["p0"] + _rot(sg["body"][0][j], sg["ang"])
+            elif k < sg["free"] and sg["di"] and sg["btn"] in (NONE, GUARD):
+                p = p + sg["mv"] * (wm.v_guard if sg["btn"] == GUARD else wm.v_walk) * dt
+            a_now = sg["btn"] if k < sg["free"] else NONE
+            t_in = j * dt + 1
             # threat
             vuln = not (a_now == ROLL and 1 <= t_in <= 14) and a_now != GUARD
-            if True:     # any animation can hurt; the learned table says which do (no hand labels)
-                rel = _rot(p - bxy, -byaw)
-                ph = wm.p_hit(ba, tau, rel)
-                dm = wm.mdmg.get(ba, wm.gdmg)
-                if not vuln and a_now == GUARD: dm *= 0.25
-                if vuln or a_now == GUARD:
-                    taken += (1 - hit_inst) * ph * dm; hit_inst += (1 - hit_inst) * ph
-        # my attack
-        if btn in (LIGHT, HEAVY) and wm.land.get(btn):
-            d0 = float(np.linalg.norm(o["boss_xy"] - o["player_xy"]))
-            L = np.array(wm.land[btn]); w = np.exp(-0.5 * ((L[:, 0] - d0) / 0.4) ** 2) + 1e-9
-            dealt = float((w * L[:, 1]).sum() / w.sum())
+            rel = _rot(p - bxy, -byaw)
+            ph = wm.p_hit(ba, tau, rel)
+            dm = wm.mdmg.get(ba, wm.gdmg)
+            if a_now == GUARD: dm *= 0.25
+            if vuln or a_now == GUARD:
+                taken += (1 - hit_inst) * ph * dm; hit_inst += (1 - hit_inst) * ph
+        # my attacks
+        for s_ in ([first] if (a2 is None or sg is first) else [first, sg]):
+            if s_["btn"] in (LIGHT, HEAVY) and wm.land.get(s_["btn"]):
+                d0 = float(np.linalg.norm(o["boss_xy"] - s_["p0"]))
+                L = np.array(wm.land[s_["btn"]]); w = np.exp(-0.5 * ((L[:, 0] - d0) / 0.4) ** 2) + 1e-9
+                dealt += float((w * L[:, 1]).sum() / w.sum())
         v = dealt - 2.5 * taken
         d_end = float(np.linalg.norm(p - bxy))
         return v - self.w_close * max(0.0, d_end - 1.6)
@@ -249,6 +256,11 @@ class LearnedPlanner:
         if o["boss_hp"] != self.bhp: self.bhp, self.dmg_t = o["boss_hp"], o["t"]
         self.w_close = 0.5 * (1 + (o["t"] - self.dmg_t) / 300.0)
         vals = [np.mean([self._imagine(o, a) for _ in range(self.K)]) for a in acts]
+        if os.environ.get("LP_TWO", "1") == "1":     # two-step plans: an action, then the best follow-up (B74 analogue)
+            fol = [5 * N_BUTTONS + ROLL, 3 * N_BUTTONS + ROLL, 7 * N_BUTTONS + ROLL, GUARD, LIGHT]
+            for i in np.argsort(vals)[::-1][:int(os.environ.get("LP_TOPK", 3))]:
+                for a2 in fol:
+                    vals[i] = max(vals[i], np.mean([self._imagine(o, acts[i], a2) for _ in range(self.K)]))
         a = acts[int(np.argmax(vals))]
         self.wm.note_dir(a)
         return a
