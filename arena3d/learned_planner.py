@@ -1,0 +1,258 @@
+"""B90: a planner that imagines with models learned from logged fights, never by cloning the simulator.
+
+Why: in a real souls game (SoulsGym on Dark Souls III / Elden Ring) there is no env.clone. What a memory
+interface gives per 0.1 s step is: player and boss pose (x, y, yaw), HP/SP, the boss's animation id and the
+time since it started, the player's animation. This module uses only that (`obs_of(env)` builds exactly that
+view from our arena, so the same code can drive SoulsGym through an adapter).
+
+Learned from logs (all online, no reset between fights):
+  * animation library: for each boss animation id, recorded instances (root path and facing relative to the
+    instance's start pose, frame by frame, and the duration, which includes any delayed/held wind-up);
+  * boss mind (H2): Dirichlet counts of the next animation given (previous animation, distance band, what I
+    was doing), with a back-off pool over my action;
+  * hit model: P(I get hit at this frame | animation, time in it, distance, bearing of me in the boss's
+    facing frame), from frames where I was vulnerable, and the mean damage per animation;
+  * my own body: per action, my displacement relative to the boss direction at the press, the frames until
+    I can act again, and P(my attack lands | distance) with its mean damage.
+Known a priori (game knowledge, as a player reads the wiki): roll i-frames and guard chip.
+
+Planning: MPC over K imagined futures; the value is expected damage dealt - 2.5 x expected damage taken
+(hit probabilities are integrated, not sampled, with one hit per boss animation instance).
+"""
+from __future__ import annotations
+
+import os
+
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from .env import NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY, BACKSTEP, N_BUTTONS, REAL2
+from .boss import heading
+
+DT = 3                       # decision period in frames (SoulsGym steps are 0.1 s)
+TB, DB, AB = 3, 0.5, 8       # hit-table bins: 3 frames, 0.5 m, 8 bearings
+NT, ND = 60, 18              # up to 180 frames into an animation, up to 9 m
+
+
+def anim_id(env):
+    b = env.boss
+    if getattr(env, "boss_stun", 0) > 0: return 300
+    if b.kind == "strike": return int(b.move_id)
+    return 100 if b.kind == "walk" else 200
+
+
+def obs_of(env):
+    """The SoulsGym-shaped view (memory interface) of our arena."""
+    b = env.boss
+    return dict(player_xy=env.p_xy.copy(), boss_xy=b.root.copy(), boss_yaw=float(heading(env.d.qpos[3:7])),
+                boss_anim=anim_id(env), player_hp=float(env.hp), boss_hp=float(env.boss_hp), player_act=int(env.act),
+                player_act_t=int(env.act_t), free=bool(env.player_free()), stamina=float(env.stamina), flasks=env.flasks,
+                t=int(env.t), phase=bool(env.phase))
+
+
+def _ucls(act):
+    return {NONE: 0, GUARD: 0, ROLL: 1, BACKSTEP: 1, LIGHT: 2, HEAVY: 2, HEAL: 3}.get(act, 0)
+
+
+def _rot(v, a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
+
+
+class WorldModel:
+    def __init__(self, seed=0):
+        self.lib = {}                     # anim -> list of (path (T,2) in start frame, dyaw (T,), duration)
+        self.trans = {}                   # (prev, dband, ucls) -> {anim: count}
+        self.hn, self.hh = {}, {}         # anim -> (NT, ND, AB) counts of vulnerable frames / hits
+        self.dmg = {}                     # anim -> [sum, n]
+        self.body = {}                    # my action -> list of (disp (T,2) in boss-direction frame, free_at)
+        self.land = {}                    # LIGHT/HEAVY -> list of (dist at press, dmg dealt)
+        self.cur = None; self.prev = 200; self.tab = {}
+        self.rng = np.random.default_rng(seed)
+
+    # -- logging -----------------------------------------------------------------------------------------
+    def observe(self, o, o_prev=None):
+        a = o["boss_anim"]
+        if self.cur is None or a != self.cur["a"] or (o_prev is not None and o_prev["boss_anim"] == a and self._restart(o)):
+            self._close()
+            d = float(np.linalg.norm(o["player_xy"] - o["boss_xy"]))
+            self.cur = dict(a=a, xy0=o["boss_xy"].copy(), yaw0=o["boss_yaw"], path=[], dyaw=[], hit=False,
+                            ctx=(self.prev, int(d > 2.5) + int(d > 5.0), _ucls(o["player_act"])))
+        c = self.cur; tau = len(c["path"])
+        c["path"].append(_rot(o["boss_xy"] - c["xy0"], -c["yaw0"])); c["dyaw"].append(o["boss_yaw"] - c["yaw0"])
+        if o_prev is not None:
+            hit = o["player_hp"] < o_prev["player_hp"] - 0.5 and o_prev["player_act"] != HEAL
+            vuln = not (o_prev["player_act"] == ROLL and 1 <= o_prev["player_act_t"] <= 14) and o_prev["player_act"] != GUARD
+            if vuln and not c["hit"] and tau < NT * TB:
+                rel = _rot(o_prev["player_xy"] - o_prev["boss_xy"], -o_prev["boss_yaw"])
+                k = (a, min(tau // TB, NT - 1), min(int(np.linalg.norm(rel) / DB), ND - 1),
+                     int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB)
+                self.hn.setdefault(a, np.zeros((NT, ND, AB)))[k[1:]] += 1
+                if hit:
+                    self.hh.setdefault(a, np.zeros((NT, ND, AB)))[k[1:]] += 1
+                    s = self.dmg.setdefault(a, [0.0, 0]); s[0] += o_prev["player_hp"] - o["player_hp"]; s[1] += 1
+            if hit: c["hit"] = True
+            self._log_body(o, o_prev)
+
+    def _restart(self, o):
+        return False
+
+    def _close(self):
+        c = self.cur
+        if c is None or len(c["path"]) < 2: return
+        self.lib.setdefault(c["a"], []).append((np.array(c["path"]), np.array(c["dyaw"]), len(c["path"])))
+        if len(self.lib[c["a"]]) > 200: self.lib[c["a"]].pop(0)
+        t = self.trans.setdefault(c["ctx"], {}); t[c["a"]] = t.get(c["a"], 0) + 1
+        self.prev = c["a"]
+
+    def _log_body(self, o, op):
+        if o["player_act"] in (ROLL, LIGHT, HEAVY, BACKSTEP, HEAL) and (op["player_act"] != o["player_act"] or o["player_act_t"] < op["player_act_t"]):
+            to_b = op["boss_xy"] - op["player_xy"]
+            self._press = dict(key=(o["player_act"], getattr(self, "_last_dir", 0)), xy0=op["player_xy"].copy(),
+                               ang=float(np.arctan2(to_b[1], to_b[0])), disp=[], d0=float(np.linalg.norm(to_b)),
+                               bhp=op["boss_hp"], t0=o["t"])
+        p = getattr(self, "_press", None)
+        if p is not None:
+            p["disp"].append(_rot(o["player_xy"] - p["xy0"], -p["ang"]))
+            if o["free"] or len(p["disp"]) > 60:
+                self.body.setdefault(p["key"], []).append((np.array(p["disp"]), len(p["disp"])))
+                if p["key"][0] in (LIGHT, HEAVY) and 0 <= p["bhp"] - o["boss_hp"] <= 150:
+                    self.land.setdefault(p["key"][0], []).append((p["d0"], p["bhp"] - o["boss_hp"]))
+                self._press = None
+
+    def note_dir(self, a):
+        self._last_dir = a // N_BUTTONS
+
+    # -- derived tables ------------------------------------------------------------------------------------
+    def refresh(self):
+        self.tab = {}
+        for a, n in self.hn.items():
+            h = self.hh.get(a, np.zeros_like(n))
+            ns = gaussian_filter(n, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap"))
+            hs = gaussian_filter(h, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap"))
+            self.tab[a] = (hs + 0.05 * 0.5) / (ns + 0.5)      # weak prior 5% where unseen
+        self.mdmg = {a: s[0] / s[1] for a, s in self.dmg.items() if s[1]}
+        self.gdmg = float(np.mean(list(self.mdmg.values()))) if self.mdmg else 20.0
+
+    def p_hit(self, a, tau, rel):
+        t = self.tab.get(a)
+        if t is None: return 0.05 if a < 100 else 0.0
+        d = float(np.hypot(rel[0], rel[1]))
+        if d / DB >= ND: return 0.0
+        return float(t[min(tau // TB, NT - 1), int(d / DB), int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB])
+
+    def sample_next(self, prev, d, uc):
+        ctx = (prev, int(d > 2.5) + int(d > 5.0), uc)
+        c = dict(self.trans.get(ctx, {}))
+        for k, v in self.trans.items():     # back-off over my action (bosses share their distance rules)
+            if k[:2] == ctx[:2] and k != ctx:
+                for a, n in v.items(): c[a] = c.get(a, 0) + 0.3 * n
+        if not c:
+            for k, v in self.trans.items():
+                if k[1] == ctx[1]:
+                    for a, n in v.items(): c[a] = c.get(a, 0) + n
+        if not c: return None
+        ks = list(c); p = np.array([c[k] for k in ks], float) + 0.2
+        return ks[int(self.rng.choice(len(ks), p=p / p.sum()))]
+
+    def sample_inst(self, a, tau_min=0):
+        L = self.lib.get(a)
+        if not L: return None
+        ok = [x for x in L if x[2] > tau_min]
+        L = ok or L
+        return L[int(self.rng.integers(len(L)))]
+
+
+class LearnedPlanner:
+    def __init__(self, wm: WorldModel, seed=0, K=None, H=None):
+        self.wm, self.rng = wm, np.random.default_rng(seed)
+        self.K = K or int(os.environ.get("LP_K", 8)); self.H = H or int(os.environ.get("LP_H", 45))
+        self.hold, self.hold_n = 0, 0
+
+    def reset(self, env):
+        self.o_prev = None; self.hold_n = 0; self.wm.cur = None; self.wm._press = None; self.wm.refresh()
+        self.dmg_t = 0; self.bhp = env.boss_hp
+
+    def observe(self, env):
+        o = obs_of(env); self.wm.observe(o, self.o_prev); self.o_prev = o; return o
+
+    def _body(self, a):
+        key = (a % N_BUTTONS, a // N_BUTTONS)
+        L = self.wm.body.get(key)
+        if L: return L[int(self.rng.integers(len(L)))]
+        return None
+
+    def _imagine(self, o, a):
+        wm = self.wm; c = wm.cur
+        if c is None: return 0.0
+        btn, di = a % N_BUTTONS, a // N_BUTTONS
+        # boss: current instance continues from tau
+        tau = len(c["path"]) - 1
+        inst = wm.sample_inst(c["a"], tau + 1)
+        ba, bxy0, byaw0 = c["a"], c["xy0"], c["yaw0"]
+        p = o["player_xy"].copy(); to_b = o["boss_xy"] - p; ang0 = float(np.arctan2(to_b[1], to_b[0]))
+        body = self._body(a) if btn != NONE and btn != GUARD else None
+        if btn in (ROLL, LIGHT, HEAVY, BACKSTEP, HEAL) and body is None:
+            body = (np.zeros((20, 2)), 20)
+        free_at = body[1] if body is not None else (6 if di else 1)
+        hit_inst = 0.0; taken = 0.0; dealt = 0.0
+        mv_dir = _rot(np.array([1.0, 0.0]), ang0 + (di - 1) * np.pi / 4) if di else np.zeros(2)
+        a_now, t_in = btn, 0
+        prev = ba; bxy = o["boss_xy"]
+        for k in range(self.H):
+            # boss pose
+            if inst is not None and tau + 1 < inst[2]:
+                tau += 1
+                bxy = bxy0 + _rot(inst[0][tau], byaw0); byaw = byaw0 + inst[1][tau]
+            else:   # the boss decides its next animation from where I am and what I do (H2)
+                bxy = bxy0 + (_rot(inst[0][-1], byaw0) if inst is not None else np.zeros(2))
+                d = float(np.linalg.norm(p - bxy))
+                nxt = wm.sample_next(prev, d, _ucls(a_now))
+                if nxt is None: break
+                prev = ba = nxt; inst = wm.sample_inst(ba); tau = 0; hit_inst = 0.0
+                tp = p - bxy; bxy0, byaw0 = bxy, float(np.arctan2(tp[1], tp[0]))
+                if inst is None: break
+                byaw = byaw0
+            # my body
+            if body is not None and k < len(body[0]):
+                p = o["player_xy"] + _rot(body[0][k], ang0)
+            elif k < free_at and di and btn in (NONE, GUARD):
+                p = p + mv_dir * (2.0 if btn == GUARD else 4.0) * 0.03
+            a_now = btn if k < free_at else NONE
+            t_in = k
+            # threat
+            vuln = not (a_now == ROLL and 1 <= t_in <= 14) and a_now != GUARD
+            if ba < 100 or ba == 300:
+                rel = _rot(p - bxy, -byaw)
+                ph = wm.p_hit(ba, tau, rel)
+                dm = wm.mdmg.get(ba, wm.gdmg)
+                if not vuln and a_now == GUARD: dm *= 0.25
+                if vuln or a_now == GUARD:
+                    taken += (1 - hit_inst) * ph * dm; hit_inst += (1 - hit_inst) * ph
+        # my attack
+        if btn in (LIGHT, HEAVY) and wm.land.get(btn):
+            d0 = float(np.linalg.norm(o["boss_xy"] - o["player_xy"]))
+            L = np.array(wm.land[btn]); w = np.exp(-0.5 * ((L[:, 0] - d0) / 0.4) ** 2) + 1e-9
+            dealt = float((w * L[:, 1]).sum() / w.sum())
+        v = dealt - 2.5 * taken
+        d_end = float(np.linalg.norm(p - bxy))
+        return v - self.w_close * max(0.0, d_end - 1.6)
+
+    def act(self, env):
+        o = obs_of(env)
+        if env.boss_hp != self.bhp: self.bhp, self.dmg_t = env.boss_hp, env.t
+        if not o["free"]: return 0
+        if self.hold_n > 0:
+            self.hold_n -= 1; return self.hold
+        if env.t % DT: return 0 if self.hold_n == 0 else self.hold
+        self.w_close = 0.5 * (1 + (env.t - self.dmg_t) / 300.0)
+        acts = [NONE, 1 * N_BUTTONS, 5 * N_BUTTONS, 3 * N_BUTTONS, 7 * N_BUTTONS, LIGHT,
+                1 * N_BUTTONS + ROLL, 3 * N_BUTTONS + ROLL, 5 * N_BUTTONS + ROLL, 7 * N_BUTTONS + ROLL,
+                2 * N_BUTTONS + ROLL, 8 * N_BUTTONS + ROLL, GUARD, 5 * N_BUTTONS + GUARD]
+        if REAL2: acts += [HEAVY, BACKSTEP]
+        if env.flasks and env.hp < 60: acts.append(HEAL)
+        vals = [np.mean([self._imagine(o, a) for _ in range(self.K)]) for a in acts]
+        a = acts[int(np.argmax(vals))]
+        self.wm.note_dir(a)
+        if a % N_BUTTONS in (NONE, GUARD) and a != NONE: self.hold, self.hold_n = a, DT * 2 - 1
+        return a
