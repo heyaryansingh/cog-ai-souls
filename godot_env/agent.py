@@ -1,0 +1,95 @@
+"""The learned-model planner (arena3d/learned_planner.py) fighting in the Godot souls arena.
+
+It reads what a game-memory interface gives (positions, facings, HP, stamina, the boss's current move and the
+time since it started, its own state) every 0.1 s, learns the boss online (move library, transitions given
+distance and its own behaviour, a hit table over time-in-move x distance x bearing, its own body) and plans
+by imagining futures in that learned model. No simulator access.
+
+usage: python -m godot_env.agent --scout 3 --fights 20 [--movie out_dir/f.png --movie-fights 1]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pickle
+
+import numpy as np
+
+from arena3d.learned_planner import WorldModel, LearnedPlanner
+from arena3d.env import N_BUTTONS
+from godot_env import GodotArena, NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY
+
+DT = 3
+MIRROR = {0: 0, 1: 1, 2: 8, 3: 7, 4: 6, 5: 5, 6: 4, 7: 3, 8: 2}     # planner dirs are counter-clockwise, Godot's clockwise
+STATE2ACT = {"idle": NONE, "move": NONE, "guard": GUARD, "roll": ROLL, "light": LIGHT, "heavy": HEAVY, "heal": HEAL,
+             "hitstun": NONE, "guardbreak": NONE, "dead": NONE}
+MOVE_IDS = {}
+
+
+def to_godot(a):
+    d, b = divmod(int(a), N_BUTTONS)
+    return MIRROR[d] * 6 + b
+
+
+def convert(o):
+    mv = o["boss_move"]
+    if mv not in MOVE_IDS: MOVE_IDS[mv] = len(MOVE_IDS)
+    return dict(player_xy=np.array(o["player_xy"], float), boss_xy=np.array(o["boss_xy"], float),
+                boss_yaw=float(np.pi / 2 - o["boss_yaw"]), boss_anim=MOVE_IDS[mv], boss_anim_t=float(o["boss_anim_time"]),
+                player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
+                player_act_t=int(o["player_t"]), free=bool(o["free"]), stamina=float(o["stamina"]), flasks=int(o["flasks"]),
+                t=int(o["t"]), phase=o["phase"] == 2)
+
+
+def acts_for(o):
+    A = [NONE, 1 * N_BUTTONS, 5 * N_BUTTONS, 3 * N_BUTTONS, 7 * N_BUTTONS, LIGHT, HEAVY, GUARD, 5 * N_BUTTONS + GUARD,
+         1 * N_BUTTONS + ROLL, 3 * N_BUTTONS + ROLL, 5 * N_BUTTONS + ROLL, 7 * N_BUTTONS + ROLL, 2 * N_BUTTONS + ROLL,
+         8 * N_BUTTONS + ROLL, 4 * N_BUTTONS + ROLL, 6 * N_BUTTONS + ROLL]
+    if o["flasks"] and o["player_hp"] < 55: A.append(HEAL)
+    return A
+
+
+def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400):
+    o = g.reset(seed); oo = convert(o); pl.o_prev = None; wm.cur = None; wm._press = None; wm.refresh()
+    pl.bhp, pl.dmg_t = oo["boss_hp"], 0
+    steps = 0
+    while not o["done"] and steps < max_steps:
+        if scout:
+            d = np.linalg.norm(oo["boss_xy"] - oo["player_xy"]); want = [2.0, 3.5, 6.0][(steps // 100) % 3]
+            if oo["free"] and rng.random() < 0.15:
+                a = int(rng.choice([ROLL + N_BUTTONS * k for k in (1, 3, 5, 7)] + [LIGHT, HEAVY, GUARD]))
+            else:
+                a = (1 if d > want + 0.5 else 5 if d < want - 0.5 else int(rng.choice([3, 7]))) * N_BUTTONS
+        else:
+            a = pl.decide(oo, acts_for(oo)) if oo["free"] else NONE
+        wm.note_dir(a)
+        o = g.step(to_godot(a), DT); steps += 1
+        oo = convert(o); wm.observe(oo, pl.o_prev); pl.o_prev = oo
+    return dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
+                boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), steps=steps,
+                anims=len(wm.lib), hits=int(sum(h.sum() for h in wm.hh.values())))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scout", type=int, default=3); ap.add_argument("--fights", type=int, default=20)
+    ap.add_argument("--port", type=int, default=11020); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--K", type=int, default=8); ap.add_argument("--H", type=int, default=45)
+    ap.add_argument("--model", default=""); ap.add_argument("--save", default="")
+    ap.add_argument("--movie", default=""); ap.add_argument("--log", default="")
+    a = ap.parse_args()
+    rng = np.random.default_rng(a.seed)
+    wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
+    pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
+    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed)
+    log = open(a.log, "a") if a.log else None
+    for k in range(a.scout + a.fights):
+        r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)
+        print(json.dumps(r), flush=True)
+        if log: log.write(json.dumps(r) + "\n"); log.flush()
+    if a.save: pickle.dump(wm, open(a.save, "wb"))
+    g.close()
+
+
+if __name__ == "__main__":
+    main()

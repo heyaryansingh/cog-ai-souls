@@ -1,0 +1,38 @@
+# Engine comparison for a realistic souls-like training arena (Nov 28)
+
+Constraint: no licensed Dark Souls III or Elden Ring is available, so the arena has to be built from free,
+legitimately licensed tools and assets.
+
+| | Godot 4 (built here) | FightingICE | Unity ML-Agents |
+|---|---|---|---|
+| licence / setup | MIT engine, one 50 MB binary, runs in the cloud container and on the laptop | open source (Java), built from source here | Editor needs a Unity ID licence; can only be built on the laptop with Aryan signed in |
+| genre fit | 3D third-person lock-on melee in a walled arena: what a souls fight is | 2D side-view Street-Fighter-style fighter: no 3D spacing, no lock-on, no rolls through attacks | 3D, any genre (best asset ecosystem: Asset Store, humanoid retargeting) |
+| animated models | CC0 KayKit knight + skeleton warriors with rolls, blocks, hit reactions, 1H/2H combos, jump attacks; Quaternius CC0 realistic mannequin library available | fixed sprite characters (ZEN, GARNET, LUD) | any (Mixamo, Asset Store) |
+| hitboxes | follow the animated weapon (blade segment vs body capsule), active frames measured from the swing speed in the animation | frame-data boxes (2D) | physics colliders |
+| speed | ~5,000 frames/s headless (170x real time), deterministic given a seed | locked to real time: 3 rounds (3 min of play) took 185 s | fast with time scale (not measured: no licence) |
+| agent bridge | own JSON/TCP (one line per step), SoulsGym-shaped observations | gRPC (pyftg); needed a Python 3.11 venv (grpcio pin) | mlagents-envs (gRPC) |
+| video | engine movie writer, works headless under Xvfb (CPU rendering ~5 frames/s) | screen output | built-in |
+
+## Recommendation: Godot
+It is the only one that is both a souls-like 3D fight and fully runnable here without accounts, and it is fast
+enough to train (170x real time). FightingICE is the wrong genre and real-time only. Unity would be a reasonable
+alternative for visuals, but it needs Aryan's Unity account and the laptop, and offers nothing mechanically
+that Godot doesn't.
+
+## Godot arena v1 (godot_arena/main.gd)
+Walled circular courtyard with pillars, torches, a fog gate; lock-on third-person camera.
+Player (knight, sword and shield): walk/strafe, rolls with i-frames (frames 2-14 of 24), light and heavy
+attacks, guard (chip damage, stamina drain, guard break), 4 flasks, hitstun, 10-frame input buffer.
+Boss ("Hollow Warden", skeleton warrior at 2.3x scale, two-handed axe): slice, overhead chop, spin, lunging
+stab, leaping chop; distance-gated strings with recovery windows; delayed swings (wind-up freezes while
+tracking); tracking during wind-ups; heal punishing; walks and runs to close distance; stance break with a
+riposte window; phase 2 at half HP.
+
+## First result
+The learned-model planner (no simulator, learns the boss online from memory-style observations at 0.1 s steps):
+after 3 scouting fights, 4 of the next 8 fights won (log in this doc's commit).
+
+## Known gaps vs a real souls game
+Chibi art style of the CC0 KayKit models; no animation blending between clips yet (pops); boss has 5 moves;
+no jumping, sprinting or parries; flat floor. Visual upgrade path: Quaternius' realistic mannequin (CC0) for
+the player, or Mixamo characters and sword-and-shield packs downloaded on the laptop with an Adobe account.
