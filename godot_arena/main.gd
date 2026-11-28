@@ -552,14 +552,30 @@ func render_actors():
     pose(p_ap, p_anim, p_anim_t)
     pose(b_ap, b_anim, b_anim_t)
 
+func ray_in_circle(p: Vector3, d: Vector3, r: float) -> float:
+    # largest t >= 0 with |p + d t| <= r in the floor plane
+    var px := Vector2(p.x, p.z); var dv := Vector2(d.x, d.z).normalized()
+    var b := px.dot(dv); var c := px.dot(px) - r * r
+    var disc := b * b - c
+    if disc < 0: return 0.0
+    return maxf(0.0, -b + sqrt(disc))
+
 func update_camera():
     var away := (p_pos - b_pos); away.y = 0
     if away.length() < 0.1: away = Vector3(0, 0, 1)
     away = away.normalized()
     var target := cam.position
-    var want := p_pos + away * 6.5 + Vector3(0, 3.6, 0) + away.cross(Vector3.UP) * 1.4
+    # pull back along the lock-on line as far as the courtyard allows; if the wall is too close, swing sideways
+    var best_dir := away; var best_t := 0.0; var best_s := -99.0
+    for k in [0, 1, -1, 2, -2, 3, -3]:
+        var dir := away.rotated(Vector3.UP, k * 0.45)
+        var tt := ray_in_circle(p_pos, dir, ARENA_R - 0.6)
+        var sc := minf(tt, 7.0) - 0.8 * absf(k)
+        if sc > best_s: best_s = sc; best_t = tt; best_dir = dir
+    var dist := clampf(best_t, 1.2, 7.0)
+    var want := p_pos + best_dir * dist + Vector3(0, 3.0 + 0.25 * (7.0 - dist), 0)
     cam.position = want if t < 2 else target.lerp(want, 0.25)
-    cam.look_at((p_pos * 0.4 + b_pos * 0.6) + Vector3(0, 2.2, 0), Vector3.UP)
+    cam.look_at((p_pos * 0.45 + b_pos * 0.55) + Vector3(0, 2.6, 0), Vector3.UP)
 
 # ---------------------------------------------------------------- observation / bridge
 func obs() -> Dictionary:
