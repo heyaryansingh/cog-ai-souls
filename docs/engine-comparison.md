@@ -57,3 +57,14 @@ light), so "attack then roll out" is valued as a plan rather than greedily. Same
 **3/90 wins** (0, 2, 1) vs 4/90; mean damage dealt 56.8% vs 50.9% (per seed 58/58/55 vs 49/52/52).
 Reading: deeper plans make the agent hit harder but do not keep it alive; wins are flat. The bottleneck is
 surviving boss v2's strings, not choosing what to do after an attack.
+
+## G4: risk aversion vs boss v2 (Nov 28)
+Death diagnosis (seed 1, 6 fights after scouting): 90% of damage taken came while hugging the boss at ~2 m,
+52% in the middle of a light attack and 38% standing idle; slice and chop dealt 81%. Two knobs exposed as env vars:
+risk weight on expected damage taken (`LP_RISK`, was 2.5) and the pressure to stay close (`LP_WCLOSE`, was 0.5).
+| config | wins / 90 | mean damage dealt |
+|---|---|---|
+| G3 (risk 2.5, close 0.5) | 3 | 56.8% |
+| risk 5, close 0.5 | 6 (4, 1, 1) | 55.4% |
+| risk 5, close 0.2 | **12** (7, 3, 2) | 59.4% |
+Risk 5 + close 0.2 vs G3: Fisher exact p = 0.03 (one comparison so far; Holm when the sweep finishes).
