@@ -36,3 +36,12 @@ after 3 scouting fights, 4 of the next 8 fights won (log in this doc's commit).
 Chibi art style of the CC0 KayKit models; no animation blending between clips yet (pops); boss has 5 moves;
 no jumping, sprinting or parries; flat floor. Visual upgrade path: Quaternius' realistic mannequin (CC0) for
 the player, or Mixamo characters and sword-and-shield packs downloaded on the laptop with an Adobe account.
+
+## G1: learning curve in the Godot arena (Nov 28)
+Learned-model planner, 3 seeds x (3 scouting fights + 30 fights), arena commit with 2.0 m body separation and
+the over-the-shoulder camera. **89/90 fights won** (30/30, 29/30, 30/30), mean HP left ~52%. Random policy: 0
+wins (dies having dealt 20-45% damage). An earlier arena version (1.3 m separation, which let the boss's
+close sweeps reach more often) gave 28/60 (`results/godot_lp_s{2,3}_v0.jsonl`).
+Reading: the boss is now too easy for this planner: the benchmark is saturated. Next: a harder, more
+souls-like boss (more moves incl. delayed and area attacks, faster tracking, punishes rolls), then honest
+perception (read the boss's pose instead of being told its move).
