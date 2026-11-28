@@ -303,6 +303,7 @@ class MirrorPlanner:
             elif lm == "emp":   # B77d: each future gets its own lag, drawn from press-to-motion delays measured online
                 L = getattr(self, "lags", [])
                 dl = int(rng.choice(L)) if len(L) >= 5 else 6
+                if getattr(self, "_dl_force", None) is not None: dl = self._dl_force   # R3: exact lag marginalisation
             else:
                 dl = int(lm)
             if dl is not None:
@@ -371,7 +372,7 @@ class MirrorPlanner:
             sim.boss = StillBoss(b, V.d.qpos[:63]); self.n_still = getattr(self, "n_still", 0) + 1
         self.n_imag = getattr(self, "n_imag", 0) + 1
         hp0, b0 = sim.hp, sim.boss_hp
-        mv = a % N_BUTTONS in (NONE, GUARD); k2 = None
+        mv = a % N_BUTTONS in (NONE, GUARD); k2 = None; tc = None
         for k in range(H or self.H):
             if a2 is not None and k2 is None and k >= (6 if mv else 1) and sim.player_free() and \
                     not any(x[1] % N_BUTTONS != NONE for x in sim.aq):     # under lag: only once the first press has landed
@@ -382,7 +383,10 @@ class MirrorPlanner:
             else:
                 u = a if (k == 0 or (mv and k < 6)) else 0
             _, _, done, info = sim.step(u)
+            if tc is None and sim.hp < hp0: tc = k
             if done: break
+        if a == NONE and a2 is None and getattr(self, "_tc", None) is not None:
+            self._tc.append(tc if tc is not None else np.inf)    # R3: contact time of the threat if I do nothing
         v = (b0 - sim.boss_hp) - 2.5 * (hp0 - sim.hp) - (100 if sim.hp <= 0 else 0)
         reach = 0.8 + 0.25 * env.spec.scale
         v -= self._w * max(0.0, float(np.linalg.norm(b.root - sim.p_xy)) - reach)
@@ -404,6 +408,16 @@ class MirrorPlanner:
         if down and not self._down:     # observed break: learn the boss's max stance from what I had dealt since full
             self.st_max = 0.5 * self.st_max + 0.5 * max(40.0, self.st_max - self.st_est + 0.0); self.st_est = self.st_max
         self._down = down; self._bhp_s = env.boss_hp
+
+    def _dodge_check(self, env):
+        """R3: was each roll followed by a hit within 30 frames? Logged with the contact-time spread at the press."""
+        path = os.environ.get("MIRROR_DODGE_LOG")
+        for r in getattr(self, "_dodges", []):
+            if r[5] is None and (env.t - r[0] >= 30 or env.t < r[0]):
+                r[5] = int(env.hp < r[1] and env.t >= r[0])
+                if path:
+                    with open(path, "a") as fh: fh.write("DODGE %d %.2f %.2f %.1f %d\n" % (r[0], r[2], r[3], r[4], r[5]))
+        self._dodges = [r for r in getattr(self, "_dodges", []) if r[5] is None]
 
     def act(self, env):
         V = self.view or env
@@ -437,20 +451,41 @@ class MirrorPlanner:
         else:
           self._rec = recognise(self.mem, tau, d_now=float(np.linalg.norm(V.p_xy - V.boss.root))) if (os.environ.get("MIRROR_RECOG", "1") == "1" and V.boss.kind == "strike"
                                                   and self.mem.cur is not None and len(self.mem.cur["q"]) >= 2 and tau < 90) else None
-        seeds = [int(s) for s in self.rng.integers(1 << 30, size=self.n)]
+        self._dodge_check(env)
+        marg = os.environ.get("MIRROR_LAT_MARG") == "1" and len(getattr(self, "lags", [])) >= 5
+        if marg:   # R3 / H1: per future, the value is averaged over the measured lag distribution exactly
+            sup, cnt = np.unique(self.lags, return_counts=True); pw = cnt / cnt.sum()
+            nseed = max(2, self.n // len(sup))
+        seeds = [int(s) for s in self.rng.integers(1 << 30, size=nseed if marg else self.n)]
+        im0 = self._imagine
+        if marg:
+            def _im(env_, a_, s_, **kw):
+                tot = 0.0
+                for d_, w_ in zip(sup, pw):
+                    self._dl_force = int(d_); tot += w_ * im0(env_, a_, s_, **kw)
+                self._dl_force = None
+                return tot
+        else:
+            _im = im0
+        self._tc = []
         risk = float(os.environ.get("MIRROR_RISK", 0.0))     # 0 = mean over futures, 1 = worst future
         agg = lambda xs: (1 - risk) * np.mean(xs) + risk * np.min(xs)
         H2 = int(os.environ.get("MIRROR_H2", 0))
         if H2:   # two-step plans: first action, then a follow-up as soon as the player is free again
-            vals = [agg([self._imagine(env, a, s, H=H2) for s in seeds]) for a in acts]
+            vals = [agg([_im(env, a, s, H=H2) for s in seeds]) for a in acts]
             fol = [LIGHT, 5 * N_BUTTONS + ROLL, 3 * N_BUTTONS + ROLL, 7 * N_BUTTONS + ROLL, 1 * N_BUTTONS + ROLL]
             if REAL2: fol.append(HEAVY)
             for i in np.argsort(vals)[::-1][:int(os.environ.get("MIRROR_TOPK", 2))]:
                 for a2 in fol:
-                    vals[i] = max(vals[i], agg([self._imagine(env, acts[i], s, a2=a2, H=H2) for s in seeds]))
+                    vals[i] = max(vals[i], agg([_im(env, acts[i], s, a2=a2, H=H2) for s in seeds]))
         else:
-            vals = [agg([self._imagine(env, a, s) for s in seeds]) for a in acts]
+            vals = [agg([_im(env, a, s) for s in seeds]) for a in acts]
         a = acts[int(np.argmax(vals))]
+        tcs = self._tc; self._tc = None
+        if a % N_BUTTONS == ROLL and tcs:
+            fin = [x for x in tcs if np.isfinite(x)]
+            self._dodges = getattr(self, "_dodges", []) + [[env.t, env.hp, float(np.std(fin)) if len(fin) >= 2 else -1.0,
+                                                            len(fin) / len(tcs), float(np.median(fin)) if fin else -1.0, None]]
         if a % N_BUTTONS in (ROLL, LIGHT, HEAVY, BACKSTEP) and getattr(self, "_pend", None) is None: self._pend = (env.t, a % N_BUTTONS)
         if a % N_BUTTONS in (NONE, GUARD) and a not in (NONE, GUARD): self.hold, self.hold_n = a, int(os.environ.get("MIRROR_HOLD", 5))
         return a
