@@ -1,0 +1,42 @@
+episodes {0: 10, 1: 10, 2: 5, 3: 1, 4: 4} rings {1: [3.7, 4.6, 4.6], 4: [4.7, 4.6, 4.6, 4.5]}
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ~~~~^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+  File "/home/user/cog-ai-souls/scripts/mirror_fight.py", line 50, in series
+    _, _, done, info = env.step(pl.act(env))
+                                ~~~~~~^^^^^
+  File "/home/user/cog-ai-souls/arena3d/mirror.py", line 428, in act
+    vals = [agg([self._imagine(env, a, s, H=H2) for s in seeds]) for a in acts]
+                 ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/cog-ai-souls/arena3d/mirror.py", line 367, in _imagine
+    _, _, done, info = sim.step(u)
+                       ~~~~~~~~^^^
+  File "/home/user/cog-ai-souls/arena3d/env.py", line 235, in step
+    qb = self.boss.step(self.p_xy, self.phase)
+  File "/home/user/cog-ai-souls/arena3d/mirror.py", line 349, in step
+    return step0(px, ph)
+  File "/home/user/cog-ai-souls/arena3d/mirror.py", line 191, in step
+    if not self._next(player_xy):
+           ~~~~~~~~~~^^^^^^^^^^^
+  File "/home/user/cog-ai-souls/arena3d/mirror.py", line 168, in _next
+    pool = sum((v for k, v in conts.items() if k[:3] == key[:3]), None)
+TypeError: unsupported operand type(s) for +: 'NoneType' and 'float'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/cog-ai-souls/scripts/mirror_fight.py", line 66, in <module>
+    res = sum(p.map(series, range(int(os.environ.get("R0", 0)), int(os.environ.get("R0", 0)) + int(os.environ.get("R", 2)))), [])
+              ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/pool.py", line 774, in get
+    raise self._value
+TypeError: unsupported operand type(s) for +: 'NoneType' and 'float'

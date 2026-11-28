@@ -1,0 +1,3 @@
+FIGHT mirror 2 208 death 0.24 382
+STILL 2 0 616 1923
+FAIR 2 0 onsets 5 labels 12

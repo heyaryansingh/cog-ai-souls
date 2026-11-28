@@ -345,9 +345,24 @@ class MirrorPlanner:
                 if start > 0: rb.f = start
                 if start < 0:     # hold the current pose for the delay, then re-enact
                     rb.f = start; q_now = V.d.qpos[:63].copy(); step0 = rb.step
-                    def step(px, ph=False, rb=rb, q_now=q_now, step0=step0):
+                    bait = os.environ.get("MIRROR_BAIT") == "1"
+                    def step(px, ph=False, rb=rb, q_now=q_now, step0=step0, bait=bait, mem=mem, g=self.g, rng=rng):
                         if rb.f < 0:
-                            rb.f += 1; return q_now
+                            rb.f += 1
+                            if rb.f == 0 and bait:
+                                # H2 baiting: the imagined boss decides its opener *now*, from where the imagined player
+                                # is and what it is doing, so plans that elicit punishable openers score higher
+                                from .scripted import _uclass
+                                d = float(np.linalg.norm(px - rb.root)); act = getattr(rb, "pstate", (0, 0))[0]
+                                key = ("open", d > 4.0, bool(rb.phase), _uclass(act))
+                                c = g.counts.get(key, np.zeros(g.n)) + g.alpha
+                                vs = [v for k_, v in g.counts.items() if k_[:3] == key[:3]]
+                                if vs: pool = sum(vs); c = c + 2.0 * pool / max(pool.sum(), 1.0)
+                                lab2 = int(rng.choice(g.n, p=c / c.sum())); ep2 = mem.sample(lab2, d, rng)
+                                if ep2 is not None:
+                                    to_p2 = px - rb.root
+                                    rb._load(ep2, 0, rb.root.copy(), float(np.arctan2(to_p2[1], to_p2[0])), lab2)
+                            return q_now
                         return step0(px, ph)
                     rb.step = step
                 sim.boss = rb
