@@ -990,4 +990,6 @@ as dangerous until it is clearly over. `MIRROR_ACTWIN=0` is now the default. Hea
 **Margit 69% wins, Godrick 28%.**
 
 ## B86 · Reactive bosses under v2.1 (honest), and the boss-intent model (H2)
-Godrick, `BOSS_REACTIVE=1`: 17% wins [6, 31], 69.0% (passive v2.1: 28%). With the action-conditioned boss model (`MIRROR_TOM=1`, n = 33 before a container restart): 24% [12, 39] wins but 60.5% damage; paired n.s. (p = .20). No clear effect of H2 on Godrick yet. Margit pending.
+Godrick, `BOSS_REACTIVE=1`: 17% wins [6, 31], 69.0% (passive v2.1: 28%). With the action-conditioned boss model (`MIRROR_TOM=1`, n = 33 before a container restart): 24% [12, 39] wins but 60.5% damage; paired n.s. (p = .20). No clear effect of H2 on Godrick yet.
+Margit, reactive: **64% [47, 78] wins**, 92.0% (passive v2.1: 69%), so Margit's reactive tricks cost little; with the boss-intent model **78% [64, 92]**, 93.7% (+5 wins, damage p = .51).
+H2 pooled over both bosses (69 paired fights): the ToM agent won 16 fights the base lost, the base 9 the ToM agent lost (McNemar p = .23). The direction favours modelling the boss's choices as a function of what I am doing, on both bosses, but not yet significantly; it needs more fights, and the "baiting" half of H2 (choosing behaviour to elicit punishable openers) isn't implemented yet: openers in imagination are still drawn from the boss model at the moment of planning, not at the moment the boss decides.
