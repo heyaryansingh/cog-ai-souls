@@ -76,12 +76,12 @@ def main():
     ap.add_argument("--port", type=int, default=11020); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--K", type=int, default=8); ap.add_argument("--H", type=int, default=45)
     ap.add_argument("--model", default=""); ap.add_argument("--save", default="")
-    ap.add_argument("--movie", default=""); ap.add_argument("--log", default=""); ap.add_argument("--k0", type=int, default=0)
+    ap.add_argument("--movie", default=""); ap.add_argument("--log", default=""); ap.add_argument("--k0", type=int, default=0); ap.add_argument("--boss", type=int, default=1)
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
     pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
-    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed)
+    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss)
     log = open(a.log, "a") if a.log else None
     for k in range(a.k0, a.k0 + a.scout + a.fights):
         r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)

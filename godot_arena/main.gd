@@ -39,6 +39,7 @@ var MOVES := {
     "spin": {"anim": "2H_Melee_Attack_Spin", "speed": 0.8, "dmg": 26.0, "lunge": 2.0},
     "stab": {"anim": "2H_Melee_Attack_Stab", "speed": 0.8, "dmg": 30.0, "lunge": 3.5, "delay": 14},
     "leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.55, "dmg": 38.0, "lunge": -1.0},
+    "whirl": {"anim": "2H_Melee_Attack_Spinning", "speed": 0.9, "dmg": 20.0, "lunge": 2.5, "loops": 3},
 }
 var STRINGS_NEAR := [["slice", "slice", "chop"], ["slice", "spin"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop"]]
 var STRINGS_MID := [["stab"], ["stab", "spin"], ["leap"], ["stab", "slice", "chop"]]
@@ -47,6 +48,11 @@ var ANIM_IDS := {}
 
 var rng := RandomNumberGenerator.new()
 var mode := "demo"
+var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
+var rings := []                     # [center, radius, hit_done]
+var ring_mesh: MeshInstance3D
+var b_read := false
+var b_loop := 0
 var port := 11008
 var server: TCPServer
 var peer: StreamPeerTCP
@@ -113,7 +119,11 @@ func _ready():
             if kv[0] == "port": port = int(kv[1])
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
+            elif kv[0] == "boss": HARD = kv[1] == "2"
     build_world()
+    if HARD:
+        STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
+        STRINGS_MID = [["stab"], ["stab", "spin"], ["leap"], ["stab", "slice", "chop"], ["whirl"]]
     var i := 0
     for k in ["Idle", "2H_Melee_Idle", "Walking_D_Skeletons", "Running_A", "Running_Strafe_Left", "Running_Strafe_Right", "Hit_B"]:
         ANIM_IDS[k] = i; i += 1
@@ -180,6 +190,9 @@ func build_world():
     for ap in [p_ap, b_ap]:
         ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     cam = Camera3D.new(); cam.fov = 60; add_child(cam)
+    ring_mesh = MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 0.92; tm.outer_radius = 1.0; ring_mesh.mesh = tm
+    var rmat := StandardMaterial3D.new(); rmat.albedo_color = Color(1.0, 0.85, 0.5, 0.7); rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    rmat.emission_enabled = true; rmat.emission = Color(1.0, 0.7, 0.3); ring_mesh.material_override = rmat; ring_mesh.visible = false; add_child(ring_mesh)
     if mode != "train": build_hud()
 
 func find_mesh(n: Node) -> MeshInstance3D:
@@ -199,7 +212,7 @@ func build_hud():
     hud["hp"] = mk.call(Vector2(30, 30), Vector2(300, 12), Color(0.7, 0.1, 0.1))
     hud["st"] = mk.call(Vector2(30, 48), Vector2(220, 8), Color(0.2, 0.6, 0.25))
     hud["bhp"] = mk.call(Vector2(180, 480), Vector2(600, 12), Color(0.6, 0.08, 0.08))
-    var lb := Label.new(); lb.text = "Hollow Warden"; lb.position = Vector2(180, 455); cl.add_child(lb)
+    var lb := Label.new(); lb.text = "Hollow Warden" if not HARD else "Hollow Warden, the Unbowed"; lb.position = Vector2(180, 455); cl.add_child(lb)
     var info := Label.new(); info.position = Vector2(30, 62); cl.add_child(info); hud["info"] = info
 
 func update_hud():
@@ -299,7 +312,7 @@ func reset_fight(seed: int):
     p_yaw = yaw_to(p_pos, b_pos); b_yaw = yaw_to(b_pos, p_pos)
     p_state = "idle"; p_t = 0; p_hp = P_HP; p_st = P_ST; p_flasks = FLASKS; p_buf = []
     b_state = "idle"; b_t = 0; b_queue = []; b_hp = B_HP; b_stance = B_STANCE; b_stun = 0; b_recover = 20; phase = 1
-    b_move = ""; b_serial = 0
+    b_move = ""; b_serial = 0; rings = []
     events = {}
     render_actors()
 
@@ -408,7 +421,7 @@ func boss_choose():
     if d < 4.8: pool = STRINGS_NEAR
     elif d < 9.0: pool = STRINGS_MID
     else: pool = STRINGS_FAR
-    var aggr := 0.8 if phase == 1 else 0.9
+    var aggr := (0.8 if phase == 1 else 0.9) + (0.08 if HARD else 0.0)
     if d > 4.8 and rng.randf() < (0.75 if d < 9.0 else 0.6):
         b_state = "walk"; b_t = 0; return             # close the distance first, mostly
     if rng.randf() > aggr:
@@ -419,7 +432,7 @@ func boss_choose():
     start_move(b_queue.pop_front())
 
 func start_move(m: String):
-    b_state = "attack"; b_move = m; b_t = 0; b_anim_t = 0.0; b_hit_done = false; b_serial += 1
+    b_state = "attack"; b_move = m; b_t = 0; b_anim_t = 0.0; b_hit_done = false; b_serial += 1; b_read = false; b_loop = 0
     var mv: Dictionary = MOVES[m]
     b_hold = 0; b_hold_at = -1.0
     if mv.has("delay") and rng.randf() < 0.65:
@@ -458,28 +471,59 @@ func step_boss():
         "attack":
             var mv: Dictionary = MOVES[b_move]; var anim: String = mv["anim"]
             var L := anim_len(b_ap, anim); var a0: float = active[anim][0]; var a1: float = active[anim][1]
+            var trk := 300.0 if HARD else 200.0
+            if HARD and not b_read and b_anim_t < a0 and p_state == "roll" and p_t <= 2 and (a0 - b_anim_t) / (float(mv["speed"]) * spdm) < 0.5:
+                b_read = true                                # roll reading: hold the swing so it lands as the i-frames end
+                if rng.randf() < 0.6:
+                    b_hold = 14 - p_t + rng.randi_range(0, 4); b_hold_at = b_anim_t
             if b_hold > 0 and b_anim_t >= b_hold_at:
                 b_hold -= 1                                  # delayed swing: the wind-up freezes, tracking the player
-                b_yaw = turn(b_yaw, face, deg_to_rad(200) * DT)
+                b_yaw = turn(b_yaw, face, deg_to_rad(trk) * DT)
             else:
                 b_anim_t = min(L, b_anim_t + DT * float(mv["speed"]) * spdm)
+                if mv.has("loops") and b_anim_t >= L - 1e-4 and b_loop < int(mv["loops"]) - 1:
+                    b_loop += 1; b_anim_t = 0.0; b_hit_done = false
             b_anim = anim
             if b_anim_t < a0:
-                b_yaw = turn(b_yaw, face, deg_to_rad(200) * DT)
+                b_yaw = turn(b_yaw, face, deg_to_rad(trk) * DT)
                 var pre := maxf(a0, 0.1)
                 b_pos += fwd(b_yaw) * b_lunge * (DT * float(mv["speed"]) * spdm / pre) * (0.0 if b_hold > 0 else 1.0)
             elif b_anim_t <= a1:
-                b_yaw = turn(b_yaw, face, deg_to_rad(30) * DT)
+                b_yaw = turn(b_yaw, face, deg_to_rad(80.0 if HARD else 30.0) * DT)
                 if not b_hit_done: boss_hit_check(float(mv["dmg"]))
+                if HARD and b_move in ["chop", "leap"] and b_anim_t + DT * float(mv["speed"]) * spdm > a1 and b_loop == 0:
+                    var tip: Vector3 = blade(b_axe, b_skel, "handslot.r")[1]
+                    rings.append([Vector3(tip.x, 0, tip.z), 0.3, false]); b_loop = 99     # shockwave where the axe lands
             if b_anim_t >= L - 1e-4:
-                if b_queue.size() == 0: b_recover = rng.randi_range(18, 40)
+                if b_queue.size() == 0: b_recover = rng.randi_range(10, 28) if HARD else rng.randi_range(18, 40)
                 b_state = "idle"; b_t = 0; boss_choose()
     if b_state != "attack": b_anim_t = b_anim_t if b_state == "attack" else b_anim_t
     if b_pos.length() > ARENA_R: b_pos = b_pos.normalized() * ARENA_R
     # bodies don't overlap
     var sep := p_pos - b_pos; sep.y = 0
-    if sep.length() < 2.0:
-        p_pos = b_pos + sep.normalized() * 2.0
+    var minsep := 1.6 if HARD else 2.0
+    if sep.length() < minsep:
+        p_pos = b_pos + sep.normalized() * minsep
+    step_rings()
+
+func step_rings():
+    var keep := []
+    for r in rings:
+        r[1] += 9.0 * DT
+        var d := Vector2(p_pos.x - r[0].x, p_pos.z - r[0].z).length()
+        if not r[2] and absf(d - r[1]) < 0.45 and p_state != "dead":
+            r[2] = true
+            if p_iframes(): events["dodged"] = true
+            elif p_state == "guard": p_st -= 25.0; p_hp -= 3.0; events["blocked"] = true
+            else:
+                p_hp -= 20.0; events["hit_taken"] = 20.0; p_state = "hitstun"; p_t = 0; p_buf = []
+                if p_hp <= 0: p_hp = 0; p_state = "dead"; p_t = 0; done = true; outcome = "death"
+        if r[1] < 6.5: keep.append(r)
+    rings = keep
+    if ring_mesh != null:
+        ring_mesh.visible = rings.size() > 0
+        if rings.size() > 0:
+            ring_mesh.position = rings[0][0] + Vector3(0, 0.15, 0); ring_mesh.scale = Vector3(rings[0][1], 1.0, rings[0][1])
 
 func body_seg_player() -> Array:
     return [p_pos + Vector3(0, 0.25, 0), p_pos + Vector3(0, 1.45, 0)]
@@ -587,6 +631,7 @@ func obs() -> Dictionary:
         "boss_move": b_move if b_state == "attack" else b_state, "boss_t": b_t, "boss_anim_time": b_anim_t, "boss_serial": b_serial,
         "boss_hp": b_hp, "boss_hp_max": B_HP, "phase": phase, "boss_stun": b_stun, "boss_bones": bones,
         "blade": [[bl[0].x, bl[0].y, bl[0].z], [bl[1].x, bl[1].y, bl[1].z]],
+        "rings": rings.map(func(r): return [r[0].x, r[0].z, r[1]]),
         "events": events, "done": done, "outcome": outcome}
     return o
 
