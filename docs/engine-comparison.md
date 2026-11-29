@@ -210,7 +210,7 @@ same 0.1 s decision rate (40%). Together with G11, six seeds show the same shape
 | told the move | 15 | 12 | 16 | 15 | 58/300 (19%) |
 | honest (recogniser, global memory cap) | 10 | 6 | 10 | 10 | 36/300 (12%) |
 | honest (per-move memory cap) | 9 | 3 | 15 | 10 | 37/300 (12%) |
-Over long runs honest perception costs about 7 points (19% vs 12%, Fisher p = 0.02); over 30 fights the gap had looked
+Over long runs honest perception costs about 7 points (19% vs 12%, Fisher p = 0.025); over 30 fights the gap had looked
 small (G10). Two other findings:
 - With blending, even the told planner does **not** improve over 100 fights (flat ~19%), while on the same seeds
   without blending it climbed to 34% (G11). Blending changes the first frames of every swing (the weapon starts
