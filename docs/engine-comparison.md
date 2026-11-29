@@ -186,3 +186,12 @@ Still a game hint: attack *onset* (leaving locomotion) and the locomotion state 
 Seeds 1-6: **told 36/180 (20%)**, **honest 32/180 (18%)**, damage 57% vs 56%; Fisher p = 0.69. Reading the boss from
 noisy pose costs about 2 points of win rate, not significant: the recogniser names a move well before its swing
 lands (earliest active windows are 0.5 s or more in, except the stab), so the planner rarely acts on a wrong name.
+
+## G11: learning with experience (boss v3, 3 seeds x 100 fights)
+| fights | 1-25 | 26-50 | 51-75 | 76-100 |
+|---|---|---|---|---|
+| wins / 75 (seeds 7, 8, 9) | 14 | 17 | 27 | 24 |
+| mean damage | 66% | 63% | 71% | 72% |
+Second half 51/150 (34%) vs first half 31/150 (21%), Fisher p = 0.016. The online world model keeps improving past the
+30-fight protocol used above: by fights 51-100 the planner reaches about 34%, close to the scripted expert at the
+same 0.1 s decision rate (40%). Seed 9 stays flat, so it is not universal. A 200-fight run (seeds 10-12) is next.
