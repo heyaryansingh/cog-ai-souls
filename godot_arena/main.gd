@@ -13,7 +13,7 @@ extends Node3D
 const FPS := 30.0
 const DT := 1.0 / 30.0
 const ARENA_R := 13.5
-const S := 2.3                      # boss scale
+var S := 2.3                        # boss scale (the Duelist is smaller: a human-sized fencer whose cuts reach the knight)
 # player
 const P_HP := 100.0
 const P_ST := 100.0
@@ -40,11 +40,11 @@ var MOVES := {
     "stab": {"anim": "2H_Melee_Attack_Stab", "speed": 0.8, "dmg": 30.0, "lunge": 3.5, "delay": 14},
     "leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.55, "dmg": 38.0, "lunge": -1.0, "ring": true, "jump": true},
     # boss 4 "the Duelist": a one-handed fencer: fast diagonal cuts, a dual slash, a delayed thrust, a faster leap
-    "d_diag": {"anim": "1H_Melee_Attack_Slice_Diagonal", "speed": 1.0, "dmg": 26.0, "lunge": 1.0, "a0min": 0.25, "delay": 12},
-    "d_stab": {"anim": "1H_Melee_Attack_Stab", "speed": 1.0, "dmg": 32.0, "lunge": 3.0, "delay": 12},
-    "d_chop": {"anim": "1H_Melee_Attack_Chop", "speed": 0.9, "dmg": 34.0, "lunge": 1.0, "ring": true},
-    "d_dual": {"anim": "Dualwield_Melee_Attack_Slice", "speed": 1.0, "dmg": 30.0, "lunge": 1.5, "delay": 18},
-    "d_leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.75, "dmg": 38.0, "lunge": -1.0, "ring": true, "jump": true},
+    "d_diag": {"anim": "1H_Melee_Attack_Slice_Diagonal", "speed": 0.9, "dmg": 18.0, "lunge": 1.0, "a0min": 0.25},
+    "d_stab": {"anim": "1H_Melee_Attack_Stab", "speed": 0.9, "dmg": 22.0, "lunge": 3.0, "delay": 12},
+    "d_chop": {"anim": "1H_Melee_Attack_Chop", "speed": 0.8, "dmg": 26.0, "lunge": 1.0, "ring": true},
+    "d_dual": {"anim": "Dualwield_Melee_Attack_Slice", "speed": 0.9, "dmg": 22.0, "lunge": 1.5},
+    "d_leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.7, "dmg": 30.0, "lunge": -1.0, "ring": true, "jump": true},
     "whirl": {"anim": "2H_Melee_Attack_Spinning", "speed": 0.9, "dmg": 20.0, "lunge": 2.5, "loops": 3},
 }
 var STRINGS_NEAR := [["slice", "slice", "chop"], ["slice", "spin"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop"]]
@@ -131,13 +131,14 @@ func _ready():
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] in ["3", "4"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL
             elif kv[0] == "blend": BLEND = int(kv[1])
+    if DUEL: S = 1.9
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
         STRINGS_MID = [["stab"], ["stab", "spin"], ["leap"], ["stab", "slice", "chop"], ["whirl"]]
     if DUEL:
-        STRINGS_NEAR = [["d_diag", "d_diag", "d_dual", "d_chop"], ["d_dual", "d_diag", "d_diag"], ["d_stab", "d_dual"], ["d_diag", "d_dual", "d_chop"], ["d_diag", "d_stab", "d_diag", "d_leap"]]
-        STRINGS_MID = [["d_stab", "d_diag"], ["d_stab", "d_diag", "d_dual"], ["d_leap", "d_diag"], ["d_leap", "d_dual"]]
+        STRINGS_NEAR = [["d_diag", "d_diag", "d_chop"], ["d_dual", "d_diag"], ["d_stab", "d_dual"], ["d_diag", "d_dual", "d_chop"], ["d_chop"]]
+        STRINGS_MID = [["d_stab"], ["d_stab", "d_diag"], ["d_leap"], ["d_leap", "d_dual"]]
         STRINGS_FAR = [["d_leap"]]
     var i := 0
     for k in ["Idle", "2H_Melee_Idle", "Walking_D_Skeletons", "Running_A", "Running_Strafe_Left", "Running_Strafe_Right", "Hit_B"]:
@@ -470,7 +471,7 @@ func start_move(m: String):
         b_hold = rng.randi_range(6, int(mv["delay"])); b_hold_at = max(0.0, active[mv["anim"]][0] - 0.12)
     var d := (p_pos - b_pos).length()
     if float(mv["lunge"]) < 0: b_lunge = clamp(d - 1.8, 0.0, 12.0)        # leap: land on the player
-    else: b_lunge = clamp(min(float(mv["lunge"]), d - 1.6), 0.0, 6.0)
+    else: b_lunge = clamp(min(float(mv["lunge"]), d - (1.4 if DUEL else 1.6)), 0.0, 6.0)
 
 func step_boss():
     b_t += 1
@@ -534,7 +535,7 @@ func step_boss():
     if b_pos.length() > ARENA_R: b_pos = b_pos.normalized() * ARENA_R
     # bodies don't overlap
     var sep := p_pos - b_pos; sep.y = 0
-    var minsep := 1.6 if HARD else 2.0
+    var minsep := (1.4 if DUEL else 1.6) if HARD else 2.0
     if sep.length() < minsep:
         p_pos = b_pos + sep.normalized() * minsep
     step_rings()

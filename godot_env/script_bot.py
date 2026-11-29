@@ -35,7 +35,7 @@ def act(o, mem, lead, keep, fwd=True):
         mem["string_end"] = False
         if t < a1 and not frozen and (a0 - t) / spd < lead and d < 6.5:
             mem["side"] *= -1; return side * 6 + ROLL
-        if t > a1 + 0.05 and d < 2.4 and mem.get("pun") != o["boss_serial"] and mv in mem.get("enders", ("chop", "leap", "spin", "d_chop", "d_leap", "d_dual")):
+        if t > a1 + 0.05 and d < mem.get("pun_d", 2.4) and mem.get("pun") != o["boss_serial"] and mv in mem.get("enders", ("chop", "leap", "spin", "d_chop", "d_leap")):
             mem["pun"] = o["boss_serial"]; return 1 * 6 + LIGHT              # punish the swing's follow-through
         return (5 * 6 if d < keep - 0.5 else 1 * 6 if d > keep + 0.5 else 0)
     if o["boss_stun"] > 0 and d < 3.0: return 1 * 6 + LIGHT
@@ -58,11 +58,11 @@ def main():
     if a.boss in (3, 4): ACTIVE["leap"] = (0.578, 0.778)
     if a.boss == 4:
         ACTIVE.update(d_diag=(0.25, 0.4375), d_stab=(0.333, 0.433), d_chop=(0.533, 0.613), d_dual=(0.535, 0.802), d_leap=(0.578, 0.778))
-        SPEED.update(d_diag=1.0, d_stab=1.0, d_chop=0.9, d_dual=1.0, d_leap=0.75)
+        SPEED.update(d_diag=0.9, d_stab=0.9, d_chop=0.8, d_dual=0.9, d_leap=0.7)
     g = GodotArena(port=a.port, seed=a.seed, boss=a.boss)
     log = open(a.log, "a") if a.log else None
     for k in range(a.fights):
-        o = g.reset(1000 * a.seed + k); mem = {}; steps = 0
+        o = g.reset(1000 * a.seed + k); mem = {"pun_d": 1.9} if a.boss == 4 else {}; steps = 0
         while not o["done"] and steps < 7200 // a.n:
             o = g.step(act(o, mem, a.lead, a.keep, not a.side), a.n); steps += 1
         r = dict(seed=1000 * a.seed + k, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),

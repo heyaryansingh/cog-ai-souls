@@ -5,7 +5,7 @@ import numpy as np
 from godot_env import GodotArena
 from godot_env.script_bot import act
 out, n, seed = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); blend = int(sys.argv[4]) if len(sys.argv) > 4 else 0
-g = GodotArena(port=12200 + seed + 10 * blend, seed=seed, boss=3, blend=blend); rows = []
+g = GodotArena(port=12200 + seed + 10 * blend, seed=seed, boss=int(sys.argv[5]) if len(sys.argv) > 5 else 3, blend=blend); rows = []
 for k in range(n):
     o = g.reset(1000 * seed + k); mem = {}
     while not o["done"] and o["t"] < 7000:
