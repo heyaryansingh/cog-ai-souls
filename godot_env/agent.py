@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pickle
 
 import numpy as np
@@ -20,6 +21,7 @@ from arena3d.env import N_BUTTONS
 from godot_env import GodotArena, NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY
 
 DT = 3
+os.environ.setdefault("LP_RISK", "5"); os.environ.setdefault("LP_WCLOSE", "0.2")     # G4 sweet spot vs boss v2
 MIRROR = {0: 0, 1: 1, 2: 8, 3: 7, 4: 6, 5: 5, 6: 4, 7: 3, 8: 2}     # planner dirs are counter-clockwise, Godot's clockwise
 STATE2ACT = {"idle": NONE, "move": NONE, "guard": GUARD, "roll": ROLL, "light": LIGHT, "heavy": HEAVY, "heal": HEAL,
              "hitstun": NONE, "guardbreak": NONE, "dead": NONE}

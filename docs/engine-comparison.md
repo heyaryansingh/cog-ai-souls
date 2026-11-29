@@ -68,3 +68,8 @@ risk weight on expected damage taken (`LP_RISK`, was 2.5) and the pressure to st
 | risk 5, close 0.5 | 6 (4, 1, 1) | 55.4% |
 | risk 5, close 0.2 | **12** (7, 3, 2) | 59.4% |
 Risk 5 + close 0.2 vs G3: Fisher exact p = 0.03 (one comparison so far; Holm when the sweep finishes).
+| risk 8, close 0.2 | 1 | 28.0% (28 timeouts) |
+| risk 5, close 0.05 | 3 | 43.6% (15 timeouts) |
+
+Too much caution backfires: at risk 8 or with almost no closing pressure the agent stalls (timeouts) and wins less.
+Holm over the 4 configs vs G3: lp2r5c p=0.028 (adj 0.11), lp2r5 p=0.497 (adj 1.00), lp2r8c p=0.621 (adj 1.00), lp2r5c0 p=1.000 (adj 1.00). So risk 5 + close 0.2 is the best setting but the gain is not yet significant after correction; it is now the Godot agent default and is being re-tested on fresh seeds 4-6 against G3.
