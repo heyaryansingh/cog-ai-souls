@@ -301,6 +301,11 @@ class LearnedPlanner:
         rel = _rot(o["player_xy"] - o["boss_xy"], -o["boss_yaw"]); r = float(np.hypot(*rel)) + 1e-6
         # around where I stand (a human does not bet on a swing just missing them): +-0.6 m along the line to the boss
         rels = [rel * max(0.3, (r + dr)) / r for dr in (0.0, -0.6, 0.6)] if os.environ.get("LP_GATE_NB") == "1" else [rel]
+        if os.environ.get("LP_GATE_WIDE") == "1":
+            # critic round 8: the boss turns to track me and my swing lunges ~0.8 m in, so check every bearing at my
+            # distance and 0.8 m closer, not only where I stand right now
+            rels = [np.array([np.cos(th), np.sin(th)]) * max(0.3, r + dr) for dr in (0.0, -0.8)
+                    for th in np.linspace(-np.pi, np.pi, 8, endpoint=False)]
         cur = max([wm.p_hit(c["a"], k, q) for k in range(tau + 1, max(tau + 2, T)) for q in rels] or [0.0])
         if os.environ.get("LP_NEXT", "0") != "1": return cur
         # critic round 6: the next move of a string. If my swing would outlast the boss's current move, what comes
@@ -351,6 +356,13 @@ class LearnedPlanner:
             for i in np.argsort(vals)[::-1][:int(os.environ.get("LP_TOPK", 3))]:
                 for a2 in fol:
                     vals[i] = max(vals[i], np.mean([self._imagine(o, acts[i], a2) for _ in range(self.K)]))
+        lam = float(os.environ.get("LP_PIKL", 0)); pr = getattr(self, "prior", None)
+        if lam > 0 and pr is not None:     # piKL: reward + lam * log pi_ref(kind | context), pi_ref cloned from a reference player
+            from arena3d.policy_prior import ctx as _ctx, kind_of_action
+            rel = o["player_xy"] - o["boss_xy"]
+            side = float(np.degrees((np.arctan2(rel[1], rel[0]) - o["boss_yaw"] + np.pi) % (2 * np.pi) - np.pi))
+            c = _ctx(dnow, side, o.get("boss_loco", False), o.get("boss_anim_t", 0.0))
+            for i, a_ in enumerate(acts): vals[i] += lam * pr.logp(c, kind_of_action(a_, N_BUTTONS))
         st = float(os.environ.get("LP_STICK", 0))
         if st > 0 and getattr(self, "last_a", None) is not None:     # intent persistence: keep moving the way I was
             for i, a_ in enumerate(acts):

@@ -262,6 +262,27 @@ seeds 1000*s+200.. (the same fights for every round).
 | r4 | no rolls when nothing is coming and the boss is >4 m (LP_RGATE); drink only when safe | 16 | 5% | 0% | 16% | 106 | 3.7 |
 | r5 | threat checked +-0.6 m around me; at most 2 hits per opening (LP_MAXCHAIN) | 16 | 19% | 0% | 17% | 92 | 3.7 |
 
+| r6 | count the likely next move of a string when my swing would outlast the current one (LP_NEXT); no rolls when nothing is coming at any distance (LP_RGATE_D=0); no swing cost on a clean opening (LP_OPEN) | 18 | 14% | 0% | 10% | 95 | 3.3 |
+
+Fresh-fight replication (fight seeds 1000*s+400.., 10 per seed, 30 per arm): r5 28/30, r6 28/30 (same wins), with r6
+cleaner: whiffs 18% -> 10%, roll share 14% -> 9%, punish rate 57% -> 61%, damage taken 96 -> 86 per min.
+Blind judge: r6 preferred over r5 13/23 (57%, n.s.); over the expert 7/24 (29%, CI 15-49%; r5 was 21%).
+Note: on these fights the planner now wins far more than the scripted expert (expert 9/18 on the H1 fights, 8/30 on
+seeds 600..), so "the expert" is a style reference, not a strength ceiling, from here on.
+
+**Critic v2** (`CRITIC_V2=1`): the rubric now states each move's strike window (what a human sees on screen), so punishes
+in recovery are not called greedy. Scores: base 3.4 < r6 3.8 ~ r5 4.1 < expert 4.3 (12 snippets each; +-0.3 noise). It still
+flags "attack into swing" on 12/12 agent snippets, and the notes are now specific and correct: the agent starts swings
+at the very start of a new move (spin@0.08, stab@0.05, chop wind-up), whose strike lands inside its 0.8 s commitment.
+Next fix (r8, LP_GATE_WIDE): check the threat at every bearing and 0.8 m closer (the boss turns to track; my swing lunges).
+
+**Human reference tools:** `godot_arena` mode=human (keyboard play, same trace format, plus a summary row per fight),
+packaged for Windows as /mnt/project-files/cog-ai/final-project/human_play/souls_arena_play.zip; `scripts/human_import.py`;
+`scripts/hl_wasserstein.py` (per-feature 1-D Wasserstein distances to a reference player, scaled by its spread, with a
+bootstrap interval). Against the expert as a stand-in reference: base 1.64 > r1 1.37 > r3 1.29 > r2 1.15 > r4 1.09 >
+r5 1.06; random 2.45. **piKL** (`arena3d/policy_prior.py`, LP_PIKL, LP_PIKL_REF): a cloned table pi_ref(action kind |
+distance band, bearing band, boss phase) added as lam*log pi_ref to the planner's values; to be fitted on Aryan's traces.
+
 **Is the critic any good?** Absolute scores: random 3.0 < agent r5 3.7 (re-run 3.7) < scripted expert 4.3: right order,
 squeezed scale. Blind pairwise judgements are sharper: r5 preferred over base 18/24 (75%, CI 55-88%); random preferred
 over base 9/24 (38%: the old agent was barely distinguishable from random); r5 preferred over the expert only 5/24

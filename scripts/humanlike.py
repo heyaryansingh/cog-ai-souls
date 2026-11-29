@@ -22,6 +22,9 @@ def run(model, seed, fights, boss, port, k0=200):
     wm = pickle.load(open(model, "rb")) if model else WorldModel(seed=seed, dt=A.DT)
     A.MOVE_IDS.update(getattr(wm, "move_ids", {}))
     pl = LearnedPlanner(wm, seed=seed, K=8, H=45)
+    if os.environ.get("LP_PIKL_REF"):          # cloned style prior for piKL (arena3d/policy_prior.py)
+        from arena3d.policy_prior import StylePrior
+        pl.prior = StylePrior().fit(os.environ["LP_PIKL_REF"])
     g = GodotArena(port=port, seed=seed, boss=boss); rng = np.random.default_rng(seed)
     rows, res = [], []
     og_step, og_decide = g.step, pl.decide

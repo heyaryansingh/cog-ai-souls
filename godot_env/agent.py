@@ -45,7 +45,8 @@ def convert(o):
                 boss_yaw=float(np.pi / 2 - o["boss_yaw"]), boss_anim=MOVE_IDS[mv], boss_anim_t=anim_t, inst=inst,
                 player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
                 player_act_t=int(o["player_t"]), free=bool(o["free"]), stamina=float(o["stamina"]), flasks=int(o["flasks"]),
-                t=int(o["t"]), phase=o["phase"] == 2)
+                t=int(o["t"]), phase=o["phase"] == 2,
+                boss_loco=(o["boss_move"] in ("idle", "walk", "strafe", "stunned")) if inst is None else inst[0] == "loco")
 
 
 def acts_for(o):

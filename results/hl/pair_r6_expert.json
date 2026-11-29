@@ -1,0 +1,11 @@
+{
+ "x": "../results/hl/r6",
+ "y": "../results/hl/expert",
+ "judged": 24,
+ "x_preferred": 7,
+ "rate": 0.292,
+ "ci95": [
+  0.149,
+  0.492
+ ]
+}
