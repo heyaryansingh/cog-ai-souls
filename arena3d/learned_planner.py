@@ -279,7 +279,8 @@ class LearnedPlanner:
         # losses; ending on the boss's flank is worth a little (humans circle away from the weapon side)
         for s_ in ([first] if (a2 is None or sg is first) else [first, sg]):
             if s_["btn"] == ROLL: v -= float(os.environ.get("LP_C_ROLL", 0))
-            elif s_["btn"] in (LIGHT, HEAVY): v -= float(os.environ.get("LP_C_ATK", 0))
+            elif s_["btn"] in (LIGHT, HEAVY) and not (s_ is first and getattr(self, "_open", False)):
+                v -= float(os.environ.get("LP_C_ATK", 0))      # (LP_OPEN: no cost on a clean opening, critic round 6)
         ks = float(os.environ.get("LP_SIDE", 0))
         if ks > 0:
             rel_end = _rot(p - bxy, -byaw); ang = abs(np.arctan2(rel_end[1], rel_end[0]))
@@ -300,7 +301,21 @@ class LearnedPlanner:
         rel = _rot(o["player_xy"] - o["boss_xy"], -o["boss_yaw"]); r = float(np.hypot(*rel)) + 1e-6
         # around where I stand (a human does not bet on a swing just missing them): +-0.6 m along the line to the boss
         rels = [rel * max(0.3, (r + dr)) / r for dr in (0.0, -0.6, 0.6)] if os.environ.get("LP_GATE_NB") == "1" else [rel]
-        return max([wm.p_hit(c["a"], k, q) for k in range(tau + 1, max(tau + 2, T)) for q in rels] or [0.0])
+        cur = max([wm.p_hit(c["a"], k, q) for k in range(tau + 1, max(tau + 2, T)) for q in rels] or [0.0])
+        if os.environ.get("LP_NEXT", "0") != "1": return cur
+        # critic round 6: the next move of a string. If my swing would outlast the boss's current move, what comes
+        # next can hit me mid-swing; expected worst hit chance of the sampled next move over the overhang
+        W = getattr(self, "_W", None)
+        if W is None:
+            L_ = [x[1] for k_, v_ in wm.body.items() if k_[0] == LIGHT for x in v_]
+            W = self._W = int(np.median(L_)) if L_ else 8
+        over = W - max(0, T - tau - 1)
+        if over <= 0: return cur
+        nx = []
+        for _ in range(6):
+            m = wm.sample_next(c["a"], r, _ucls(LIGHT))
+            nx.append(max([wm.p_hit(m, k, q) for k in range(0, over) for q in rels] or [0.0]) if m is not None else 0.0)
+        return max(cur, float(np.mean(nx)))
 
     def decide(self, o, acts):
         """One decision from a SoulsGym-shaped observation; `acts` are the actions this game offers."""
@@ -318,8 +333,9 @@ class LearnedPlanner:
         if reach > 0 and float(np.linalg.norm(o["boss_xy"] - o["player_xy"])) > reach:   # no swings at empty air
             acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
         dnow = float(np.linalg.norm(o["boss_xy"] - o["player_xy"]))
-        if float(os.environ.get("LP_RGATE", 0)) > 0 and thr < float(os.environ["LP_RGATE"]) and dnow > 4.0:
+        if float(os.environ.get("LP_RGATE", 0)) > 0 and thr < float(os.environ["LP_RGATE"]) and dnow > float(os.environ.get("LP_RGATE_D", 4.0)):
             acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts      # no rolls when nothing is coming
+        self._open = os.environ.get("LP_OPEN") == "1" and g > 0 and thr < g and dnow <= (reach or 2.2)
         mc = int(os.environ.get("LP_MAXCHAIN", 0))            # one or two hits per opening, then reset
         if mc > 0:
             key = (self.wm.cur or {}).get("inst") or id(self.wm.cur)

@@ -3,7 +3,7 @@ Order is randomised; reports how often set X is preferred over set Y (with a 95%
 usage: python scripts/llm_pairwise.py --x results/hl/r5 --y results/hl/base --n 24 --out results/hl/pair_r5_base.json
 """
 import argparse, json, math, random, re, subprocess, concurrent.futures as cf
-from llm_critic import table, snippets
+from llm_critic import table, snippets, facts
 
 PROMPT = """You are an expert Dark Souls / Elden Ring coach. Below are two 5-second snippets (A and B) of players fighting
 the same huge axe boss (moves slice/chop/spin/stab/leap/whirl; boss_t = seconds into the move; idle = recovering, the safe
@@ -32,7 +32,7 @@ def load(prefix):
 def judge(pair):
     x, y, flip = pair
     a, b = (y, x) if flip else (x, y)
-    out = subprocess.run(["claude", "-p", PROMPT.format(a=table(a), b=table(b))], capture_output=True, text=True, timeout=240, cwd="/tmp").stdout
+    out = subprocess.run(["claude", "-p", PROMPT.replace("\n\nA:\n", facts() + "\n\nA:\n", 1).format(a=table(a), b=table(b))], capture_output=True, text=True, timeout=240, cwd="/tmp").stdout
     m = re.search(r"\{.*\}", out, re.S)
     try: ans = json.loads(m.group(0))["better"].strip().upper()
     except Exception: return None

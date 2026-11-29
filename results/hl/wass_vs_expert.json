@@ -1,0 +1,107 @@
+{
+ "base": {
+  "score": 1.638,
+  "ci90": [
+   1.45,
+   1.85
+  ],
+  "dist": 1.626,
+  "dist_at_attack": 0.532,
+  "dist_at_roll": 2.633,
+  "roll_time_in_boss_move": 0.193,
+  "attack_time_in_boss_move": 0.531,
+  "attack_gap_s": 6.214,
+  "action_run_s": 0.138,
+  "action_mix_tv": 0.794
+ },
+ "r1": {
+  "score": 1.369,
+  "ci90": [
+   1.299,
+   1.453
+  ],
+  "dist": 1.918,
+  "dist_at_attack": 0.344,
+  "dist_at_roll": 1.599,
+  "roll_time_in_boss_move": 0.198,
+  "attack_time_in_boss_move": 0.527,
+  "attack_gap_s": 6.348,
+  "action_run_s": 0.153,
+  "action_mix_tv": 0.729
+ },
+ "r2": {
+  "score": 1.152,
+  "ci90": [
+   1.104,
+   1.243
+  ],
+  "dist": 1.187,
+  "dist_at_attack": 0.324,
+  "dist_at_roll": 0.677,
+  "roll_time_in_boss_move": 0.186,
+  "attack_time_in_boss_move": 0.491,
+  "attack_gap_s": 6.368,
+  "action_run_s": 0.15,
+  "action_mix_tv": 0.688
+ },
+ "r3": {
+  "score": 1.291,
+  "ci90": [
+   1.207,
+   1.368
+  ],
+  "dist": 2.251,
+  "dist_at_attack": 0.353,
+  "dist_at_roll": 1.047,
+  "roll_time_in_boss_move": 0.183,
+  "attack_time_in_boss_move": 0.453,
+  "attack_gap_s": 5.942,
+  "action_run_s": 0.152,
+  "action_mix_tv": 0.671
+ },
+ "r4": {
+  "score": 1.089,
+  "ci90": [
+   1.056,
+   1.173
+  ],
+  "dist": 1.137,
+  "dist_at_attack": 0.323,
+  "dist_at_roll": 0.394,
+  "roll_time_in_boss_move": 0.151,
+  "attack_time_in_boss_move": 0.486,
+  "attack_gap_s": 6.101,
+  "action_run_s": 0.159,
+  "action_mix_tv": 0.641
+ },
+ "r5": {
+  "score": 1.062,
+  "ci90": [
+   1.046,
+   1.11
+  ],
+  "dist": 0.708,
+  "dist_at_attack": 0.279,
+  "dist_at_roll": 0.455,
+  "roll_time_in_boss_move": 0.202,
+  "attack_time_in_boss_move": 0.613,
+  "attack_gap_s": 5.228,
+  "action_run_s": 0.19,
+  "action_mix_tv": 0.571
+ },
+ "random": {
+  "score": 2.447,
+  "ci90": [
+   2.287,
+   2.65
+  ],
+  "dist": 0.758,
+  "dist_at_attack": 1.55,
+  "dist_at_roll": 1.011,
+  "roll_time_in_boss_move": 0.277,
+  "attack_time_in_boss_move": 0.573,
+  "attack_gap_s": 6.013,
+  "action_run_s": 0.229,
+  "action_mix_tv": 0.7
+ }
+}

@@ -3,7 +3,7 @@ would not have done. Aggregates the flagged issues into counts per category.
 
 usage: python scripts/llm_critic.py results/hl/base_s1.trace.jsonl [...] --out results/hl/base.critique.json [--n 12]
 """
-import argparse, collections, concurrent.futures as cf, json, random, re, subprocess
+import argparse, collections, concurrent.futures as cf, json, os, random, re, subprocess
 
 CATS = ["whiff_out_of_range", "greedy_attack_into_swing", "no_dodge", "panic_roll_early", "late_roll", "standing_still",
         "no_spacing_or_strafing", "missed_punish", "unsafe_heal", "pointless_roll", "other"]
@@ -22,6 +22,19 @@ Snippet (one row per 0.1 s):
 List what a skilled human would NOT have done here. Answer ONLY with JSON:
 {{"score": <1-10 how human/skilled this looks>, "issues": [{{"cat": one of {cats}, "t": <row time>, "why": "<short>"}}]}}
 Use at most 4 issues; an empty list is fine if the play looks good."""
+
+
+# critic v2 (CRITIC_V2=1): what a human sees on screen but the trace table does not show, i.e. when each swing is
+# actually dangerous. v1 critics flagged every hit during a move's recovery as "attacking into the swing".
+FACTS = """
+Strike windows (boss_t, seconds into the move's animation): slice 0.37-0.44, chop 0.68-0.85,
+spin 0.60-1.30, stab 0.03-0.43, leap lands at ~0.78, whirl 0.00-0.67. Before the window the move is winding up; after it
+the boss is RECOVERING, and hitting it then is a correct punish (not greedy) unless the next move of its string is
+already starting. A well-timed roll is pressed just before the strike window, not during the wind-up's start."""
+
+
+def facts():
+    return FACTS if os.environ.get("CRITIC_V2") == "1" else ""
 
 
 def table(rows):
@@ -44,7 +57,7 @@ def snippets(rows, n, rng, L=50):
 
 
 def ask(snip):
-    prompt = RUBRIC.format(table=table(snip), cats=CATS)
+    prompt = RUBRIC.replace("Snippet (one row", facts().strip() + "\n\nSnippet (one row").format(table=table(snip), cats=CATS)
     try:
         out = subprocess.run(["claude", "-p", prompt], capture_output=True, text=True, timeout=240, cwd="/tmp").stdout
         m = re.search(r"\{.*\}", out, re.S); return json.loads(m.group(0)) if m else None

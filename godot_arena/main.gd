@@ -131,6 +131,8 @@ func _ready():
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] in ["3", "4"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL
             elif kv[0] == "blend": BLEND = int(kv[1])
+            elif kv[0] == "out": h_path = kv[1]
+            elif kv[0] == "fights": h_max = int(kv[1])
     if DUEL: S = 1.9
     build_world()
     if HARD:
@@ -152,6 +154,7 @@ func _ready():
         print("LISTEN ", port)
     if mode == "train":
         Engine.max_fps = 0
+    if mode == "human": human_start()
 
 # ---------------------------------------------------------------- world
 func mat(c: Color, rough := 0.9) -> StandardMaterial3D:
@@ -720,6 +723,8 @@ func one_frame():
     if frames_left == 0: send(obs())
 
 func _process(_delta):
+    if mode == "human":
+        human_process(_delta); return
     if mode == "demo":
         sim_frame(demo_policy()); update_camera(); update_hud(); return
     if peer == null:
@@ -746,3 +751,99 @@ func demo_policy() -> int:
     if b_state == "idle" and b_recover > 8 and d < 2.6: return 2
     if d > 2.4: return 1 * 6
     return 0
+
+# ---------------------------------------------------------------- human play (reference traces)
+# godot --path godot_arena -- mode=human boss=3 [out=path.jsonl] [fights=6]
+# keys: WASD move (relative to the boss, lock-on), Space roll, J / left mouse light, L heavy, K / right mouse / Shift guard,
+# E heal, Esc quit. Writes one row per 0.1 s in the same format as scripts/humanlike.py, plus one summary row per fight.
+var h_path := "user://human_trace.jsonl"
+var h_max := 6
+var h_file: FileAccess
+var h_fight := 0
+var h_acc := 0.0
+var h_btn := 0
+var h_win := {}
+var h_end := -1
+var h_info: Label
+
+func human_start():
+    h_file = FileAccess.open(h_path, FileAccess.READ_WRITE) if FileAccess.file_exists(h_path) else FileAccess.open(h_path, FileAccess.WRITE)
+    if h_file == null: push_error("cannot open " + h_path); get_tree().quit(); return
+    h_file.seek_end()
+    print("HUMAN TRACE -> ", ProjectSettings.globalize_path(h_path))
+    h_info = Label.new(); h_info.position = Vector2(560, 20)
+    h_info.text = "WASD move   Space roll   J/LMB light   L heavy   K/RMB/Shift guard   E heal"
+    var cl := CanvasLayer.new(); add_child(cl); cl.add_child(h_info)
+    reset_fight(9200 + h_fight)
+
+func _unhandled_input(ev):
+    if mode != "human": return
+    if ev is InputEventKey and ev.pressed and not ev.echo:
+        match ev.physical_keycode:
+            KEY_SPACE: h_btn = 1
+            KEY_J: h_btn = 2
+            KEY_L: h_btn = 5
+            KEY_E: h_btn = 4
+            KEY_ESCAPE: h_file.close(); get_tree().quit()
+    elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+        h_btn = 2
+
+func human_dir() -> int:
+    var f := int(Input.is_physical_key_pressed(KEY_W)) - int(Input.is_physical_key_pressed(KEY_S))
+    var l := int(Input.is_physical_key_pressed(KEY_A)) - int(Input.is_physical_key_pressed(KEY_D))
+    # d: 1 toward the boss, counter-clockwise in yaw; with the camera behind the player, +90 degrees (3) is screen-left
+    var table := {Vector2i(1, 0): 1, Vector2i(1, 1): 2, Vector2i(0, 1): 3, Vector2i(-1, 1): 4, Vector2i(-1, 0): 5,
+        Vector2i(-1, -1): 6, Vector2i(0, -1): 7, Vector2i(1, -1): 8}
+    return table.get(Vector2i(f, l), 0)
+
+func h_label(a: int) -> String:
+    var dn := ["", "fwd", "fwd-left", "left", "back-left", "back", "back-right", "right", "fwd-right"]
+    var bn := ["none", "roll", "light", "guard", "heal", "heavy"]
+    var d: int = a / 6
+    return (dn[d] + "+" if d > 0 else "") + bn[a % 6]
+
+func human_process(delta: float):
+    h_acc += delta
+    var n := 0
+    while h_acc >= DT and n < 4:
+        h_acc -= DT; n += 1
+        var a := human_dir() * 6 + h_btn
+        if h_btn == 0 and (Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
+            a = human_dir() * 6 + 3
+        h_btn = 0
+        if t % 3 == 0:
+            var dd := p_pos - b_pos
+            var rel := atan2(dd.z, dd.x) - (PI / 2 - b_yaw)
+            h_win = {"fight": h_fight, "t": t, "d": snappedf(Vector2(dd.x, dd.z).length(), 0.01),
+                "side": int(round(rad_to_deg(wrapf(rel, -PI, PI)))), "boss": b_move if b_state == "attack" else b_state,
+                "boss_t": snappedf(b_anim_t, 0.01), "me": p_state, "free": p_free(), "a": a, "hp0": p_hp, "bhp0": b_hp}
+        elif a % 6 in [1, 2, 4, 5] and h_win.get("a", 0) % 6 in [0, 3]:
+            h_win["a"] = a          # a press anywhere in the 0.1 s window is that window's action
+        var was_done := done
+        var st0 := p_state
+        sim_frame(a)
+        if p_state in ["roll", "light", "heavy", "heal"] and (p_state != st0 or p_t <= 1) and not h_win.is_empty():
+            h_win["started"] = p_state        # includes presses buffered while locked, which start when I am free
+            h_win["sd"] = a / 6
+        if t % 3 == 0 and not h_win.is_empty() and not was_done:
+            var r := h_win.duplicate()
+            r["act"] = h_label(r["a"]) if r["free"] else "-"
+            if r.has("started"):
+                var dl := h_label(int(r["sd"]) * 6)
+                r["act"] = (dl.substr(0, dl.length() - 4) if int(r["sd"]) > 0 else "") + String(r["started"])
+                r["free"] = true; r.erase("started"); r.erase("sd")
+            r["hp"] = int(round(r["hp0"])); r["bhp"] = int(round(r["bhp0"]))
+            r["took"] = int(round(r["hp0"] - p_hp)) if p_hp < r["hp0"] else 0
+            r["dealt"] = int(round(r["bhp0"] - b_hp)) if b_hp < r["bhp0"] else 0
+            r.erase("hp0"); r.erase("bhp0"); r.erase("a")
+            h_file.store_line(JSON.stringify(r))
+        if done and h_end < 0:
+            h_end = t
+            h_file.store_line(JSON.stringify({"summary": true, "fight": h_fight, "outcome": outcome, "dmg": 1.0 - b_hp / B_HP, "player_hp": p_hp}))
+            h_file.flush()
+        if done and t - h_end > 75:
+            h_fight += 1; h_end = -1
+            if h_fight >= h_max: h_file.close(); get_tree().quit(); return
+            reset_fight(9200 + h_fight)
+    update_camera(); update_hud()
+    h_info.text = "fight %d/%d   WASD move   Space roll   J/LMB light   L heavy   K/RMB/Shift guard   E heal" % [h_fight + 1, h_max]

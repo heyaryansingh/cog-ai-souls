@@ -12,7 +12,9 @@ from godot_env import GodotArena
 import pickle
 
 BTN = {0: "none", 1: "roll", 2: "light", 3: "guard", 4: "heal", 5: "heavy"}
-DIRS = {0: "", 1: "fwd", 2: "fwd-right", 3: "right", 4: "back-right", 5: "back", 6: "back-left", 7: "left", 8: "fwd-left"}
+# d = 1 toward the boss, then counter-clockwise in yaw; with the camera behind the player +90 degrees is screen-left
+# (labels before Nov 29 22:30 had left and right swapped; only the text of old traces is affected, not any metric)
+DIRS = {0: "", 1: "fwd", 2: "fwd-left", 3: "left", 4: "back-left", 5: "back", 6: "back-right", 7: "right", 8: "fwd-right"}
 REACH = 2.2      # the knight's light attack lands only inside about this distance (from the land table)
 
 
@@ -59,10 +61,21 @@ def metrics(rows, res):
     idle = sum(r["act"] == "none" for r in free); lateral = sum(any(s in r["act"] for s in ("left", "right")) for r in free)
     rolls = sum(r["act"].endswith("roll") for r in free)
     took = sum(r["took"] for r in rows)
+    # punish rate: share of boss attack instances after which I land a hit before its next attack starts
+    NA = ("idle", "walk", "strafe", "stunned")
+    inst, cur = [], None
+    for i, r in enumerate(rows):
+        key = (r["fight"], r["boss"])
+        if r["boss"] not in NA and (cur is None or key != cur[0] or r["boss_t"] < rows[i - 1]["boss_t"]):
+            cur = [key, i]; inst.append(cur)
+    pun = 0
+    for j, (key, i0) in enumerate(inst):
+        i1 = inst[j + 1][1] if j + 1 < len(inst) and inst[j + 1][0][0] == key[0] else len(rows)
+        pun += any(r["dealt"] > 0 for r in rows[i0:i1] if r["fight"] == key[0])
     return dict(fights=len(res), wins=sum(r["outcome"] == "win" for r in res), dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
                 attacks=len(att), whiff_rate=round(whiff / max(1, len(att)), 3), attack_out_of_range=round(far / max(1, len(att)), 3),
                 idle_frac=round(idle / max(1, len(free)), 3), lateral_frac=round(lateral / max(1, len(free)), 3),
-                roll_frac=round(rolls / max(1, len(free)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1))
+                roll_frac=round(rolls / max(1, len(free)), 3), punish_rate=round(pun / max(1, len(inst)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1))
 
 
 def run_policy(kind, seed, fights, boss, port, k0=200, n=3):
@@ -92,9 +105,10 @@ if __name__ == "__main__":
     ap.add_argument("--fights", type=int, default=6); ap.add_argument("--boss", type=int, default=3)
     ap.add_argument("--port", type=int, default=12800); ap.add_argument("--out", required=True)
     ap.add_argument("--policy", default="planner", help="planner | expert | random")
+    ap.add_argument("--k0", type=int, default=200, help="fight seeds are 1000*seed + k0 + k (200 = the H1 protocol)")
     a = ap.parse_args(); os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    rows, res = (run(a.model, a.seed, a.fights, a.boss, a.port) if a.policy == "planner"
-                 else run_policy(a.policy, a.seed, a.fights, a.boss, a.port))
+    rows, res = (run(a.model, a.seed, a.fights, a.boss, a.port, k0=a.k0) if a.policy == "planner"
+                 else run_policy(a.policy, a.seed, a.fights, a.boss, a.port, k0=a.k0))
     with open(a.out + ".trace.jsonl", "w") as f:
         for r in rows: f.write(json.dumps(r) + "\n")
     m = metrics(rows, res); json.dump(m, open(a.out + ".metrics.json", "w"), indent=1); print(json.dumps(m))
