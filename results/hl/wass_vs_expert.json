@@ -1,107 +1,62 @@
 {
- "base": {
-  "score": 1.638,
+ "r5f": {
+  "score": 1.106,
   "ci90": [
-   1.45,
-   1.85
+   1.098,
+   1.146
   ],
-  "dist": 1.626,
-  "dist_at_attack": 0.532,
-  "dist_at_roll": 2.633,
-  "roll_time_in_boss_move": 0.193,
-  "attack_time_in_boss_move": 0.531,
-  "attack_gap_s": 6.214,
-  "action_run_s": 0.138,
-  "action_mix_tv": 0.794
+  "dist": 0.833,
+  "dist_at_attack": 0.282,
+  "dist_at_roll": 0.521,
+  "roll_time_in_boss_move": 0.232,
+  "attack_time_in_boss_move": 0.627,
+  "attack_gap_s": 5.474,
+  "action_run_s": 0.189,
+  "action_mix_tv": 0.574
  },
- "r1": {
-  "score": 1.369,
+ "r6f": {
+  "score": 1.099,
   "ci90": [
-   1.299,
-   1.453
+   1.076,
+   1.154
   ],
-  "dist": 1.918,
-  "dist_at_attack": 0.344,
-  "dist_at_roll": 1.599,
-  "roll_time_in_boss_move": 0.198,
-  "attack_time_in_boss_move": 0.527,
-  "attack_gap_s": 6.348,
-  "action_run_s": 0.153,
-  "action_mix_tv": 0.729
+  "dist": 0.997,
+  "dist_at_attack": 0.284,
+  "dist_at_roll": 0.519,
+  "roll_time_in_boss_move": 0.139,
+  "attack_time_in_boss_move": 0.639,
+  "attack_gap_s": 5.343,
+  "action_run_s": 0.188,
+  "action_mix_tv": 0.604
  },
- "r2": {
-  "score": 1.152,
+ "r7f": {
+  "score": 1.025,
   "ci90": [
-   1.104,
-   1.243
+   1.015,
+   1.061
   ],
-  "dist": 1.187,
-  "dist_at_attack": 0.324,
-  "dist_at_roll": 0.677,
-  "roll_time_in_boss_move": 0.186,
-  "attack_time_in_boss_move": 0.491,
-  "attack_gap_s": 6.368,
-  "action_run_s": 0.15,
-  "action_mix_tv": 0.688
+  "dist": 0.733,
+  "dist_at_attack": 0.286,
+  "dist_at_roll": 0.538,
+  "roll_time_in_boss_move": 0.111,
+  "attack_time_in_boss_move": 0.626,
+  "attack_gap_s": 5.33,
+  "action_run_s": 0.189,
+  "action_mix_tv": 0.461
  },
- "r3": {
-  "score": 1.291,
+ "r8f": {
+  "score": 1.1,
   "ci90": [
-   1.207,
-   1.368
+   1.089,
+   1.143
   ],
-  "dist": 2.251,
-  "dist_at_attack": 0.353,
-  "dist_at_roll": 1.047,
-  "roll_time_in_boss_move": 0.183,
-  "attack_time_in_boss_move": 0.453,
-  "attack_gap_s": 5.942,
-  "action_run_s": 0.152,
-  "action_mix_tv": 0.671
- },
- "r4": {
-  "score": 1.089,
-  "ci90": [
-   1.056,
-   1.173
-  ],
-  "dist": 1.137,
-  "dist_at_attack": 0.323,
-  "dist_at_roll": 0.394,
-  "roll_time_in_boss_move": 0.151,
-  "attack_time_in_boss_move": 0.486,
-  "attack_gap_s": 6.101,
-  "action_run_s": 0.159,
-  "action_mix_tv": 0.641
- },
- "r5": {
-  "score": 1.062,
-  "ci90": [
-   1.046,
-   1.11
-  ],
-  "dist": 0.708,
-  "dist_at_attack": 0.279,
-  "dist_at_roll": 0.455,
-  "roll_time_in_boss_move": 0.202,
-  "attack_time_in_boss_move": 0.613,
-  "attack_gap_s": 5.228,
-  "action_run_s": 0.19,
-  "action_mix_tv": 0.571
- },
- "random": {
-  "score": 2.447,
-  "ci90": [
-   2.287,
-   2.65
-  ],
-  "dist": 0.758,
-  "dist_at_attack": 1.55,
-  "dist_at_roll": 1.011,
-  "roll_time_in_boss_move": 0.277,
-  "attack_time_in_boss_move": 0.573,
-  "attack_gap_s": 6.013,
-  "action_run_s": 0.229,
-  "action_mix_tv": 0.7
+  "dist": 0.978,
+  "dist_at_attack": 0.287,
+  "dist_at_roll": 0.527,
+  "roll_time_in_boss_move": 0.17,
+  "attack_time_in_boss_move": 0.628,
+  "attack_gap_s": 5.263,
+  "action_run_s": 0.193,
+  "action_mix_tv": 0.573
  }
 }

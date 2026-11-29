@@ -58,6 +58,7 @@ var BLEND := 0                       # boss animation cross-fade in frames (0 = 
 var b_blend_src := []; var b_blend_t0 := -1000; var b_last_anim := ""
 var DUEL := false                   # boss 4: the Duelist moveset (with v3's fair rules)
 var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
+var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
 var rings := []                     # [center, radius, hit_done]
 var ring_mesh: MeshInstance3D
@@ -129,7 +130,7 @@ func _ready():
             if kv[0] == "port": port = int(kv[1])
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
-            elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] in ["3", "4"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL
+            elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5"]; FAIR = kv[1] in ["3", "4", "5"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] == "5" else 0.45
             elif kv[0] == "blend": BLEND = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
@@ -571,7 +572,7 @@ func body_seg_boss() -> Array:
 func boss_hit_check(dmg: float):
     render_actors()
     var bl := blade(b_axe, b_skel, "handslot.r"); var bs := body_seg_player()
-    if seg_dist(bl[0], bl[1], bs[0], bs[1]) > 0.45: return
+    if seg_dist(bl[0], bl[1], bs[0], bs[1]) > HIT_R: return
     b_hit_done = true
     if p_iframes():
         events["dodged"] = true; return

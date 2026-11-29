@@ -296,3 +296,14 @@ step, and the flags are hand-written priors distilled from the critique, not lea
 Pooling makes every move look as dangerous as the average attack at that time and place, so the planner over-avoids
 until each move's own data overrides it. Off by default. A shape-aware prior (predict a move's danger from its weapon
 sweep, as the reviewer suggested) would be the better version.
+
+## H2: boss v3's spin, whirl and stab never hit (benchmark bug) -> boss 5 (spec written before any boss-5 run)
+While chasing the critic's "attacks into the spin" complaint: in every boss-v3 trace (agent and expert alike), damage only
+ever came from slice, chop and leap. The learned hit tables agree: spin 0/3627 vulnerable frames hit, whirl 0/3031,
+stab 2/1812. Cause: the boss keeps a minimum body separation, so during a swing the player always sits at the same
+distance, and the axe passes 0.47 m (spin), 0.56 m (whirl), 0.45 m (stab) from the player's body segment against a
+0.45 m hit radius (slice passes at 0.42, chop at 0.36). Three of six moves were harmless decoys, and the planner had
+correctly learned to attack through them, which is exactly the behaviour the critic (and Aryan) called non-human.
+**Boss 5 spec** (`boss=5`): boss v3 unchanged except hit radius 0.6 m (body radius ~0.35 m plus blade). Frozen now.
+Protocol: same as H1 fresh fights (seeds 1000*s+400.., 10 per seed, s=1..3); report expert, r6 flags with v3-pretrained
+models (they must unlearn "spin is safe"), and r6 flags from scratch.
