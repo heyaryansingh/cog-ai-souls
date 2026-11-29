@@ -237,4 +237,11 @@ cuts passed over the knight's head, only shockwaves hit. At scale 1.9 the v3-tun
 Fresh planner on boss 4 (seeds 1-3, fights from seed offset 100): **30/90** (13, 9, 8), 59% damage.
 A first transfer run (planner pre-trained 50 fights on v3) gave 12/90, but it was invalid: move names were mapped to
 ids in arrival order per process, so a pre-trained model read the Duelist's moves as v3's (results/invalid/). Models
-now store their name -> id map; the transfer run is being redone.
+now store their name -> id map.
+| boss 4, seeds 1-3, 30 fights | wins / 90 | per 10 fights | damage |
+|---|---|---|---|
+| fresh planner | 30 (13, 9, 8) | 8, 13, 4 | 59% |
+| pre-trained 50 fights on boss v3 | 26 (14, 6, 6) | 5, 9, 11 | 54% |
+No transfer (Fisher p = 0.63). What carries over is the agent's own body and its damage-by-distance table, which
+were learned against a bigger boss (scale 2.3 vs 1.9), and the boss's moves are new, so their hit tables start from
+the flat prior either way. A pooled prior (new moves start from what known moves did) is the obvious next test.
