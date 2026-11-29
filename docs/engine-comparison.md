@@ -192,6 +192,6 @@ lands (earliest active windows are 0.5 s or more in, except the stab), so the pl
 |---|---|---|---|---|
 | wins / 75 (seeds 7, 8, 9) | 14 | 17 | 27 | 24 |
 | mean damage | 66% | 63% | 71% | 72% |
-Second half 51/150 (34%) vs first half 31/150 (21%), Fisher p = 0.016. The online world model keeps improving past the
+Second half 51/150 (34%) vs first half 31/150 (21%), Fisher p = 0.014. The online world model keeps improving past the
 30-fight protocol used above: by fights 51-100 the planner reaches about 34%, close to the scripted expert at the
 same 0.1 s decision rate (40%). Seed 9 stays flat, so it is not universal. A 200-fight run (seeds 10-12) is next.
