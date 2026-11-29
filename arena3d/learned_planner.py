@@ -70,7 +70,8 @@ class WorldModel:
         self.dmg = {}                     # anim -> [sum, n]
         self.body = {}                    # my action -> list of (disp (T,2) in boss-direction frame, free_at)
         self.land = {}                    # LIGHT/HEAVY -> list of (dist at press, dmg dealt)
-        self.cur = None; self.prev = 200; self.tab = {}
+        self.cur = None; self.prev = 200; self.prev2 = 200; self.tab = {}
+        self.trans2 = {}                  # (prev2, prev, dband, ucls) -> {anim: count}: where in its string the boss is
         self.rng = np.random.default_rng(seed)
 
     # -- logging -----------------------------------------------------------------------------------------
@@ -81,7 +82,7 @@ class WorldModel:
             self._close()
             d = float(np.linalg.norm(o["player_xy"] - o["boss_xy"]))
             self.cur = dict(a=a, xy0=o["boss_xy"].copy(), yaw0=o["boss_yaw"], path=[], dyaw=[], hit=False,
-                            ctx=(self.prev, int(d > 2.5) + int(d > 5.0), _ucls(o["player_act"])))
+                            ctx=(self.prev, int(d > 2.5) + int(d > 5.0), _ucls(o["player_act"])), p2=self.prev2)
         c = self.cur; tau = len(c["path"])
         c["path"].append(_rot(o["boss_xy"] - c["xy0"], -c["yaw0"])); c["dyaw"].append(o["boss_yaw"] - c["yaw0"])
         if o_prev is not None:
@@ -104,7 +105,8 @@ class WorldModel:
         self.lib.setdefault(c["a"], []).append((np.array(c["path"]), np.array(c["dyaw"]), len(c["path"])))
         if len(self.lib[c["a"]]) > 200: self.lib[c["a"]].pop(0)
         t = self.trans.setdefault(c["ctx"], {}); t[c["a"]] = t.get(c["a"], 0) + 1
-        self.prev = c["a"]
+        t2 = self.trans2.setdefault((c.get("p2", 200),) + c["ctx"], {}); t2[c["a"]] = t2.get(c["a"], 0) + 1
+        self.prev2, self.prev = self.prev, c["a"]
 
     def _log_body(self, o, op):
         if o["player_act"] in (NONE, GUARD) and op["player_act"] in (NONE, GUARD) and getattr(self, "_last_dir", 0):
@@ -147,9 +149,20 @@ class WorldModel:
         if d / DB >= ND: return 0.0
         return float(t[min(tau // self.tb, NT - 1), int(d / DB), int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB])
 
-    def sample_next(self, prev, d, uc):
+    def sample_next(self, prev, d, uc, prev2=None):
         ctx = (prev, int(d > 2.5) + int(d > 5.0), uc)
         c = dict(self.trans.get(ctx, {}))
+        if prev2 is not None and os.environ.get("LP_ORDER2", "0") == "1":   # second order: the boss's string so far
+            c2 = {}
+            for k, v in self.trans2.items():
+                if k[:3] == (prev2,) + ctx[:2]:
+                    w = 1.0 if k[3] == uc else 0.3
+                    for a, n in v.items(): c2[a] = c2.get(a, 0) + w * n
+            if sum(c2.values()) >= 3:
+                c = {a: 3.0 * n for a, n in c2.items()}
+                for a, n in self.trans.get(ctx, {}).items(): c[a] = c.get(a, 0) + 0.3 * n
+                ks = list(c); p = np.array([c[k] for k in ks], float) + 0.2
+                return ks[int(self.rng.choice(len(ks), p=p / p.sum()))]
         for k, v in self.trans.items():     # back-off over my action (bosses share their distance rules)
             if k[:2] == ctx[:2] and k != ctx:
                 for a, n in v.items(): c[a] = c.get(a, 0) + 0.3 * n
@@ -208,7 +221,7 @@ class LearnedPlanner:
         p = o["player_xy"].copy(); to_b = o["boss_xy"] - p; ang0 = float(np.arctan2(to_b[1], to_b[0]))
         sg = self._seg(a, 0, p, ang0); first = sg
         hit_inst = 0.0; taken = 0.0; dealt = 0.0
-        prev = ba; bxy = o["boss_xy"]; byaw = o["boss_yaw"]
+        prev = ba; prev2 = c["ctx"][0]; bxy = o["boss_xy"]; byaw = o["boss_yaw"]
         for k in range(max(1, self.H // dt)):
             # boss pose
             if inst is not None and tau + 1 < inst[2]:
@@ -217,9 +230,9 @@ class LearnedPlanner:
             else:   # the boss decides its next animation from where I am and what I do (H2)
                 bxy = bxy0 + (_rot(inst[0][-1], byaw0) if inst is not None else np.zeros(2))
                 d = float(np.linalg.norm(p - bxy))
-                nxt = wm.sample_next(prev, d, _ucls(sg["btn"] if k < sg["free"] else NONE))
+                nxt = wm.sample_next(prev, d, _ucls(sg["btn"] if k < sg["free"] else NONE), prev2)
                 if nxt is None: break
-                prev = ba = nxt; inst = wm.sample_inst(ba); tau = 0; hit_inst = 0.0
+                prev2, prev = prev, nxt; ba = nxt; inst = wm.sample_inst(ba); tau = 0; hit_inst = 0.0
                 tp = p - bxy; bxy0, byaw0 = bxy, float(np.arctan2(tp[1], tp[0]))
                 if inst is None: break
                 byaw = byaw0

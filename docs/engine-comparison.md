@@ -152,3 +152,9 @@ reading is that fewer samples act as exploration noise in the argmax, which help
 0.5-0.7 is a plateau (the seeds 1-3 edge for 0.7 did not replicate); above it the agent stalls. Default stays 0.5.
 The stalls point at the remaining gap to the expert: the planner rarely finds the safe punish windows (after
 string-ending swings) that the expert uses, so a careful planner waits instead of attacking.
+
+## G8: second-order boss model (null)
+Transitions conditioned on the last two boss moves (`LP_ORDER2=1`, backs off to first order with <3 samples), so the
+planner could tell where in a string the boss is and when the string ends. Seeds 1-6 vs boss v3:
+**39/180** (8, 7, 5, 5, 8, 6) vs 42/180 first-order; Fisher p = 0.80. No gain; left off by default.
+The string structure is not what separates the planner from the expert.
