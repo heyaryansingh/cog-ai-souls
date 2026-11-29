@@ -220,3 +220,11 @@ small (G10). Two other findings:
 - Looser filing threshold (`--thr 0.12`): 21-23 moves by fight 100, **46/300 (15%)**, blocks 4, 13, 15, 14: between
   the default recogniser (37/300) and being told (58/300); neither difference is significant (p = 0.34, 0.24).
   Replication on seeds 10-12, with a told + blend baseline, is running.
+
+### G13d: replication on seeds 10-12 (100 fights each, blend 8)
+| | seeds 7-9 | seeds 10-12 | pooled (600 fights) |
+|---|---|---|---|
+| told the move | 58 | 63 (13, 15, 16, 19 per 25) | 121 (20%) |
+| honest, `--thr 0.12` | 46 | 47 (9, 16, 13, 9 per 25) | 93 (15.5%) |
+Honest perception costs about 4.5 points over long runs (Fisher p = 0.04). With blending the told planner improves
+only mildly (seeds 10-12) or not at all (seeds 7-9), unlike without blending (G11-G12).
