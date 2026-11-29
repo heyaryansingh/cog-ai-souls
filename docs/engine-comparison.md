@@ -183,4 +183,6 @@ Still a game hint: attack *onset* (leaving locomotion) and the locomotion state 
 |---|---|---|
 | planner told the move | 22 (7, 10, 5) | 63% |
 | planner reading the move from noisy pose | 19 (7, 6, 6) | 63% |
-Small cost so far (seeds 4-6 running).
+Seeds 1-6: **told 36/180 (20%)**, **honest 32/180 (18%)**, damage 57% vs 56%; Fisher p = 0.69. Reading the boss from
+noisy pose costs about 2 points of win rate, not significant: the recogniser names a move well before its swing
+lands (earliest active windows are 0.5 s or more in, except the stab), so the planner rarely acts on a wrong name.

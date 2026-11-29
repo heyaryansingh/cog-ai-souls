@@ -113,3 +113,18 @@ Source: `docs/arena3d-log.md` (entries B11–B68). Bosses are MuJoCo bodies driv
 - Label-free move discovery improves when the boss's own sequence is used as a perceptual prior: NMI .50 → .61 (shuffled control .45–.48) (B27).
 - Early blade-path reading from pose needs near-mocap precision. Clean pose reaches .29 error vs .52 for the average path; 2% keypoint noise already gives .43, and latency costs almost nothing (B34–B36). Hence the design: categorical move identity + per-boss episodic memory of paths.
 - Distilling the planner into a habit fails for want of the planner's imagined physics: neither DAgger nor feeding the habit the planner's beliefs closes the 44% → 12% gap (B37–B38).
+
+## Godot souls arena (Nov 28-29): headline results
+Full log: docs/engine-comparison.md (G1-G10). All win counts are fights after 3 scouting fights, 30 per seed.
+1. **Benchmark design.** Boss v1 was saturated (89/90). Boss v2 looked hard (3-5% wins), but a scripted expert told
+   the boss's exact moves never beat it: two mechanics punished perfectly timed rolls. Boss v3 is equally fast but
+   fair (only panic rolls are read, the leap hits on landing, a low roll clears a shockwave): the expert wins 70%
+   (40% when it decides every 0.1 s, like the planner).
+2. **Objective, not model.** The learned planner predicted its damage well but traded hits in an HP race it could not
+   win. Weighting damage by each side's remaining HP (LP_NORM): 6% -> 23% wins (42/180 vs 11/180), replicated on fresh
+   seeds; 0.5-0.7 is a plateau, stronger caution stalls.
+3. **Nulls.** Fixed risk tuning (an apparent 12/90 did not replicate), more imagined futures, a second-order boss
+   model, and a hand-written "true" threat model all failed to beat the learned planner.
+4. **Honest perception.** With animation cross-fades and 5 cm pose noise, an online-clustering recogniser names the
+   boss's moves without labels (94% correct 0.2 s after onset); the planner reading moves this way wins 18% vs 20%
+   when told (n.s.).
