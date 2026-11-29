@@ -142,3 +142,13 @@ same decision rate (12/30 = 40%) is now about half of what it was.
 | LP_NORM=1 (G6) | 4 | 34% | 60 |
 0.7 is better on these seeds (replication on 4-6 running, plus 0.85). Doubling the imagined futures *hurt*; one
 reading is that fewer samples act as exploration noise in the argmax, which helps a model that is still learning.
+
+### G7b: 0.7 on fresh seeds 4-6, and 0.85
+| config | seeds 1-3 | seeds 4-6 | pooled |
+|---|---|---|---|
+| LP_NORM=0.5 | 21/90 | 21/90 | 42/180 (23%) |
+| LP_NORM=0.7 | 33/90 | 22/90 | 55/180 (31%), 35 timeouts |
+| LP_NORM=0.85 | 9/90, 48 timeouts | | |
+0.5-0.7 is a plateau (the seeds 1-3 edge for 0.7 did not replicate); above it the agent stalls. Default stays 0.5.
+The stalls point at the remaining gap to the expert: the planner rarely finds the safe punish windows (after
+string-ending swings) that the expert uses, so a careful planner waits instead of attacking.
