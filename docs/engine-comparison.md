@@ -203,3 +203,17 @@ same 0.1 s decision rate (40%). Seed 9 stays flat, so it is not universal. A 200
 Win rate climbs from 16% to about 33% (fights 101-200: 99/300) and levels off there, near the scripted expert at the
 same 0.1 s decision rate (40%). Together with G11, six seeds show the same shape: most of the gain comes in the first
 ~100 fights of online learning, then a plateau.
+
+## G13: honest perception over 100 fights (boss v3, blend 8, seeds 7-9)
+| fights | 1-25 | 26-50 | 51-75 | 76-100 | total |
+|---|---|---|---|---|---|
+| told the move | 15 | 12 | 16 | 15 | 58/300 (19%) |
+| honest (recogniser, global memory cap) | 10 | 6 | 10 | 10 | 36/300 (12%) |
+| honest (per-move memory cap) | 9 | 3 | 15 | 10 | 37/300 (12%) |
+Over long runs honest perception costs about 7 points (19% vs 12%, Fisher p = 0.02); over 30 fights the gap had looked
+small (G10). Two other findings:
+- With blending, even the told planner does **not** improve over 100 fights (flat ~19%), while on the same seeds
+  without blending it climbed to 34% (G11). Blending changes the first frames of every swing (the weapon starts
+  from the previous pose), so the learned timing tables see more varied hits; why that stops the improvement is open.
+- The recogniser keeps opening moves (31-35 by fight 100 for 10 true clips), so the planner's statistics are spread
+  over ~3x more "moves" than exist. Next: a looser filing threshold (0.12 gave 16 clusters at 98.5% purity offline).

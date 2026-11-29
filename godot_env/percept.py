@@ -51,7 +51,9 @@ class Recogniser:
         if self.buf is None or len(self.buf) < self.min_steps: return
         F = np.array(self.buf); d, c = self._nearest(F, self.close_steps)    # filing: compare whole movements
         if c is None or d > self.thr: c = self.n_clusters; self.n_clusters += 1
-        self.ex.append((self._key(F, self.close_steps), c)); self.ex = self.ex[-600:]
+        self.ex.append((self._key(F, self.close_steps), c))
+        mine = [i for i, (_, cc) in enumerate(self.ex) if cc == c]      # keep at most 40 per move, so a move is never forgotten
+        if len(mine) > 40: self.ex.pop(mine[0])
         if self._true is not None: self.truth.append((self._true, c))
 
     def observe(self, o):

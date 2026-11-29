@@ -86,12 +86,13 @@ def main():
     ap.add_argument("--movie", default=""); ap.add_argument("--log", default=""); ap.add_argument("--k0", type=int, default=0); ap.add_argument("--boss", type=int, default=1)
     ap.add_argument("--honest", type=float, default=-1, help="pose-noise sigma (m) for honest move recognition; <0 = told the move")
     ap.add_argument("--blend", type=int, default=0, help="boss animation cross-fade frames")
+    ap.add_argument("--thr", type=float, default=0.08, help="recogniser: distance that opens a new move")
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
     pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
     global PERCEPT
-    if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=0.08, min_steps=2, cmp_steps=4, seed=a.seed)
+    if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=a.thr, min_steps=2, cmp_steps=4, seed=a.seed)
     g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss, blend=a.blend)
     log = open(a.log, "a") if a.log else None
     for k in range(a.k0, a.k0 + a.scout + a.fights):
