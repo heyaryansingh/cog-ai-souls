@@ -164,3 +164,23 @@ Planner with a hand-written "true" hit model (hit if inside the measured active 
 within 3.2 m) in place of its learned hit table (`scripts/godot_oracle_threat.py`): **3/90** wins, 39% damage, vs
 21/90 with the learned table. The learned table captures what the crude oracle misses (lunge reach, delayed swings,
 arc and bearing), so the learned threat model is not the obvious bottleneck either.
+
+## G10: honest perception (reading the boss's moves from its noisy pose)
+**The giveaway.** Recording the boss's visible pose with true labels showed its moves were recognisable from 2 frames
+(99%) because clips popped: each move's first frame is its own start pose. Real games cross-fade. Added `blend=N`
+(boss cross-fade from the held pose over N frames; v1-v3 results above used no blending) and the clip now switches
+with the move clock. With 8-frame blending and 5 cm Gaussian pose noise, nearest-neighbour recognition given onset
+needs ~6 frames for 96% (offline, labels known).
+**Label-free recogniser** (`godot_env/percept.py`): the agent sees the boss's 6 bones and weapon segment with 5 cm
+noise every 0.1 s. From onset it compares the motion (frame-to-frame change, which cancels the cross-fade's starting
+pose) with remembered attacks; finished attacks are filed into moves by online clustering over the whole movement
+(a new move opens when nothing is close, CRP-style). Until 2 steps are seen the move is "attack?". Offline on 688
+attacks: 21 clusters, 100% pure (6 true moves, split by variants such as held swings); online label correct 77% at
+0.1 s after onset, 94% at 0.2 s, 98% at 0.4 s. The planner's world model relabels an attack in place as its name firms up.
+Still a game hint: attack *onset* (leaving locomotion) and the locomotion state names.
+
+| boss v3, blend 8, seeds 1-3 | wins / 90 | damage |
+|---|---|---|
+| planner told the move | 22 (7, 10, 5) | 63% |
+| planner reading the move from noisy pose | 19 (7, 6, 6) | 63% |
+Small cost so far (seeds 4-6 running).

@@ -78,11 +78,14 @@ class WorldModel:
     def observe(self, o, o_prev=None):
         a = o["boss_anim"]
         restart = o_prev is not None and o.get("boss_anim_t") is not None and o["boss_anim_t"] < o_prev.get("boss_anim_t", 0) - 1e-3
-        if self.cur is None or a != self.cur["a"] or restart:
+        inst = o.get("inst")             # honest perception: the same attack can be renamed as more of it is seen
+        if inst is not None and self.cur is not None and inst == self.cur.get("inst") and a != self.cur["a"] and not restart:
+            self.cur["a"] = a
+        if self.cur is None or (a != self.cur["a"] if inst is None else inst != self.cur.get("inst")) or restart:
             self._close()
             d = float(np.linalg.norm(o["player_xy"] - o["boss_xy"]))
             self.cur = dict(a=a, xy0=o["boss_xy"].copy(), yaw0=o["boss_yaw"], path=[], dyaw=[], hit=False,
-                            ctx=(self.prev, int(d > 2.5) + int(d > 5.0), _ucls(o["player_act"])), p2=self.prev2)
+                            ctx=(self.prev, int(d > 2.5) + int(d > 5.0), _ucls(o["player_act"])), p2=self.prev2, inst=inst)
         c = self.cur; tau = len(c["path"])
         c["path"].append(_rot(o["boss_xy"] - c["xy0"], -c["yaw0"])); c["dyaw"].append(o["boss_yaw"] - c["yaw0"])
         if o_prev is not None:

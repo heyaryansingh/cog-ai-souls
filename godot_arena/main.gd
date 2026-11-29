@@ -48,6 +48,8 @@ var ANIM_IDS := {}
 
 var rng := RandomNumberGenerator.new()
 var mode := "demo"
+var BLEND := 0                       # boss animation cross-fade in frames (0 = clips pop, as in v1-v3)
+var b_blend_src := []; var b_blend_t0 := -1000; var b_last_anim := ""
 var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
 var rings := []                     # [center, radius, hit_done]
@@ -121,6 +123,7 @@ func _ready():
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] == "3"
+            elif kv[0] == "blend": BLEND = int(kv[1])
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
@@ -226,6 +229,21 @@ func pose(ap: AnimationPlayer, anim: String, time: float):
     if ap.current_animation != anim:
         ap.play(anim, 0.0, 1.0)
     ap.seek(time, true)
+
+func pose_boss():
+    # cross-fade from the pose held when the clip changed, so a new move's first frames look like the last move's end
+    if BLEND > 0 and b_anim != b_last_anim and b_last_anim != "":
+        b_blend_src = []
+        for i in b_skel.get_bone_count():
+            b_blend_src.append([b_skel.get_bone_pose_position(i), b_skel.get_bone_pose_rotation(i)])
+        b_blend_t0 = t
+    b_last_anim = b_anim
+    pose(b_ap, b_anim, b_anim_t)
+    if BLEND > 0 and t - b_blend_t0 < BLEND and b_blend_src.size() == b_skel.get_bone_count():
+        var w := 1.0 - float(t - b_blend_t0 + 1) / float(BLEND + 1)
+        for i in b_skel.get_bone_count():
+            b_skel.set_bone_pose_position(i, b_skel.get_bone_pose_position(i).lerp(b_blend_src[i][0], w))
+            b_skel.set_bone_pose_rotation(i, b_skel.get_bone_pose_rotation(i).slerp(b_blend_src[i][1], w))
 
 func anim_len(ap: AnimationPlayer, anim: String) -> float:
     return ap.get_animation(anim).length
@@ -433,6 +451,7 @@ func boss_choose():
     start_move(b_queue.pop_front())
 
 func start_move(m: String):
+    if BLEND > 0: b_anim = MOVES[m]["anim"]       # switch the clip with the clock (no one-frame restart of the idle clip)
     b_state = "attack"; b_move = m; b_t = 0; b_anim_t = 0.0; b_hit_done = false; b_serial += 1; b_read = false; b_loop = 0
     var mv: Dictionary = MOVES[m]
     b_hold = 0; b_hold_at = -1.0
@@ -596,7 +615,7 @@ func render_actors():
     player.position = p_pos; player.rotation.y = p_yaw
     boss.position = b_pos; boss.rotation.y = b_yaw
     pose(p_ap, p_anim, p_anim_t)
-    pose(b_ap, b_anim, b_anim_t)
+    pose_boss()
 
 func ray_in_circle(p: Vector3, d: Vector3, r: float) -> float:
     # largest t >= 0 with |p + d t| <= r in the floor plane
@@ -630,6 +649,7 @@ func update_camera():
 
 # ---------------------------------------------------------------- observation / bridge
 func obs() -> Dictionary:
+    if BLEND > 0: pose_boss()
     var bones := []
     for bn in ["head", "hand.r", "hand.l", "foot.l", "foot.r", "chest"]:
         var bi := b_skel.find_bone(bn)

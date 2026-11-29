@@ -8,14 +8,14 @@ NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY = range(6)
 
 
 class GodotArena:
-    def __init__(self, port=11008, movie=None, seed=0, launch=True, boss=1):
+    def __init__(self, port=11008, movie=None, seed=0, launch=True, boss=1, blend=0):
         self.port = port; self.proc = None
         if launch:
             if movie:
                 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", PROJECT, "--rendering-driver", "opengl3",
-                       "--write-movie", movie, "--fixed-fps", "30", "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}"]
+                       "--write-movie", movie, "--fixed-fps", "30", "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}"]
             else:
-                cmd = [GODOT, "--headless", "--path", PROJECT, "--", f"port={port}", "mode=train", f"seed={seed}", f"boss={boss}"]
+                cmd = [GODOT, "--headless", "--path", PROJECT, "--", f"port={port}", "mode=train", f"seed={seed}", f"boss={boss}", f"blend={blend}"]
             self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(600):
             try:

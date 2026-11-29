@@ -18,6 +18,7 @@ import numpy as np
 
 from arena3d.learned_planner import WorldModel, LearnedPlanner
 from arena3d.env import N_BUTTONS
+from godot_env.percept import Recogniser, LOCO as PERCEPT_LOCO
 from godot_env import GodotArena, NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY
 
 DT = 3
@@ -26,6 +27,7 @@ MIRROR = {0: 0, 1: 1, 2: 8, 3: 7, 4: 6, 5: 5, 6: 4, 7: 3, 8: 2}     # planner di
 STATE2ACT = {"idle": NONE, "move": NONE, "guard": GUARD, "roll": ROLL, "light": LIGHT, "heavy": HEAVY, "heal": HEAL,
              "hitstun": NONE, "guardbreak": NONE, "dead": NONE}
 MOVE_IDS = {}
+PERCEPT = None                    # godot_env.percept.Recogniser when perception is honest
 
 
 def to_godot(a):
@@ -34,10 +36,13 @@ def to_godot(a):
 
 
 def convert(o):
-    mv = o["boss_move"]
+    mv = o["boss_move"]; anim_t = float(o["boss_anim_time"]); inst = None
+    if PERCEPT is not None:          # name the move from the noisy pose; the clock is time since onset
+        mv, anim_t = PERCEPT.observe(o)
+        inst = ("atk", o["boss_serial"]) if o["boss_move"] not in PERCEPT_LOCO else ("loco", mv)
     if mv not in MOVE_IDS: MOVE_IDS[mv] = len(MOVE_IDS)
     return dict(player_xy=np.array(o["player_xy"], float), boss_xy=np.array(o["boss_xy"], float),
-                boss_yaw=float(np.pi / 2 - o["boss_yaw"]), boss_anim=MOVE_IDS[mv], boss_anim_t=float(o["boss_anim_time"]),
+                boss_yaw=float(np.pi / 2 - o["boss_yaw"]), boss_anim=MOVE_IDS[mv], boss_anim_t=anim_t, inst=inst,
                 player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
                 player_act_t=int(o["player_t"]), free=bool(o["free"]), stamina=float(o["stamina"]), flasks=int(o["flasks"]),
                 t=int(o["t"]), phase=o["phase"] == 2)
@@ -79,11 +84,15 @@ def main():
     ap.add_argument("--K", type=int, default=8); ap.add_argument("--H", type=int, default=45)
     ap.add_argument("--model", default=""); ap.add_argument("--save", default="")
     ap.add_argument("--movie", default=""); ap.add_argument("--log", default=""); ap.add_argument("--k0", type=int, default=0); ap.add_argument("--boss", type=int, default=1)
+    ap.add_argument("--honest", type=float, default=-1, help="pose-noise sigma (m) for honest move recognition; <0 = told the move")
+    ap.add_argument("--blend", type=int, default=0, help="boss animation cross-fade frames")
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
     pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
-    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss)
+    global PERCEPT
+    if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=0.08, min_steps=2, cmp_steps=4, seed=a.seed)
+    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss, blend=a.blend)
     log = open(a.log, "a") if a.log else None
     for k in range(a.k0, a.k0 + a.scout + a.fights):
         r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)
