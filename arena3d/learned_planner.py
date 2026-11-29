@@ -247,13 +247,19 @@ class LearnedPlanner:
                 d0 = float(np.linalg.norm(o["boss_xy"] - s_["p0"]))
                 L = np.array(wm.land[s_["btn"]]); w = np.exp(-0.5 * ((L[:, 0] - d0) / 0.4) ** 2) + 1e-9
                 dealt += float((w * L[:, 1]).sum() / w.sum())
-        v = dealt - float(os.environ.get("LP_RISK", 2.5)) * taken
+        v = dealt - self.risk * taken
+        self._taken, self._dealt = taken, dealt
         d_end = float(np.linalg.norm(p - bxy))
         return v - self.w_close * max(0.0, d_end - 1.6)
 
     def decide(self, o, acts):
         """One decision from a SoulsGym-shaped observation; `acts` are the actions this game offers."""
         if o["boss_hp"] != self.bhp: self.bhp, self.dmg_t = o["boss_hp"], o["t"]
+        # risk weight: fixed (LP_RISK), or the exchange rate of an HP race (LP_NORM=k): a trade is worth taking only if
+        # it removes a larger fraction of the boss's remaining HP than of mine (first-order win probability)
+        k = float(os.environ.get("LP_NORM", 0))
+        self.risk = (float(np.clip(o["boss_hp"] / max(o["player_hp"], 1.0), 1.0, 40.0)) * k if k > 0
+                     else float(os.environ.get("LP_RISK", 2.5)))
         self.w_close = float(os.environ.get("LP_WCLOSE", 0.5)) * (1 + (o["t"] - self.dmg_t) / 300.0)
         vals = [np.mean([self._imagine(o, a) for _ in range(self.K)]) for a in acts]
         if os.environ.get("LP_TWO", "1") == "1":     # two-step plans: an action, then the best follow-up (B74 analogue)

@@ -98,3 +98,27 @@ souls boss: only *early* (panic) rolls (>0.25 s before the swing) are read, so a
 hits on landing only (last 0.2 s of the measured window, not the whole jump); a roll that is still low clears a wave.
 Scripted expert vs v3: **16/24 wins** (4, 4, 5, 3 of 6 per variant), 93-96% damage. So v3 is hard but beatable,
 which is what a benchmark boss should be. Next: the learned planner vs v3 (running), and the scripted expert over 30.
+
+### G5 results vs boss v3
+| player | wins | damage dealt |
+|---|---|---|
+| scripted oracle expert, decides every frame | 21/30 | 93% |
+| same expert, decides every 2 frames / every 3 frames (0.1 s, the planner's rate) | 18/30 / 12/30 | 90% / 84% |
+| learned planner (two-step, risk 2.5) | 7/90 (3, 2, 2) | 64% |
+The decision rate costs the expert some wins but not most; the learned planner is the bottleneck.
+
+**Calibration check** (seed 1, 8 fights after scouting): the planner's predicted damage taken matches reality
+(light: predicted 10.3 vs actual 8.1 HP per press; roll 4.0 vs 3.2), but it picks a light attack 78% of the time.
+Each light deals about 46 of the boss's 1200 HP (3.8%) for about 10 of my 100 HP (10%): a losing HP race that the
+fixed risk weight of 2.5 calls profitable.
+
+## G6: risk weight from the HP-race exchange rate
+`LP_NORM=k`: risk = k x (boss HP left / my HP left), clipped to [1, 40], so a trade is taken only when it removes
+a larger fraction of the boss's remaining HP than of mine (a first-order win-probability objective; it gets more
+careful as I get low and bolder as the boss gets low).
+| config | wins / 90 | damage | timeouts |
+|---|---|---|---|
+| fixed risk 2.5 (G5) | 7 | 64% | 0 |
+| LP_NORM=0.5 | **21** (8, 9, 4) | 61% | 0 |
+| LP_NORM=1 | 4 | 34% | 60 (stalls) |
+LP_NORM=0.5 vs G5: Fisher p = 0.008 (2 configs tested; Holm-adjusted 0.016). Replication on fresh seeds 4-6 running.
