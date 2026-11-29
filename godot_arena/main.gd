@@ -606,16 +606,25 @@ func ray_in_circle(p: Vector3, d: Vector3, r: float) -> float:
     if disc < 0: return 0.0
     return maxf(0.0, -b + sqrt(disc))
 
+var cam_side := 1.0
+
 func update_camera():
     var away := (p_pos - b_pos); away.y = 0
     if away.length() < 0.1: away = Vector3(0, 0, 1)
     away = away.normalized()
     var target := cam.position
-    # pull back along the lock-on line as far as the courtyard allows; if the wall is too close, swing sideways
-    # behind the player on the lock-on line; with a wall behind, come in closer and higher (over the shoulder)
-    var tt := ray_in_circle(p_pos, away, ARENA_R - 0.6)
-    var dist := clampf(tt, 0.8, 7.0)
-    var want := p_pos + away * dist + Vector3(0, 3.0 + 0.45 * (7.0 - dist), 0) + away.cross(Vector3.UP) * 0.8
+    # pull back along the lock-on line as far as the courtyard allows (up to 6 m)
+    # with a wall behind: swing round the player (up to 100 degrees off the lock-on line) to where there is room,
+    # preferring small swings, rather than diving into the player's back
+    var best_dir := away; var best_score := -1e9; var best_t := 0.0; var best_deg := 0
+    for deg in [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100]:
+        var dv := away.rotated(Vector3.UP, deg_to_rad(deg))
+        var tr := minf(ray_in_circle(p_pos, dv, ARENA_R - 0.6), 6.0)
+        var sc := tr - 0.02 * absf(deg) + (0.15 if sign(deg) == sign(cam_side) else 0.0)
+        if sc > best_score: best_score = sc; best_dir = dv; best_t = tr; best_deg = deg
+    if best_deg != 0: cam_side = sign(best_deg)
+    var dist := clampf(best_t, 0.8, 6.0)
+    var want := p_pos + best_dir * dist + Vector3(0, 3.0 + 0.45 * (7.0 - dist), 0) + best_dir.cross(Vector3.UP) * 0.8
     cam.position = want if t < 2 else target.lerp(want, 0.25)
     cam.look_at((p_pos * 0.45 + b_pos * 0.55) + Vector3(0, 2.6, 0), Vector3.UP)
 
