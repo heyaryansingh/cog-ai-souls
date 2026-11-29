@@ -195,3 +195,11 @@ lands (earliest active windows are 0.5 s or more in, except the stab), so the pl
 Second half 51/150 (34%) vs first half 31/150 (21%), Fisher p = 0.014. The online world model keeps improving past the
 30-fight protocol used above: by fights 51-100 the planner reaches about 34%, close to the scripted expert at the
 same 0.1 s decision rate (40%). Seed 9 stays flat, so it is not universal. A 200-fight run (seeds 10-12) is next.
+
+## G12: 200-fight learning curve (boss v3, seeds 10-12)
+| fights | 1-25 | 26-50 | 51-75 | 76-100 | 101-125 | 126-150 | 151-175 | 176-200 |
+|---|---|---|---|---|---|---|---|---|
+| wins / 75 | 12 | 18 | 21 | 17 | 25 | 26 | 21 | 27 |
+Win rate climbs from 16% to about 33% (fights 101-200: 99/300) and levels off there, near the scripted expert at the
+same 0.1 s decision rate (40%). Together with G11, six seeds show the same shape: most of the gain comes in the first
+~100 fights of online learning, then a plateau.
