@@ -132,3 +132,13 @@ Fresh seeds alone: Fisher p = 0.0004; pooled p < 1e-5. LP_NORM=0.5 is now the Go
 Reading: the planner's world model was fine; its objective was wrong. Valuing damage by the fraction of each
 side's remaining HP (what actually decides the fight) almost quadruples wins. The gap to the scripted expert at the
 same decision rate (12/30 = 40%) is now about half of what it was.
+
+## G7: risk strength and imagination samples (seeds 1-3, boss v3)
+| config | wins / 90 | damage | timeouts |
+|---|---|---|---|
+| LP_NORM=0.5 (G6) | 21 (8, 9, 4) | 61% | 0 |
+| LP_NORM=0.7 | **33** (10, 14, 9) | 69% | 11 |
+| LP_NORM=0.5, K=16 futures | 12 (3, 3, 6) | 55% | 4 |
+| LP_NORM=1 (G6) | 4 | 34% | 60 |
+0.7 is better on these seeds (replication on 4-6 running, plus 0.85). Doubling the imagined futures *hurt*; one
+reading is that fewer samples act as exploration noise in the argmax, which helps a model that is still learning.
