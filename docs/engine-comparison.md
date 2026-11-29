@@ -217,3 +217,6 @@ small (G10). Two other findings:
   from the previous pose), so the learned timing tables see more varied hits; why that stops the improvement is open.
 - The recogniser keeps opening moves (31-35 by fight 100 for 10 true clips), so the planner's statistics are spread
   over ~3x more "moves" than exist. Next: a looser filing threshold (0.12 gave 16 clusters at 98.5% purity offline).
+- Looser filing threshold (`--thr 0.12`): 21-23 moves by fight 100, **46/300 (15%)**, blocks 4, 13, 15, 14: between
+  the default recogniser (37/300) and being told (58/300); neither difference is significant (p = 0.34, 0.24).
+  Replication on seeds 10-12, with a told + blend baseline, is running.
