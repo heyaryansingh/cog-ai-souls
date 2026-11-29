@@ -35,7 +35,7 @@ def act(o, mem, lead, keep, fwd=True):
         mem["string_end"] = False
         if t < a1 and not frozen and (a0 - t) / spd < lead and d < 6.5:
             mem["side"] *= -1; return side * 6 + ROLL
-        if t > a1 + 0.05 and d < 2.4 and mem.get("pun") != o["boss_serial"] and mv in mem.get("enders", ("chop", "leap", "spin")):
+        if t > a1 + 0.05 and d < 2.4 and mem.get("pun") != o["boss_serial"] and mv in mem.get("enders", ("chop", "leap", "spin", "d_chop", "d_leap", "d_dual")):
             mem["pun"] = o["boss_serial"]; return 1 * 6 + LIGHT              # punish the swing's follow-through
         return (5 * 6 if d < keep - 0.5 else 1 * 6 if d > keep + 0.5 else 0)
     if o["boss_stun"] > 0 and d < 3.0: return 1 * 6 + LIGHT
@@ -55,7 +55,10 @@ def main():
     ap.add_argument("--lead", type=float, default=0.12); ap.add_argument("--keep", type=float, default=2.2); ap.add_argument("--side", action="store_true")
     ap.add_argument("--n", type=int, default=1); ap.add_argument("--log", default="")
     a = ap.parse_args()
-    if a.boss == 3: ACTIVE["leap"] = (0.578, 0.778)
+    if a.boss in (3, 4): ACTIVE["leap"] = (0.578, 0.778)
+    if a.boss == 4:
+        ACTIVE.update(d_diag=(0.25, 0.4375), d_stab=(0.333, 0.433), d_chop=(0.533, 0.613), d_dual=(0.535, 0.802), d_leap=(0.578, 0.778))
+        SPEED.update(d_diag=1.0, d_stab=1.0, d_chop=0.9, d_dual=1.0, d_leap=0.75)
     g = GodotArena(port=a.port, seed=a.seed, boss=a.boss)
     log = open(a.log, "a") if a.log else None
     for k in range(a.fights):

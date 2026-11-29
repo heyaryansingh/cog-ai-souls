@@ -35,10 +35,16 @@ const BTN_NAMES := ["none", "roll", "light", "guard", "heal", "heavy"]
 
 var MOVES := {
     "slice": {"anim": "2H_Melee_Attack_Slice", "speed": 0.75, "dmg": 24.0, "lunge": 1.2},
-    "chop": {"anim": "2H_Melee_Attack_Chop", "speed": 0.7, "dmg": 32.0, "lunge": 0.8, "delay": 26},
+    "chop": {"anim": "2H_Melee_Attack_Chop", "speed": 0.7, "dmg": 32.0, "lunge": 0.8, "delay": 26, "ring": true},
     "spin": {"anim": "2H_Melee_Attack_Spin", "speed": 0.8, "dmg": 26.0, "lunge": 2.0},
     "stab": {"anim": "2H_Melee_Attack_Stab", "speed": 0.8, "dmg": 30.0, "lunge": 3.5, "delay": 14},
-    "leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.55, "dmg": 38.0, "lunge": -1.0},
+    "leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.55, "dmg": 38.0, "lunge": -1.0, "ring": true, "jump": true},
+    # boss 4 "the Duelist": a one-handed fencer: fast diagonal cuts, a dual slash, a delayed thrust, a faster leap
+    "d_diag": {"anim": "1H_Melee_Attack_Slice_Diagonal", "speed": 1.0, "dmg": 26.0, "lunge": 1.0, "a0min": 0.25, "delay": 12},
+    "d_stab": {"anim": "1H_Melee_Attack_Stab", "speed": 1.0, "dmg": 32.0, "lunge": 3.0, "delay": 12},
+    "d_chop": {"anim": "1H_Melee_Attack_Chop", "speed": 0.9, "dmg": 34.0, "lunge": 1.0, "ring": true},
+    "d_dual": {"anim": "Dualwield_Melee_Attack_Slice", "speed": 1.0, "dmg": 30.0, "lunge": 1.5, "delay": 18},
+    "d_leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.75, "dmg": 38.0, "lunge": -1.0, "ring": true, "jump": true},
     "whirl": {"anim": "2H_Melee_Attack_Spinning", "speed": 0.9, "dmg": 20.0, "lunge": 2.5, "loops": 3},
 }
 var STRINGS_NEAR := [["slice", "slice", "chop"], ["slice", "spin"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop"]]
@@ -50,6 +56,7 @@ var rng := RandomNumberGenerator.new()
 var mode := "demo"
 var BLEND := 0                       # boss animation cross-fade in frames (0 = clips pop, as in v1-v3)
 var b_blend_src := []; var b_blend_t0 := -1000; var b_last_anim := ""
+var DUEL := false                   # boss 4: the Duelist moveset (with v3's fair rules)
 var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
 var rings := []                     # [center, radius, hit_done]
@@ -122,12 +129,16 @@ func _ready():
             if kv[0] == "port": port = int(kv[1])
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
-            elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] == "3"
+            elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] in ["3", "4"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL
             elif kv[0] == "blend": BLEND = int(kv[1])
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
         STRINGS_MID = [["stab"], ["stab", "spin"], ["leap"], ["stab", "slice", "chop"], ["whirl"]]
+    if DUEL:
+        STRINGS_NEAR = [["d_diag", "d_diag", "d_dual", "d_chop"], ["d_dual", "d_diag", "d_diag"], ["d_stab", "d_dual"], ["d_diag", "d_dual", "d_chop"], ["d_diag", "d_stab", "d_diag", "d_leap"]]
+        STRINGS_MID = [["d_stab", "d_diag"], ["d_stab", "d_diag", "d_dual"], ["d_leap", "d_diag"], ["d_leap", "d_dual"]]
+        STRINGS_FAR = [["d_leap"]]
     var i := 0
     for k in ["Idle", "2H_Melee_Idle", "Walking_D_Skeletons", "Running_A", "Running_Strafe_Left", "Running_Strafe_Right", "Hit_B"]:
         ANIM_IDS[k] = i; i += 1
@@ -434,7 +445,7 @@ func boss_choose():
         b_state = "idle"; b_t = 0; return
     var healing := p_state == "heal"
     if healing and d < 10.0:
-        b_queue = ["stab"] if d < 6.0 else ["leap"]
+        b_queue = (["d_stab"] if d < 6.0 else ["d_leap"]) if DUEL else (["stab"] if d < 6.0 else ["leap"])
         start_move(b_queue.pop_front()); return
     var pool: Array
     if d < 4.8: pool = STRINGS_NEAR
@@ -446,7 +457,7 @@ func boss_choose():
     if rng.randf() > aggr:
         b_state = "strafe"; b_t = 0; b_strafe = 1.0 if rng.randf() < 0.5 else -1.0; return
     var s: Array = pool[rng.randi() % pool.size()].duplicate()
-    if phase == 2 and rng.randf() < 0.4: s.append("spin")
+    if phase == 2 and rng.randf() < 0.4: s.append("d_dual" if DUEL else "spin")
     b_queue = s
     start_move(b_queue.pop_front())
 
@@ -491,7 +502,8 @@ func step_boss():
         "attack":
             var mv: Dictionary = MOVES[b_move]; var anim: String = mv["anim"]
             var L := anim_len(b_ap, anim); var a0: float = active[anim][0]; var a1: float = active[anim][1]
-            if FAIR and b_move == "leap": a0 = maxf(a0, a1 - 0.2)
+            if FAIR and mv.get("jump", false): a0 = maxf(a0, a1 - 0.2)
+            if mv.has("a0min"): a0 = maxf(a0, float(mv["a0min"]))     # the measured swing starts too early to be fair
             var trk := 300.0 if HARD else 200.0
             if HARD and not b_read and b_anim_t < a0 and p_state == "roll" and p_t <= 2 and (a0 - b_anim_t) / (float(mv["speed"]) * spdm) < 0.5 and (not FAIR or (a0 - b_anim_t) / (float(mv["speed"]) * spdm) > 0.25):
                 b_read = true                                # roll reading: hold the swing so it lands as the i-frames end
@@ -512,7 +524,7 @@ func step_boss():
             elif b_anim_t <= a1:
                 b_yaw = turn(b_yaw, face, deg_to_rad(80.0 if HARD else 30.0) * DT)
                 if not b_hit_done: boss_hit_check(float(mv["dmg"]))
-                if HARD and b_move in ["chop", "leap"] and b_anim_t + DT * float(mv["speed"]) * spdm > a1 and b_loop == 0:
+                if HARD and mv.get("ring", false) and b_anim_t + DT * float(mv["speed"]) * spdm > a1 and b_loop == 0:
                     var tip: Vector3 = blade(b_axe, b_skel, "handslot.r")[1]
                     rings.append([Vector3(tip.x, 0, tip.z), 0.3, false]); b_loop = 99     # shockwave where the axe lands
             if b_anim_t >= L - 1e-4:
