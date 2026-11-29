@@ -261,7 +261,6 @@ seeds 1000*s+200.. (the same fights for every round).
 | r3 | wait at 3.2 m while it threatens, step in to punish (LP_SPACE); no swings beyond reach (LP_REACH); keep strafing (LP_STICK) | 12 | 6% | 0% | 24% | 108 | 3.3 |
 | r4 | no rolls when nothing is coming and the boss is >4 m (LP_RGATE); drink only when safe | 16 | 5% | 0% | 16% | 106 | 3.7 |
 | r5 | threat checked +-0.6 m around me; at most 2 hits per opening (LP_MAXCHAIN) | 16 | 19% | 0% | 17% | 92 | 3.7 |
-
 | r6 | count the likely next move of a string when my swing would outlast the current one (LP_NEXT); no rolls when nothing is coming at any distance (LP_RGATE_D=0); no swing cost on a clean opening (LP_OPEN) | 18 | 14% | 0% | 10% | 95 | 3.3 |
 
 Fresh-fight replication (fight seeds 1000*s+400.., 10 per seed, 30 per arm): r5 28/30, r6 28/30 (same wins), with r6
