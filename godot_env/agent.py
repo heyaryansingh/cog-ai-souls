@@ -90,6 +90,7 @@ def main():
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
+    MOVE_IDS.update(getattr(wm, "move_ids", {}))      # the model's move names -> ids (ids are only meaningful with it)
     pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
     global PERCEPT
     if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=a.thr, min_steps=2, cmp_steps=4, seed=a.seed)
@@ -99,7 +100,7 @@ def main():
         r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)
         print(json.dumps(r), flush=True)
         if log: log.write(json.dumps(r) + "\n"); log.flush()
-    if a.save: pickle.dump(wm, open(a.save, "wb"))
+    if a.save: wm.move_ids = dict(MOVE_IDS); pickle.dump(wm, open(a.save, "wb"))
     g.close()
 
 

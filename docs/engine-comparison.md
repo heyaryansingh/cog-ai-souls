@@ -228,3 +228,13 @@ small (G10). Two other findings:
 | honest, `--thr 0.12` | 46 | 47 (9, 16, 13, 9 per 25) | 93 (15.5%) |
 Honest perception costs about 4.5 points over long runs (Fisher p = 0.04). With blending the told planner improves
 only mildly (seeds 10-12) or not at all (seeds 7-9), unlike without blending (G11-G12).
+
+## G14: transfer from boss v3 to boss 4 "the Duelist"
+Boss 4 (`boss=4`): a one-handed fencer at scale 1.9 (diagonal cuts, a dual slash, a thrust, a one-handed chop with a
+shockwave, a faster leap; fair rules as in v3). The first version at the v3 scale was trivial (90/90): the one-handed
+cuts passed over the knight's head, only shockwaves hit. At scale 1.9 the v3-tuned scripted expert loses every fight
+(0/10, 42% damage) while the learned planner learns it.
+Fresh planner on boss 4 (seeds 1-3, fights from seed offset 100): **30/90** (13, 9, 8), 59% damage.
+A first transfer run (planner pre-trained 50 fights on v3) gave 12/90, but it was invalid: move names were mapped to
+ids in arrival order per process, so a pre-trained model read the Duelist's moves as v3's (results/invalid/). Models
+now store their name -> id map; the transfer run is being redone.
