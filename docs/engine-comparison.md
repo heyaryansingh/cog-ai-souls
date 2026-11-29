@@ -83,3 +83,18 @@ The 12/90 was seed luck. Default reverted to risk 2.5 / close 0.5. Seed-to-seed 
 damage), and no setting learns within 30 fights. Reading: knob tuning cannot fix this planner against boss v2; the
 next question is whether the boss is reliably beatable at all with this action set (scripted upper bound), and
 whether the learned hit table is the bottleneck.
+
+## G5: is boss v2 beatable at all? A scripted oracle expert, and boss v3 "fair-hard" (Nov 29)
+`godot_env/script_bot.py`: a rule-based expert told the boss's move, its animation clock and the measured active
+windows, deciding every frame (roll ~0.12 s before a swing, roll through shockwaves, punish string-ending swings
+with one light, keep ~2.2 m). Against boss v2 it **never wins** (0/24 over 4 variants, best 47% damage).
+Hit diagnosis showed two mechanics no timing can beat:
+- roll reading triggered on *any* roll within 0.5 s of the swing and then held the swing until the i-frames ended
+  (60% of rolls punished, however well timed);
+- shockwaves from chop/leap spawn as the swing ends and reach the player after the i-frames of the roll that
+  dodged the swing, while that roll still can't be cancelled.
+Boss v3 (`boss=3`) keeps v2's speed, tracking, strings, whirlwind and shockwaves but makes them fair, as in a real
+souls boss: only *early* (panic) rolls (>0.25 s before the swing) are read, so a well-timed roll beats it; the leap
+hits on landing only (last 0.2 s of the measured window, not the whole jump); a roll that is still low clears a wave.
+Scripted expert vs v3: **16/24 wins** (4, 4, 5, 3 of 6 per variant), 93-96% damage. So v3 is hard but beatable,
+which is what a benchmark boss should be. Next: the learned planner vs v3 (running), and the scripted expert over 30.

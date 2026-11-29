@@ -48,6 +48,7 @@ var ANIM_IDS := {}
 
 var rng := RandomNumberGenerator.new()
 var mode := "demo"
+var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
 var rings := []                     # [center, radius, hit_done]
 var ring_mesh: MeshInstance3D
@@ -119,7 +120,7 @@ func _ready():
             if kv[0] == "port": port = int(kv[1])
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
-            elif kv[0] == "boss": HARD = kv[1] == "2"
+            elif kv[0] == "boss": HARD = kv[1] in ["2", "3"]; FAIR = kv[1] == "3"
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
@@ -471,8 +472,9 @@ func step_boss():
         "attack":
             var mv: Dictionary = MOVES[b_move]; var anim: String = mv["anim"]
             var L := anim_len(b_ap, anim); var a0: float = active[anim][0]; var a1: float = active[anim][1]
+            if FAIR and b_move == "leap": a0 = maxf(a0, a1 - 0.2)
             var trk := 300.0 if HARD else 200.0
-            if HARD and not b_read and b_anim_t < a0 and p_state == "roll" and p_t <= 2 and (a0 - b_anim_t) / (float(mv["speed"]) * spdm) < 0.5:
+            if HARD and not b_read and b_anim_t < a0 and p_state == "roll" and p_t <= 2 and (a0 - b_anim_t) / (float(mv["speed"]) * spdm) < 0.5 and (not FAIR or (a0 - b_anim_t) / (float(mv["speed"]) * spdm) > 0.25):
                 b_read = true                                # roll reading: hold the swing so it lands as the i-frames end
                 if rng.randf() < 0.6:
                     b_hold = 14 - p_t + rng.randi_range(0, 4); b_hold_at = b_anim_t
@@ -513,7 +515,7 @@ func step_rings():
         var d := Vector2(p_pos.x - r[0].x, p_pos.z - r[0].z).length()
         if not r[2] and absf(d - r[1]) < 0.45 and p_state != "dead":
             r[2] = true
-            if p_iframes(): events["dodged"] = true
+            if p_iframes() or (FAIR and p_state == "roll"): events["dodged"] = true     # v3: a roll that is still low clears the wave
             elif p_state == "guard": p_st -= 25.0; p_hp -= 3.0; events["blocked"] = true
             else:
                 p_hp -= 20.0; events["hit_taken"] = 20.0; p_state = "hitstun"; p_t = 0; p_buf = []
