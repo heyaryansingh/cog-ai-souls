@@ -269,3 +269,10 @@ over base 9/24 (38%: the old agent was barely distinguishable from random); r5 p
 stands still and waits a third of the time, rolls on 12% of decisions and almost never whiffs.
 Caveats: the expert is not a human; a human reference (Aryan playing 6 fights in the same trace format) is the next
 step, and the flags are hand-written priors distilled from the critique, not learned.
+
+## G15: pooled prior across moves (null / harmful)
+`LP_POOL=2`: each move's hit table starts from the pooled table of all attacks seen (2 pseudo-counts) instead of a flat
+5%. Boss 4, seeds 1-3, same fights as G14: fresh 30/90 -> **fresh + pool 15/90**; v3-pretrained 26/90 -> **+ pool 20/90**.
+Pooling makes every move look as dangerous as the average attack at that time and place, so the planner over-avoids
+until each move's own data overrides it. Off by default. A shape-aware prior (predict a move's danger from its weapon
+sweep, as the reviewer suggested) would be the better version.
