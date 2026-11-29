@@ -135,11 +135,21 @@ class WorldModel:
     # -- derived tables ------------------------------------------------------------------------------------
     def refresh(self):
         self.tab = {}
+        sm = {}
         for a, n in self.hn.items():
             h = self.hh.get(a, np.zeros_like(n))
-            ns = gaussian_filter(n, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap"))
-            hs = gaussian_filter(h, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap"))
-            self.tab[a] = (hs + 0.05 * 0.5) / (ns + 0.5)      # weak prior 5% where unseen
+            sm[a] = (gaussian_filter(n, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap")),
+                     gaussian_filter(h, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap")))
+        # pooled prior (LP_POOL=k pseudo-counts): a move's hit table starts from what all *attacks* seen so far did at the
+        # same time-in-move, distance and bearing (a hierarchical prior across moves and bosses), instead of a flat 5%
+        k = float(os.environ.get("LP_POOL", 0)); self.pool = None
+        atk = [a for a in sm if self.hh.get(a) is not None and self.hh[a].sum() > 0]
+        if k > 0 and atk:
+            PN = sum(sm[a][0] for a in atk); PH = sum(sm[a][1] for a in atk)
+            self.pool = (PH + 0.05 * 0.5) / (PN + 0.5)
+        for a, (ns, hs) in sm.items():
+            if self.pool is not None: self.tab[a] = (hs + k * self.pool) / (ns + k)
+            else: self.tab[a] = (hs + 0.05 * 0.5) / (ns + 0.5)      # weak prior 5% where unseen
         self.mdmg = {a: s[0] / s[1] for a, s in self.dmg.items() if s[1]}
         w = [v for k, v in self.walk if k == NONE]; g = [v for k, v in self.walk if k == GUARD]
         self.v_walk = float(np.median(w)) if w else 0.12; self.v_guard = float(np.median(g)) if g else 0.06
@@ -147,6 +157,7 @@ class WorldModel:
 
     def p_hit(self, a, tau, rel):
         t = self.tab.get(a)
+        if t is None: t = getattr(self, "pool", None)
         if t is None: return 0.02
         d = float(np.hypot(rel[0], rel[1]))
         if d / DB >= ND: return 0.0
@@ -264,9 +275,32 @@ class LearnedPlanner:
                 L = np.array(wm.land[s_["btn"]]); w = np.exp(-0.5 * ((L[:, 0] - d0) / 0.4) ** 2) + 1e-9
                 dealt += float((w * L[:, 1]).sum() / w.sum())
         v = dealt - self.risk * taken
+        # human-style priors (LLM-critic round 1): every commitment has a cost, so whiffs and idle rolls are net
+        # losses; ending on the boss's flank is worth a little (humans circle away from the weapon side)
+        for s_ in ([first] if (a2 is None or sg is first) else [first, sg]):
+            if s_["btn"] == ROLL: v -= float(os.environ.get("LP_C_ROLL", 0))
+            elif s_["btn"] in (LIGHT, HEAVY): v -= float(os.environ.get("LP_C_ATK", 0))
+        ks = float(os.environ.get("LP_SIDE", 0))
+        if ks > 0:
+            rel_end = _rot(p - bxy, -byaw); ang = abs(np.arctan2(rel_end[1], rel_end[0]))
+            v += ks * (1 - np.cos(ang)) / 2 if float(np.hypot(*rel_end)) < 4.0 else 0.0
         self._taken, self._dealt = taken, dealt
         d_end = float(np.linalg.norm(p - bxy))
+        dt_ = getattr(self, "d_target", 1.6)
+        if dt_ > 1.6: return v - self.w_close * abs(d_end - dt_)      # spacing: wait just outside the boss's reach
         return v - self.w_close * max(0.0, d_end - 1.6)
+
+    def _threat_left(self, o):
+        """Largest learned hit chance over the rest of the boss's current move, where I stand now."""
+        wm = self.wm; c = wm.cur
+        if c is None: return 0.0
+        L = wm.lib.get(c["a"])
+        if not L: return 0.0
+        tau = len(c["path"]) - 1; T = int(np.median([x[2] for x in L]))
+        rel = _rot(o["player_xy"] - o["boss_xy"], -o["boss_yaw"]); r = float(np.hypot(*rel)) + 1e-6
+        # around where I stand (a human does not bet on a swing just missing them): +-0.6 m along the line to the boss
+        rels = [rel * max(0.3, (r + dr)) / r for dr in (0.0, -0.6, 0.6)] if os.environ.get("LP_GATE_NB") == "1" else [rel]
+        return max([wm.p_hit(c["a"], k, q) for k in range(tau + 1, max(tau + 2, T)) for q in rels] or [0.0])
 
     def decide(self, o, acts):
         """One decision from a SoulsGym-shaped observation; `acts` are the actions this game offers."""
@@ -277,13 +311,37 @@ class LearnedPlanner:
         self.risk = (float(np.clip(o["boss_hp"] / max(o["player_hp"], 1.0), 1.0, 40.0)) * k if k > 0
                      else float(os.environ.get("LP_RISK", 2.5)))
         self.w_close = float(os.environ.get("LP_WCLOSE", 0.5)) * (1 + (o["t"] - self.dmg_t) / 300.0)
+        g = float(os.environ.get("LP_GATE", 0)); thr = self._threat_left(o) if g > 0 else 0.0
+        # spacing (critic round 3): while the boss's move still threatens, hold LP_SPACE m; step in when it is safe
+        sp = float(os.environ.get("LP_SPACE", 0)); self.d_target = sp if (sp > 0 and thr > g) else 1.6
+        reach = float(os.environ.get("LP_REACH", 0))
+        if reach > 0 and float(np.linalg.norm(o["boss_xy"] - o["player_xy"])) > reach:   # no swings at empty air
+            acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
+        dnow = float(np.linalg.norm(o["boss_xy"] - o["player_xy"]))
+        if float(os.environ.get("LP_RGATE", 0)) > 0 and thr < float(os.environ["LP_RGATE"]) and dnow > 4.0:
+            acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts      # no rolls when nothing is coming
+        mc = int(os.environ.get("LP_MAXCHAIN", 0))            # one or two hits per opening, then reset
+        if mc > 0:
+            key = (self.wm.cur or {}).get("inst") or id(self.wm.cur)
+            if getattr(self, "_chain_key", None) != key: self._chain_key, self._chain = key, 0
+            if self._chain >= mc: acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
+        if g > 0 and thr > g:
+            acts = [a for a in acts if a % N_BUTTONS != HEAL] or acts      # drink only when the boss is not mid-move
+        if g > 0 and thr > g:     # human prior (critic round 2): don't start a swing into the boss's swing
+            acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
         vals = [np.mean([self._imagine(o, a) for _ in range(self.K)]) for a in acts]
         if os.environ.get("LP_TWO", "1") == "1":     # two-step plans: an action, then the best follow-up (B74 analogue)
             fol = [5 * N_BUTTONS + ROLL, 3 * N_BUTTONS + ROLL, 7 * N_BUTTONS + ROLL, GUARD, LIGHT]
             for i in np.argsort(vals)[::-1][:int(os.environ.get("LP_TOPK", 3))]:
                 for a2 in fol:
                     vals[i] = max(vals[i], np.mean([self._imagine(o, acts[i], a2) for _ in range(self.K)]))
+        st = float(os.environ.get("LP_STICK", 0))
+        if st > 0 and getattr(self, "last_a", None) is not None:     # intent persistence: keep moving the way I was
+            for i, a_ in enumerate(acts):
+                if a_ % N_BUTTONS in (NONE, GUARD) and a_ // N_BUTTONS == self.last_a // N_BUTTONS and a_ // N_BUTTONS in (3, 7): vals[i] += st
         a = acts[int(np.argmax(vals))]
+        self.last_a = a
+        if a % N_BUTTONS in (LIGHT, HEAVY) and int(os.environ.get("LP_MAXCHAIN", 0)) > 0: self._chain += 1
         self.wm.note_dir(a)
         return a
 

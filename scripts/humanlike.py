@@ -13,7 +13,7 @@ import pickle
 
 BTN = {0: "none", 1: "roll", 2: "light", 3: "guard", 4: "heal", 5: "heavy"}
 DIRS = {0: "", 1: "fwd", 2: "fwd-right", 3: "right", 4: "back-right", 5: "back", 6: "back-left", 7: "left", 8: "fwd-left"}
-REACH = 2.6      # the knight's light attack lands only inside about this distance (from the land table)
+REACH = 2.2      # the knight's light attack lands only inside about this distance (from the land table)
 
 
 def run(model, seed, fights, boss, port, k0=200):
@@ -65,12 +65,36 @@ def metrics(rows, res):
                 roll_frac=round(rolls / max(1, len(free)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1))
 
 
+def run_policy(kind, seed, fights, boss, port, k0=200, n=3):
+    """Traces for reference players in the same format: 'expert' (godot_env.script_bot, oracle) or 'random'."""
+    from godot_env.script_bot import act as expert_act
+    g = GodotArena(port=port, seed=seed, boss=boss); rng = np.random.default_rng(seed); rows, res = [], []
+    for k in range(fights):
+        o = g.reset(1000 * seed + k0 + k); mem = {}; steps = 0
+        while not o["done"] and steps < 2400:
+            if kind == "expert": a = expert_act(o, mem, 0.12, 2.2, False)
+            else: a = int(rng.integers(9)) * 6 + int(rng.choice([0, 0, 0, 1, 2, 3, 5])) if o["free"] else 0
+            p = o; o = g.step(a, n); steps += 1
+            bxy, pxy = np.array(p["boss_xy"]), np.array(p["player_xy"]); d = float(np.linalg.norm(bxy - pxy))
+            rel = np.arctan2(*(pxy - bxy)[::-1]) - (np.pi / 2 - p["boss_yaw"])
+            rows.append(dict(fight=k, t=p["t"], d=round(d, 2), side=int(round(np.degrees((rel + np.pi) % (2 * np.pi) - np.pi))),
+                             boss=p["boss_move"], boss_t=round(p["boss_anim_time"], 2), me=p["player_state"], free=p["free"],
+                             act=(DIRS[a // 6] + "+" if a // 6 else "") + BTN[a % 6] if p["free"] else "-",
+                             hp=round(p["player_hp"]), bhp=round(p["boss_hp"]),
+                             took=round(p["player_hp"] - o["player_hp"]) if o["player_hp"] < p["player_hp"] else 0,
+                             dealt=round(p["boss_hp"] - o["boss_hp"]) if o["boss_hp"] < p["boss_hp"] else 0))
+        res.append(dict(outcome=o["outcome"] or "timeout", dmg=1 - o["boss_hp"] / o["boss_hp_max"]))
+    g.close(); return rows, res
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--model", default=""); ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--fights", type=int, default=6); ap.add_argument("--boss", type=int, default=3)
     ap.add_argument("--port", type=int, default=12800); ap.add_argument("--out", required=True)
+    ap.add_argument("--policy", default="planner", help="planner | expert | random")
     a = ap.parse_args(); os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    rows, res = run(a.model, a.seed, a.fights, a.boss, a.port)
+    rows, res = (run(a.model, a.seed, a.fights, a.boss, a.port) if a.policy == "planner"
+                 else run_policy(a.policy, a.seed, a.fights, a.boss, a.port))
     with open(a.out + ".trace.jsonl", "w") as f:
         for r in rows: f.write(json.dumps(r) + "\n")
     m = metrics(rows, res); json.dump(m, open(a.out + ".metrics.json", "w"), indent=1); print(json.dumps(m))

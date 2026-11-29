@@ -1,0 +1,258 @@
+{
+ "snippets": 12,
+ "answered": 12,
+ "mean_score": 3.0,
+ "issues": {
+  "greedy_attack_into_swing": 16,
+  "pointless_roll": 7,
+  "missed_punish": 7,
+  "whiff_out_of_range": 4,
+  "late_roll": 4,
+  "no_spacing_or_strafing": 4,
+  "panic_roll_early": 3,
+  "no_dodge": 2,
+  "standing_still": 1
+ },
+ "notes": [
+  {
+   "fight": 2,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a light attack at 4.2 m, far outside the 2.2 m range, while the slice is winding up. It whiffs and commits the player."
+  },
+  {
+   "fight": 2,
+   "cat": "pointless_roll",
+   "why": "Rolls toward the boss at the start of the spin and finishes at 1.6 m. The roll goes into the boss instead of away from it or through the safe window."
+  },
+  {
+   "fight": 2,
+   "cat": "missed_punish",
+   "why": "The slice ends and the boss goes idle at 1.7 s. The player is still rolling, then wastes the whole idle window on movement and whiffed lights. It only lands one hit and never commits to a punish."
+  },
+  {
+   "fight": 2,
+   "cat": "greedy_attack_into_swing",
+   "why": "Light attack at 1.7 m during the spin at 0.96 s. It trades into a 1.1 s commitment while the spin is still active. A skilled player waits for the spin to end."
+  },
+  {
+   "fight": 1,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a heavy attack right as the boss's recovery ends, so the stab arrives during the commitment and the heavy whiffs at 1.9 m."
+  },
+  {
+   "fight": 1,
+   "cat": "whiff_out_of_range",
+   "why": "The heavy swing is committed from 1.8-1.9 m with no damage dealt, and the player is locked in for about 1 s while the boss stabs."
+  },
+  {
+   "fight": 1,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a light attack at 2.0 m, which is out of range, just before the slice. The player is committed when the slice comes and takes 24 damage at 3.0."
+  },
+  {
+   "fight": 1,
+   "cat": "late_roll",
+   "why": "Rolls only at slice@0.38 after the swing is already landing, and gets hit. The roll should have been pressed about 0.2 s earlier, or the player should have backed off instead of attacking."
+  },
+  {
+   "fight": 5,
+   "cat": "whiff_out_of_range",
+   "why": "Light attack started at 8.6 m, far beyond the ~2.2 m reach, so it whiffed and locked the player in for about 0.8 s."
+  },
+  {
+   "fight": 5,
+   "cat": "no_spacing_or_strafing",
+   "why": "Over the whole snippet the player stayed at 5-15 m and kept walking straight in at 0 degrees bearing. It never closed to melee range or circled the boss."
+  },
+  {
+   "fight": 5,
+   "cat": "standing_still",
+   "why": "Spent 0.0-0.7 s locked in a heavy attack at 15 m, which did nothing. Another heavy at 3.7-4.7 s was equally pointless at 6 m."
+  },
+  {
+   "fight": 5,
+   "cat": "pointless_roll",
+   "why": "Rolled at 13 m with the boss only walking. Another roll at 2.7 s was equally unneeded, and the roll at 3.5 s ended in a guard and a heavy that were also useless."
+  },
+  {
+   "fight": 1,
+   "cat": "greedy_attack_into_swing",
+   "why": "Started a light attack at 2.0 m, close to the edge of its 2.2 m reach, while the boss slice was already starting. The commit took 0.8 s and left no room to dodge."
+  },
+  {
+   "fight": 1,
+   "cat": "late_roll",
+   "why": "Rolled at 0.38 s into the slice, after the hit had effectively landed. Took 24 damage and was stunned for about 0.7 s. The roll should have come at the start of the slice, or the attack should have been skipped."
+  },
+  {
+   "fight": 1,
+   "cat": "missed_punish",
+   "why": "The boss was idle and recovering from 1.5 s to 2.0 s. The player was locked in a heavy attack at 2.1 m, out of range (about 2.2 m or less is needed), so it dealt no damage. A skilled player would have closed the distance and landed a light attack or heavy attack in this window."
+  },
+  {
+   "fight": 1,
+   "cat": "pointless_roll",
+   "why": "Rolled back from 2.4 m to 5.8 m, which is far more than needed. The spin was already at 1.09 s, near its end, and the roll left no way to punish the recovery. The player then spent 4.2 to 4.9 s rolling around at 4-5 m instead of closing in for the punish."
+  },
+  {
+   "fight": 0,
+   "cat": "pointless_roll",
+   "why": "Boss is only walking at 6+ m and nothing is threatening; rolling toward it is wasted stamina and adds nothing."
+  },
+  {
+   "fight": 0,
+   "cat": "panic_roll_early",
+   "why": "Chains rolls through the whole whirl at 4-6.7 m with no hit incoming, and rolls back out to 6.7 m. It never reads the move or times a dodge to the swing."
+  },
+  {
+   "fight": 0,
+   "cat": "no_spacing_or_strafing",
+   "why": "Stays at 6-7 m for the entire sequence and never closes to the 2.2 m attack range. Every light attack at 6+ m whiffs, and there is no strafing or approach."
+  },
+  {
+   "fight": 0,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a heavy attack at 5.8 m, well out of range, in the middle of the boss's chop at 0.56 s. It takes 20 damage and goes into hitstun with no dodge. The boss was already committed and the player should have rolled or backed off."
+  },
+  {
+   "fight": 4,
+   "cat": "pointless_roll",
+   "why": "Rolled forward from 5 m toward an idle boss that was about to start a slice. This closed the distance to 1.6 m and put the player inside the swing with no reason to be there."
+  },
+  {
+   "fight": 4,
+   "cat": "late_roll",
+   "why": "The roll ended at 1.6 m and the player was still in roll recovery when the slice hit. The i-frames (about 0.07-0.47 s) were spent during the approach, before the attack arrived, so the roll dodged nothing."
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Started a 0.8 s committed light attack at 1.7 m with the chop only 0.56 s in. The player was locked in and had no way to dodge when the chop hit at 4.7."
+  },
+  {
+   "fight": 4,
+   "cat": "no_spacing_or_strafing",
+   "why": "Stayed at 1.6 m, inside the boss's reach, and chained light attacks through the chop. There was no backstep, no strafing and no roll through the attack. The player also stood still during the walk-in (1.3-1.7), alternating guard and none instead of closing in or holding spacing."
+  },
+  {
+   "fight": 0,
+   "cat": "greedy_attack_into_swing",
+   "why": "Started a heavy attack at 1.6 m while the slice was winding up (slice@0.15). It committed the player to the heavy, so they ate 24 damage at 1.4 and then sat in hitstun."
+  },
+  {
+   "fight": 0,
+   "cat": "greedy_attack_into_swing",
+   "why": "Threw a light attack mid-slice (slice@0.25). The 40 damage dealt was a lucky trade, but the 0.8 s commitment meant the player took 24 damage at 2.9 and then hitstun."
+  },
+  {
+   "fight": 0,
+   "cat": "missed_punish",
+   "why": "Boss went idle at 0.3 but the player was still locked in a light attack that finished around 0.7, and it did not hit at 2.2 m. At 0.7 the player chose a roll when the idle window was nearly over, so the recovery was wasted."
+  },
+  {
+   "fight": 0,
+   "cat": "late_roll",
+   "why": "Rolled at chop@0.12 after being hit twice by slices, then rolled again at 4.8 with nothing to avoid. This was the only dodge in the clip, and it came after the player had absorbed damage. The second roll was pointless and wasted stamina, leaving the player at 3.1 m from the boss."
+  },
+  {
+   "fight": 1,
+   "cat": "greedy_attack_into_swing",
+   "why": "Boss starts a stab at 4.5 m and the player stays in a heavy attack animation instead of dodging; the stab's lunge closes to 2.9 m with no reaction."
+  },
+  {
+   "fight": 1,
+   "cat": "no_dodge",
+   "why": "Boss lunges and the stab is active from 0.03 s, but the player does not roll until 4.2 s. It only escapes by luck, since the stab ends before the roll lands."
+  },
+  {
+   "fight": 1,
+   "cat": "panic_roll_early",
+   "why": "The roll comes at stab@0.59, after the dangerous part has already passed or is too late to be useful. It is a reflex rather than a timed dodge, and it rolls backward when a sidestep or roll through would have set up a punish."
+  },
+  {
+   "fight": 1,
+   "cat": "no_spacing_or_strafing",
+   "why": "The player walks straight at the boss from 11 m down to 4.5 m with no strafing, and uses wasted heavy and light whiffs at 9 m and 7 m. It never positions at the edge of the boss's range and just closes in a straight line."
+  },
+  {
+   "fight": 3,
+   "cat": "panic_roll_early",
+   "why": "Rolls repeatedly at 6.4 m during a stab, which is far out of range. It is wasted stamina, and the roll is committed before the attack is even close."
+  },
+  {
+   "fight": 3,
+   "cat": "pointless_roll",
+   "why": "Chains another roll at 6.3 m while the boss is still in the stab. It is far from the boss and nothing is threatening, so the roll does nothing."
+  },
+  {
+   "fight": 3,
+   "cat": "missed_punish",
+   "why": "The boss goes idle (recovering) at 6 m. The player starts a heavy attack from far outside its range, so it whiffs. It should close the distance and punish the opening instead."
+  },
+  {
+   "fight": 3,
+   "cat": "whiff_out_of_range",
+   "why": "Light attack at 5.9 m, well beyond the ~2.2 m reach, and the boss is idle. It commits about 0.8 s and deals no damage. The same mistake repeats with the heavy at 3.4 (5.4 m)."
+  },
+  {
+   "fight": 5,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a light attack from 4.3 m, far out of range, just as the boss's slice begins; it whiffs and locks the player in place."
+  },
+  {
+   "fight": 5,
+   "cat": "greedy_attack_into_swing",
+   "why": "Commits to a slow heavy attack at 3.1 m, out of range, with the boss mid-slice and about to whirl. A human would have dodged or backed off."
+  },
+  {
+   "fight": 5,
+   "cat": "no_dodge",
+   "why": "Stays locked in heavy attacks through the whirl attack, with no roll or spacing, and gets lucky not to take damage. A human would have dodged or kept distance."
+  },
+  {
+   "fight": 5,
+   "cat": "missed_punish",
+   "why": "The boss goes idle at 4.2 but the player spends the opening on a whiff light attack from 3.2 m and then a roll. They never close the gap to land a hit, and they roll into the next slice at 4.9."
+  },
+  {
+   "fight": 2,
+   "cat": "greedy_attack_into_swing",
+   "why": "Light attack at 1.6 m during chop@0.63 committed it ~0.8 s; got hit at 1.1 while locked in the swing."
+  },
+  {
+   "fight": 2,
+   "cat": "greedy_attack_into_swing",
+   "why": "Another light attack mid-chop (chop@1.54) right after hitstun, with no dodge; it landed only because the boss went idle, which was luck."
+  },
+  {
+   "fight": 2,
+   "cat": "missed_punish",
+   "why": "The boss was idle for ~0.8 s and the player spent it on a long light-attack chain, then guarded at the end of the idle window instead of getting a clean punish and backing off."
+  },
+  {
+   "fight": 2,
+   "cat": "pointless_roll",
+   "why": "Chained 5+ rolls and ran to 4.7 m against a stab that was barely threatening. Rolling had started before the stab and kept going after it was out of range, with no spacing or re-engage."
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Started a slow heavy attack at 1.9 m just as the boss's slice began, so it ate 24 damage at t=1.1 with no dodge."
+  },
+  {
+   "fight": 4,
+   "cat": "missed_punish",
+   "why": "The boss was idle and recovering, but the player rolled away to 3.9 m instead of punishing, then wasted the whole window."
+  },
+  {
+   "fight": 4,
+   "cat": "whiff_out_of_range",
+   "why": "Light attack from 3.7 m, well beyond the ~2.2 m reach, so it whiffed and left the player committed for about 0.8 s."
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Started a heavy attack at 3.1 m during a slice, then drifted into range and got hit at 4.9 with no roll or guard."
+  }
+ ]
+}

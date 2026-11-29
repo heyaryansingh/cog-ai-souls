@@ -1,0 +1,259 @@
+{
+ "snippets": 12,
+ "answered": 12,
+ "mean_score": 3.25,
+ "issues": {
+  "greedy_attack_into_swing": 10,
+  "pointless_roll": 9,
+  "missed_punish": 9,
+  "no_spacing_or_strafing": 5,
+  "panic_roll_early": 5,
+  "late_roll": 3,
+  "whiff_out_of_range": 2,
+  "no_dodge": 2,
+  "standing_still": 2,
+  "unsafe_heal": 1
+ },
+ "notes": [
+  {
+   "fight": 1,
+   "cat": "pointless_roll",
+   "why": "Rolls at boss chop@0.58 from 2.9m, a long committed roll while safe at range. It then rolls twice more, 0.4 and 1.2, and ends up closer to the boss."
+  },
+  {
+   "fight": 1,
+   "cat": "greedy_attack_into_swing",
+   "why": "Moves in to 2.0m and takes a hit as chop@0.86 lands. Guard comes too late, and it should have rolled through or stayed out."
+  },
+  {
+   "fight": 1,
+   "cat": "missed_punish",
+   "why": "Boss is idle for a long recovery window (1.6-2.2) while the player sits at 2.1m (outside 2.6m reach is fine but it queues light for ~0.7s without committing). Only one 40-dmg hit lands, and the punish string is wasted."
+  },
+  {
+   "fight": 1,
+   "cat": "late_roll",
+   "why": "Rolls at chop@0.58 after standing in swing range, committed to light from 3.4-4.1 while the chop was developing. Should have rolled earlier or stayed out of the swing."
+  },
+  {
+   "fight": 0,
+   "cat": "greedy_attack_into_swing",
+   "why": "Spams light attacks at 1.6 m while the boss is mid-spin. Only 2 of ~7 swings land, and they land in the idle gaps. A skilled player would dodge the spin and punish after it."
+  },
+  {
+   "fight": 0,
+   "cat": "no_spacing_or_strafing",
+   "why": "The boss goes idle and the player keeps standing at 1.6 m throwing lights. They never move or reposition. Also at 2.0 they commit a light as the spin ends, so they are locked in when the slice begins."
+  },
+  {
+   "fight": 0,
+   "cat": "pointless_roll",
+   "why": "Queues back-left, fwd-left and back-right roll inputs in succession as the slice starts. The rolls are erratic and don't line up with the slice's active frames. The player ends up 4.7 m away, so the roll covered too much distance and the player never got in to punish."
+  },
+  {
+   "fight": 0,
+   "cat": "missed_punish",
+   "why": "After rolling clear of the slice the player is at 4.7 m and spends t=3.9-4.0 guarding. They then walk in during the whirl and start a light at 2.3 m, which is out of range (2.6 m is the max, and the swing at 4.7 whiffs). They make no clean punish and are in a committed light while the whirl is active."
+  },
+  {
+   "fight": 5,
+   "cat": "unsafe_heal",
+   "why": "Healing at point-blank range (1.7 m) while the boss is mid-stab. A skilled player would heal after dodging or when the boss is far away."
+  },
+  {
+   "fight": 5,
+   "cat": "greedy_attack_into_swing",
+   "why": "The player keeps chaining light attacks as the boss goes from idle into a new string. At 2.0 it commits to a light attack as slice starts and cannot roll out. A skilled player would stop after the punish."
+  },
+  {
+   "fight": 5,
+   "cat": "panic_roll_early",
+   "why": "The player spams roll inputs (right, fwd-left, back) during the slice windup. The first roll's i-frames end before the slice lands, and the extra roll inputs add nothing."
+  },
+  {
+   "fight": 5,
+   "cat": "pointless_roll",
+   "why": "The player rolls several times after the slice is over, and again during the whirl at distances of 2.8 to 5.0 m. This wastes stamina and never gets to a position for a punish. A skilled player would walk in to punish at idle instead of rolling."
+  },
+  {
+   "fight": 4,
+   "cat": "whiff_out_of_range",
+   "why": "Light attack at 2.4 m during the boss's idle recovery dealt 0, so the whole 0.0-0.8 s punish window was wasted"
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Started a light attack right as the whirl began (boss_t 0.15), then kept trading in the swing with no dodge or guard"
+  },
+  {
+   "fight": 4,
+   "cat": "no_dodge",
+   "why": "Stood in front at 2.2 m through three whirl cycles with no roll or sidestep, and relied on the whirl not connecting"
+  },
+  {
+   "fight": 4,
+   "cat": "no_spacing_or_strafing",
+   "why": "Never moved: side stayed 0 and dist stayed 2.2 for the whole snippet, with no strafing or backing out between attacks"
+  },
+  {
+   "fight": 4,
+   "cat": "panic_roll_early",
+   "why": "Rolls out of hitstun, then a second roll chained right after, with no clear threat to dodge and no follow-up."
+  },
+  {
+   "fight": 4,
+   "cat": "pointless_roll",
+   "why": "Chains 4\u20135 rolls (1.2\u20131.6) while the boss is only winding up chop. This burns stamina and rolls away to 3.8 m, when it should stay at mid range and wait for the real attack."
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a light attack at 2.2 m, outside its ~2.6 m reach but with the boss mid-chop, then keeps mixing in rolls. The one hit that lands (2.8) only comes after the chop ends."
+  },
+  {
+   "fight": 4,
+   "cat": "missed_punish",
+   "why": "During leap recovery and idle windows (3.7 and later), it rolls forward instead of attacking. It then guards and rolls away at 4.7 rather than punishing safely."
+  },
+  {
+   "fight": 1,
+   "cat": "standing_still",
+   "why": "Stays at 2.0 m, side 0, for the whole 5 s. It never strafes, circles, or repositions, and it stays directly in front of the boss."
+  },
+  {
+   "fight": 1,
+   "cat": "no_dodge",
+   "why": "It never rolls or sidesteps, even though the boss is always in an attack animation. It only trades light attacks and gets lucky that the boss never lands a hit."
+  },
+  {
+   "fight": 1,
+   "cat": "greedy_attack_into_swing",
+   "why": "It starts light attacks during whirl and chop wind-ups and keeps attacking, with no regard for the boss's move timing. It spams light attacks back to back instead of waiting for real recovery windows."
+  },
+  {
+   "fight": 1,
+   "cat": "no_spacing_or_strafing",
+   "why": "Distance is a constant 2.0 m. A skilled player would step in for a hit and then back out of range, not stay locked in the boss's reach."
+  },
+  {
+   "fight": 2,
+   "cat": "whiff_out_of_range",
+   "why": "Spams light attacks at 2.5 m, right at the edge of the 2.6 m reach, and none ever connects (dealt is 0 throughout). The player never closes distance or adjusts spacing."
+  },
+  {
+   "fight": 2,
+   "cat": "missed_punish",
+   "why": "The boss is idle (recovering) from 0.5 to 1.2 s, but the player is stuck in a light attack that deals nothing. A skilled player would step in and land a full punish string in that window."
+  },
+  {
+   "fight": 2,
+   "cat": "no_spacing_or_strafing",
+   "why": "Stays at 2.5 m and side 0 (directly in front) for the whole whirl and chop sequence. There is no strafing, circling, or repositioning to the boss's flank or back."
+  },
+  {
+   "fight": 2,
+   "cat": "pointless_roll",
+   "why": "Rolls during a chop, but the roll starts late in the animation and chains straight into a second roll at 4.9. Rolling twice in a row with no follow-up attack or punish wastes stamina and adds no value."
+  },
+  {
+   "fight": 0,
+   "cat": "standing_still",
+   "why": "Spends the whole idle/walk window shuffling and guarding at 7-11 m, doing nothing useful and never closing distance."
+  },
+  {
+   "fight": 0,
+   "cat": "no_spacing_or_strafing",
+   "why": "Constantly flickers back/left/right/guard at long range with no committed approach or deliberate spacing. The distance only drifts down as the boss walks toward the player."
+  },
+  {
+   "fight": 0,
+   "cat": "missed_punish",
+   "why": "The boss is idle and recovering for 0.6 s at the start, which is a safe window to close in or heal. Instead the player dithers and gets no attack in."
+  },
+  {
+   "fight": 0,
+   "cat": "pointless_roll",
+   "why": "Rolls at 6.8 m while the boss is only walking and no attack is coming. The i-frames are wasted and the player is locked in the roll."
+  },
+  {
+   "fight": 5,
+   "cat": "greedy_attack_into_swing",
+   "why": "Commits to a light attack at 2.1 m while the boss leap is starting, so it is locked in as the attack arrives."
+  },
+  {
+   "fight": 5,
+   "cat": "late_roll",
+   "why": "Rolls at 1.3 s, but the earlier roll has already ended, and the boss leap hits for 20 anyway. The roll was mistimed and the player was then stunned for 0.6 s."
+  },
+  {
+   "fight": 5,
+   "cat": "missed_punish",
+   "why": "The boss idles from 2.2 s to 3.0 s, but the player only guards and rolls away. The light attacks at 2.2 s and 2.3 s are thrown at 2.4 m, outside the 2.6 m reach with no closing step, so nothing lands and it deals 0 damage."
+  },
+  {
+   "fight": 5,
+   "cat": "pointless_roll",
+   "why": "Rolls away during the boss's recovery window, ending at 4.2 m. That gives up the punish window and puts the player far out of range."
+  },
+  {
+   "fight": 2,
+   "cat": "greedy_attack_into_swing",
+   "why": "Light attack committed at 2.8 m, outside the 2.6 m range, while the boss chop was winding up. It whiffed, and the player was then locked in the animation."
+  },
+  {
+   "fight": 2,
+   "cat": "panic_roll_early",
+   "why": "The roll was started at 2.9\u20133.1 s, about 0.5 s into the leap. The i-frames (about 0.07\u20130.47 s) had ended by the time the leap landed near 3.9 s, so the roll wasted its invincibility."
+  },
+  {
+   "fight": 2,
+   "cat": "late_roll",
+   "why": "A second roll was pressed at the moment of impact and took 20 damage. The dodge should have been timed to the leap's landing at about 0.9\u20131.0 s."
+  },
+  {
+   "fight": 2,
+   "cat": "missed_punish",
+   "why": "After the leap the boss was idle and the player stood at 1.6 m without attacking. The player's only attacks were at 4.6 and 4.9, and the hitstun and a 'left+none' step wasted the rest of the idle window. That is not a clean punish."
+  },
+  {
+   "fight": 4,
+   "cat": "panic_roll_early",
+   "why": "Rolls at slice@0.03, right as the swing starts. Roll finishes while the slice is still active (the boss is not idle until 1.0). The roll only wastes time and ends at 3.5 m, out of attack range."
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a light attack just as a new slice begins, with the boss at slice@0.03. The attack commits for about 0.8 s, so the player eats 24 damage at 1.7 and is stunned for 0.6 s. The player should have rolled or waited."
+  },
+  {
+   "fight": 4,
+   "cat": "pointless_roll",
+   "why": "Chains 5-6 rolls (3.4-3.8, then again from 4.6) with no threat. The boss is in a long chop at 0.56, so the rolls only burn stamina and take the player to 3.5-4.0 m. A human would walk and strafe."
+  },
+  {
+   "fight": 4,
+   "cat": "missed_punish",
+   "why": "Boss goes idle at 2.4 and the player is only 1.7 m away. Instead of a clean punish string, the player presses light, then rolls away at 2.5 and 2.6. The player also gets no hits in during the first idle window at 1.0."
+  },
+  {
+   "fight": 4,
+   "cat": "panic_roll_early",
+   "why": "Rolls right after its own light attack with the boss chop only 0.5s in, with no threat to dodge yet. It spends the roll early and loses spacing."
+  },
+  {
+   "fight": 4,
+   "cat": "pointless_roll",
+   "why": "Chains rolls (1.3, 1.5, 1.6, 1.7) with no incoming hit, then guards and rolls again, so it never settles into a rhythm."
+  },
+  {
+   "fight": 4,
+   "cat": "greedy_attack_into_swing",
+   "why": "Starts a light attack at leap@0.73 as the boss leap is about to land. The 0.8s commitment leaves it stuck in the attack when it takes the hit, so it should have rolled through the leap instead."
+  },
+  {
+   "fight": 4,
+   "cat": "missed_punish",
+   "why": "Boss is idle but the player rolls instead of punishing, and after the leap it rolls and approaches for ~1.2s rather than using the recovery window to attack."
+  }
+ ]
+}

@@ -9,7 +9,7 @@ CATS = ["whiff_out_of_range", "greedy_attack_into_swing", "no_dodge", "panic_rol
         "no_spacing_or_strafing", "missed_punish", "unsafe_heal", "pointless_roll", "other"]
 
 RUBRIC = """You are an expert Dark Souls / Elden Ring coach reviewing a 5-second snippet of an AI player fighting a boss.
-Game facts: the player is a knight with a sword (light attack lands only within about 2.6 m and commits it for ~0.8 s;
+Game facts: the player is a knight with a sword (light attack lands only within about 2.2 m and commits it for ~0.8 s;
 roll has invincibility frames 2-14 of 24 at 30 fps, i.e. roughly 0.07-0.47 s after pressing). The boss is a huge
 axe skeleton: moves slice/chop/spin/stab/leap/whirl; `boss_t` is how far into the move it is (seconds of animation);
 `idle` means it is recovering between strings (the safe time to punish). `side` is the player's bearing in degrees
