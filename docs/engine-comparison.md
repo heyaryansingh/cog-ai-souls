@@ -122,3 +122,13 @@ careful as I get low and bolder as the boss gets low).
 | LP_NORM=0.5 | **21** (8, 9, 4) | 61% | 0 |
 | LP_NORM=1 | 4 | 34% | 60 (stalls) |
 LP_NORM=0.5 vs G5: Fisher p = 0.008 (2 configs tested; Holm-adjusted 0.016). Replication on fresh seeds 4-6 running.
+
+### G6 replication on fresh seeds 4-6: replicated
+| config | seeds 4-6 | pooled seeds 1-6 |
+|---|---|---|
+| fixed risk 2.5 | 4/90 (2, 2, 0), 61% damage | 11/180 (6%) |
+| LP_NORM=0.5 | **21/90** (7, 3, 11), 65% damage | **42/180 (23%)** |
+Fresh seeds alone: Fisher p = 0.0004; pooled p < 1e-5. LP_NORM=0.5 is now the Godot agent's default.
+Reading: the planner's world model was fine; its objective was wrong. Valuing damage by the fraction of each
+side's remaining HP (what actually decides the fight) almost quadruples wins. The gap to the scripted expert at the
+same decision rate (12/30 = 40%) is now about half of what it was.
