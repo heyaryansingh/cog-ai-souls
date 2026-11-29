@@ -73,3 +73,13 @@ Risk 5 + close 0.2 vs G3: Fisher exact p = 0.03 (one comparison so far; Holm whe
 
 Too much caution backfires: at risk 8 or with almost no closing pressure the agent stalls (timeouts) and wins less.
 Holm over the 4 configs vs G3: lp2r5c p=0.028 (adj 0.11), lp2r5 p=0.497 (adj 1.00), lp2r8c p=0.621 (adj 1.00), lp2r5c0 p=1.000 (adj 1.00). So risk 5 + close 0.2 is the best setting but the gain is not yet significant after correction; it is now the Godot agent default and is being re-tested on fresh seeds 4-6 against G3.
+
+### G4 confirmation on fresh seeds 4-6: not replicated
+| config | seeds 4-6 wins / 90 | damage | pooled seeds 1-6 |
+|---|---|---|---|
+| G3 (risk 2.5, close 0.5) | 5 (2, 1, 2) | 51.5% | 8/180 |
+| risk 5, close 0.2 | 3 (0, 0, 3) | 40.5% | 15/180 |
+The 12/90 was seed luck. Default reverted to risk 2.5 / close 0.5. Seed-to-seed spread is large (seed 5: 22% vs 38%
+damage), and no setting learns within 30 fights. Reading: knob tuning cannot fix this planner against boss v2; the
+next question is whether the boss is reliably beatable at all with this action set (scripted upper bound), and
+whether the learned hit table is the bottleneck.
