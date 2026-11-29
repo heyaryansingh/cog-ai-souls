@@ -1,0 +1,76 @@
+"""Fight traces + human-likeness metrics for the Godot arena, and snippets for an LLM critic.
+
+usage: python scripts/humanlike.py --model results/models/v3_s1.pkl --seed 1 --fights 6 --out results/hl/base_s1
+writes OUT.trace.jsonl (one row per 0.1 s step) and OUT.metrics.json
+"""
+import argparse, json, os
+import numpy as np
+import godot_env.agent as A
+from arena3d.learned_planner import WorldModel, LearnedPlanner
+from arena3d.env import N_BUTTONS
+from godot_env import GodotArena
+import pickle
+
+BTN = {0: "none", 1: "roll", 2: "light", 3: "guard", 4: "heal", 5: "heavy"}
+DIRS = {0: "", 1: "fwd", 2: "fwd-right", 3: "right", 4: "back-right", 5: "back", 6: "back-left", 7: "left", 8: "fwd-left"}
+REACH = 2.6      # the knight's light attack lands only inside about this distance (from the land table)
+
+
+def run(model, seed, fights, boss, port, k0=200):
+    wm = pickle.load(open(model, "rb")) if model else WorldModel(seed=seed, dt=A.DT)
+    A.MOVE_IDS.update(getattr(wm, "move_ids", {}))
+    pl = LearnedPlanner(wm, seed=seed, K=8, H=45)
+    g = GodotArena(port=port, seed=seed, boss=boss); rng = np.random.default_rng(seed)
+    rows, res = [], []
+    og_step, og_decide = g.step, pl.decide
+    state = {"a": 0}
+
+    def decide(o, acts):
+        a = og_decide(o, acts); state["a"] = a; return a
+    pl.decide = decide
+
+    def step(a, n):
+        p = state.get("o"); o = og_step(a, n)
+        if p is not None:
+            bxy, pxy = np.array(p["boss_xy"]), np.array(p["player_xy"]); d = float(np.linalg.norm(bxy - pxy))
+            rel = np.arctan2(*(pxy - bxy)[::-1]) - (np.pi / 2 - p["boss_yaw"])
+            rows.append(dict(fight=state["f"], t=p["t"], d=round(d, 2), side=int(round(np.degrees((rel + np.pi) % (2 * np.pi) - np.pi))),
+                             boss=p["boss_move"], boss_t=round(p["boss_anim_time"], 2), me=p["player_state"], free=p["free"],
+                             act=(DIRS[a // 6] + "+" if a // 6 else "") + BTN[a % 6] if p["free"] else "-",
+                             hp=round(p["player_hp"]), bhp=round(p["boss_hp"]),
+                             took=round(p["player_hp"] - o["player_hp"]) if o["player_hp"] < p["player_hp"] else 0,
+                             dealt=round(p["boss_hp"] - o["boss_hp"]) if o["boss_hp"] < p["boss_hp"] else 0))
+        state["o"] = o; return o
+    g.step = step
+    for k in range(fights):
+        state["f"] = k; state["o"] = None
+        r = A.fight(g, wm, pl, 1000 * seed + k0 + k, scout=False, rng=rng); res.append(r)
+    g.close()
+    return rows, res
+
+
+def metrics(rows, res):
+    free = [r for r in rows if r["free"]]
+    att = [i for i, r in enumerate(rows) if r["act"].endswith(("light", "heavy"))]
+    whiff = 0; far = 0
+    for i in att:
+        far += rows[i]["d"] > REACH
+        if sum(r["dealt"] for r in rows[i:i + 9] if r["fight"] == rows[i]["fight"]) == 0: whiff += 1
+    idle = sum(r["act"] == "none" for r in free); lateral = sum(any(s in r["act"] for s in ("left", "right")) for r in free)
+    rolls = sum(r["act"].endswith("roll") for r in free)
+    took = sum(r["took"] for r in rows)
+    return dict(fights=len(res), wins=sum(r["outcome"] == "win" for r in res), dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
+                attacks=len(att), whiff_rate=round(whiff / max(1, len(att)), 3), attack_out_of_range=round(far / max(1, len(att)), 3),
+                idle_frac=round(idle / max(1, len(free)), 3), lateral_frac=round(lateral / max(1, len(free)), 3),
+                roll_frac=round(rolls / max(1, len(free)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--model", default=""); ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--fights", type=int, default=6); ap.add_argument("--boss", type=int, default=3)
+    ap.add_argument("--port", type=int, default=12800); ap.add_argument("--out", required=True)
+    a = ap.parse_args(); os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    rows, res = run(a.model, a.seed, a.fights, a.boss, a.port)
+    with open(a.out + ".trace.jsonl", "w") as f:
+        for r in rows: f.write(json.dumps(r) + "\n")
+    m = metrics(rows, res); json.dump(m, open(a.out + ".metrics.json", "w"), indent=1); print(json.dumps(m))
