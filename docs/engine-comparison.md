@@ -158,3 +158,9 @@ Transitions conditioned on the last two boss moves (`LP_ORDER2=1`, backs off to 
 planner could tell where in a string the boss is and when the string ends. Seeds 1-6 vs boss v3:
 **39/180** (8, 7, 5, 5, 8, 6) vs 42/180 first-order; Fisher p = 0.80. No gain; left off by default.
 The string structure is not what separates the planner from the expert.
+
+## G9: crude oracle threat model (diagnostic, negative)
+Planner with a hand-written "true" hit model (hit if inside the measured active window, scaled by move speed, and
+within 3.2 m) in place of its learned hit table (`scripts/godot_oracle_threat.py`): **3/90** wins, 39% damage, vs
+21/90 with the learned table. The learned table captures what the crude oracle misses (lunge reach, delayed swings,
+arc and bearing), so the learned threat model is not the obvious bottleneck either.
