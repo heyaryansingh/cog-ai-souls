@@ -245,3 +245,27 @@ now store their name -> id map.
 No transfer (Fisher p = 0.63). What carries over is the agent's own body and its damage-by-distance table, which
 were learned against a bigger boss (scale 2.3 vs 1.9), and the boss's moves are new, so their hit tables start from
 the flat prior either way. A pooled prior (new moves start from what known moves did) is the obvious next test.
+
+## H1: making the player fight like a human (LLM-critic loop, Nov 29)
+Aryan: "attacking before the boss is even there and not moving around ... not fighting like a real human".
+Tools: `scripts/humanlike.py` (per-0.1 s traces + metrics), `scripts/llm_critic.py` (headless `claude -p` coach scores 5 s
+snippets 1-10 and tags issues), `scripts/llm_pairwise.py` (blind A/B judge), `scripts/hl_compare.py`.
+Protocol: boss v3, planner pre-trained 50 fights (results/models/v3_s{1,2,3}.pkl), 6 evaluation fights per seed, fight
+seeds 1000*s+200.. (the same fights for every round).
+
+| round | change (env flags) | wins/18 | whiff | swings beyond 2.2 m | roll share | taken /min | critic |
+|---|---|---|---|---|---|---|---|
+| base | - | 5 | 32% | 32% | 59% | 114 | 3.3 |
+| r1 | costs: roll 4, swing 6 (LP_C_*); flank bonus (LP_SIDE) | 7 | 24% | 25% | 35% | 141 | 3.5 |
+| r2 | no swing while the boss's current move still threatens me (LP_GATE) | 9 | 25% | 32% | 25% | 132 | 3.3 |
+| r3 | wait at 3.2 m while it threatens, step in to punish (LP_SPACE); no swings beyond reach (LP_REACH); keep strafing (LP_STICK) | 12 | 6% | 0% | 24% | 108 | 3.3 |
+| r4 | no rolls when nothing is coming and the boss is >4 m (LP_RGATE); drink only when safe | 16 | 5% | 0% | 16% | 106 | 3.7 |
+| r5 | threat checked +-0.6 m around me; at most 2 hits per opening (LP_MAXCHAIN) | 16 | 19% | 0% | 17% | 92 | 3.7 |
+
+**Is the critic any good?** Absolute scores: random 3.0 < agent r5 3.7 (re-run 3.7) < scripted expert 4.3: right order,
+squeezed scale. Blind pairwise judgements are sharper: r5 preferred over base 18/24 (75%, CI 55-88%); random preferred
+over base 9/24 (38%: the old agent was barely distinguishable from random); r5 preferred over the expert only 5/24
+(21%, CI 9-41%). So the play is clearly more human than before but still well short of the scripted expert, which
+stands still and waits a third of the time, rolls on 12% of decisions and almost never whiffs.
+Caveats: the expert is not a human; a human reference (Aryan playing 6 fights in the same trace format) is the next
+step, and the flags are hand-written priors distilled from the critique, not learned.
