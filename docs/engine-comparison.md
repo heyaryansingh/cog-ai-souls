@@ -407,3 +407,8 @@ The world model now logs, per move and clock bin at my roll press, how often the
 how long (`WorldModel._log_read`, `p_read`). In imagination, a roll pressed now freezes the boss's pose and swing clock
 for the learned hold with the learned probability, so a too-early roll correctly looks like it gets caught. Test: boss 6
 from scratch, same seeds and fights (results/godot_b6rd_train_s*.jsonl), vs animation clock alone (28.1%).
+**Result: negative.** Last 30 fights per arm, boss 6: tau clock 25.0%, animation clock 28.1%, + roll-read model
+**19.3%** (SE 1.1), 0 wins in all. Learning roll reads from raw clock freezes made rolls look caught too often (the
+table cannot tell a read from the stab's own built-in delay or a late, unread roll in the same clock bin), so the agent
+stopped rolling and took hits standing. A cleaner version would condition on the time to the strike at my press
+(reads only happen 0.25-0.5 s before it) and subtract the move's hold rate without a roll. LP_READ stays off.
