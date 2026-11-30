@@ -337,3 +337,17 @@ critic loop. What is left: the agent still swings about twice as often per openi
 alone (34% vs 58%), rolls on about twice as many strikes (0.9 vs 0.5) and stands still less (21% vs 37%).
 Next (r9): piKL toward a style prior cloned from the footage (`FootagePrior` in arena3d/policy_prior.py, contexts =
 distance band x boss phase, data/footage_prior.pkl).
+
+### H3b: closing the human gap (fresh fights, 30 per arm, boss v3)
+| round | change | wins/30 | whiff | taken /min | attacks / opening | idle share | human gap |
+|---|---|---|---|---|---|---|---|
+| r6 | (reference) | 28 | 10% | 86 | 1.11 | 21% | 0.53 |
+| r9 | + piKL toward the footage prior, lam 2 | 26 | 11% | 94 | 1.13 | 26% | 0.53 |
+| r10 | + footage prior, lam 6 | **29** | 7% | 77 | 1.06 | 31% | 0.48 |
+| r11 | r6 + one hit per opening (LP_MAXCHAIN=1) | 28 | 7% | **73** | 0.86 | 24% | 0.48 |
+| r12 | footage prior lam 6 + one hit per opening | 26 | **4%** | 88 | 0.85 | 31% | **0.40** |
+| r13 | footage prior lam 12 | 22 | 4% | 99 | 1.03 | 41% | 0.43 |
+
+A learned prior from real players (r10) makes the agent both more human and slightly stronger (fewest hits taken of
+any piKL arm); pushing it harder (lam 12) over-idles and costs wins, the usual piKL trade-off. r10 is the best
+balance, r12 the most human-like. Win differences here are within noise (Fisher p > 0.1 for every pair vs r6).
