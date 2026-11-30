@@ -31,3 +31,4 @@
 {"seed": 2030, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 400, "dmg": 0.667, "steps": 2125, "anims": 9, "hits": 160}
 {"seed": 2031, "scout": false, "outcome": "timeout", "player_hp": 68, "boss_hp": 360, "dmg": 0.7, "steps": 2400, "anims": 9, "hits": 167}
 {"seed": 2032, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1040, "dmg": 0.133, "steps": 624, "anims": 9, "hits": 170}
+{"seed": 2033, "scout": false, "outcome": "timeout", "player_hp": 8.4, "boss_hp": 600, "dmg": 0.5, "steps": 2400, "anims": 9, "hits": 180}
