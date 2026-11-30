@@ -422,6 +422,16 @@ class LearnedPlanner:
             st_ = self.wm.strike_ta(c_["a"])
             if st_ is not None and (st_ - c_["ta"][-1]) * self.wm.dt / 30.0 > lr:
                 acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
+        if os.environ.get("LP_LEARNROLL") == "2" and c_ is not None and c_.get("ta"):
+            # H8 v2 (locked before testing): defer a roll only if, for this move, a later timing (closer to the strike)
+            # has been caught clearly less often: caught(now) > caught(later) + 0.2, each with >= 4 samples
+            lb = self.wm.lead_bin(c_["a"], c_["ta"][-1]); cg = getattr(self.wm, "caught", {})
+            q = cg.get((c_["a"], lb))
+            if lb is not None and q and q[0] >= 4:
+                rate = lambda z: (z[1] + 0.5) / (z[0] + 1)
+                later = [rate(cg[(c_["a"], b)]) for b in range(-2, lb) if (c_["a"], b) in cg and cg[(c_["a"], b)][0] >= 4]
+                if later and rate(q) > min(later) + 0.2:
+                    acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
         if os.environ.get("LP_LEARNROLL") == "1" and c_ is not None and c_.get("ta"):
             # H8: learned roll timing: skip a roll if rolls pressed this far before this move's strike usually got caught
             lb = self.wm.lead_bin(c_["a"], c_["ta"][-1])

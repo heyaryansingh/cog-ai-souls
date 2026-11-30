@@ -466,3 +466,15 @@ roll-timing rule must adapt here rather than carry over. Protocol: 6 seeds x 60 
 clock only; + fixed cutoff 0.4 s; + learned roll timing (LP_LEARNROLL, threshold 0.4 and 4 samples, locked now);
 report last-30 damage dealt, damage taken, wins, and seed-level tests (n = 6).
 Also running (reviewer): random roll-drop control on boss 6 matched to the cutoff arm's rolls per strike.
+
+### H8b: learned roll timing on v3 (no-regression check) — regression
+LP_LEARNROLL=1 (drop a roll when the current lead bin's caught rate > 0.4, >=4 samples), v3 models retrained with it
+(v3learn, 3 seeds), 30 fresh fights (r18f): **21/30 wins, 88% dmg, 113.6 HP/min taken**, vs r17 (animation clock only)
+30/30 and 87/min. On v3, spin/whirl/stab never hit, so "caught" counts are dominated by slice/chop where *every*
+lead is caught sometimes; an absolute threshold then drops rolls the agent needs. Rule 1 fails the no-regression bar.
+
+### H8c spec (written before any run): relative rule LP_LEARNROLL=2
+Defer a roll at lead bin b only if some *later* bin b' < b (each with >=4 samples) has caught rate at least 0.2 lower
+than b's: caught(b) > min caught(b') + 0.2. Absolute danger alone no longer drops rolls; only evidence that waiting
+helps does. Same protocols: boss 6 (6 x 60), boss 7 (6 x 60), v3 retrain + 30 fresh fights. Success = v3 >= 28/30,
+boss 6 last-30 damage within 5 points of the 0.4 s cutoff arm, and boss 7 not worse than animation clock only.
