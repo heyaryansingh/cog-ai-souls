@@ -60,7 +60,8 @@ def _rot(v, a):
 
 
 ACLOCK = os.environ.get("LP_ACLOCK", "0") == "1"
-READ = os.environ.get("LP_READ", "0") == "1"
+READ2 = os.environ.get("LP_READ", "0") == "2"
+READ = os.environ.get("LP_READ", "0") in ("1", "2")
 
 
 class WorldModel:
@@ -123,8 +124,37 @@ class WorldModel:
             else:
                 rp["n"] += 1
                 if len(c["ta"]) > 1 and c["ta"][-1] == c["ta"][-2]: rp["hold"] += 1
-        if op is not None and o["player_act"] == ROLL and (op["player_act"] != ROLL or o["player_act_t"] < op["player_act_t"]) and rp is None:
-            self._rp = dict(c=c, a=c["a"], bin=c["ta"][-1] // 2, n=0, hold=0)
+        pressed = op is not None and o["player_act"] == ROLL and (op["player_act"] != ROLL or o["player_act_t"] < op["player_act_t"])
+        if READ2 and len(c["ta"]) > 1 and not pressed and o["player_act"] != ROLL:
+            b = self.__dict__.setdefault("hold_base", {}).setdefault((c["a"], c["ta"][-2] // 2), [0, 0])
+            b[0] += 1; b[1] += c["ta"][-1] == c["ta"][-2]
+        if pressed and rp is None:
+            key = self.lead_bin(c["a"], c["ta"][-1]) if READ2 else c["ta"][-1] // 2
+            self._rp = dict(c=c, a=c["a"], bin=key, ta=c["ta"][-1], n=0, hold=0)
+
+    def strike_ta(self, a):
+        """First clock step where the learned hit chance anywhere near me passes 15%: when this move's swing lands."""
+        st = self.__dict__.setdefault("_strike", {})
+        if a not in st:
+            t = self.tab.get(a)
+            if t is None: return None
+            m = t[:, :8, :].max(axis=(1, 2)); i = np.nonzero(m > 0.15)[0]
+            st[a] = int(i[0]) * self.tb if len(i) else None
+        return st[a]
+
+    def lead_bin(self, a, ta):
+        s_ = self.strike_ta(a)
+        return None if s_ is None else int(np.clip(s_ - ta, -4, 14)) // 2
+
+    def p_read2(self, a, ta):
+        """Extra chance that the boss holds because I rolled now (vs its hold rate at this clock anyway), and the hold."""
+        lb = self.lead_bin(a, ta)
+        t = getattr(self, "read", {}).get((a, lb))
+        if lb is None or not t or t[0] < 3: return 0.0, 0
+        b = getattr(self, "hold_base", {}).get((a, ta // 2), [0, 0])
+        base = 1 - (1 - (b[1] + 0.1) / (b[0] + 1.0)) ** 6      # chance of a freeze within the next ~6 steps anyway
+        p = max(0.0, t[1] / t[0] - base)
+        return p, int(round(t[2] / max(1, t[1]))) if t[1] else 0
 
     def p_read(self, a, ta):
         t = getattr(self, "read", {}).get((a, ta // 2))
@@ -163,7 +193,7 @@ class WorldModel:
 
     # -- derived tables ------------------------------------------------------------------------------------
     def refresh(self):
-        self.tab = {}
+        self.tab = {}; self._strike = {}
         sm = {}
         for a, n in self.hn.items():
             h = self.hh.get(a, np.zeros_like(n))
@@ -270,7 +300,7 @@ class LearnedPlanner:
         prev = ba; prev2 = c["ctx"][0]; bxy = o["boss_xy"]; byaw = o["boss_yaw"]
         freeze = 0
         if READ and first["btn"] == ROLL and c.get("ta"):     # the boss may read my roll and hold its swing
-            pr_, h_ = wm.p_read(ba, c["ta"][-1])
+            pr_, h_ = (wm.p_read2 if READ2 else wm.p_read)(ba, c["ta"][-1])
             if h_ > 0 and wm.rng.random() < pr_: freeze = h_
         for k in range(max(1, self.H // dt)):
             # boss pose

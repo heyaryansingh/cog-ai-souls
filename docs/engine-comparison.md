@@ -412,3 +412,7 @@ from scratch, same seeds and fights (results/godot_b6rd_train_s*.jsonl), vs anim
 table cannot tell a read from the stab's own built-in delay or a late, unread roll in the same clock bin), so the agent
 stopped rolling and took hits standing. A cleaner version would condition on the time to the strike at my press
 (reads only happen 0.25-0.5 s before it) and subtract the move's hold rate without a roll. LP_READ stays off.
+**H6 v2 (LP_READ=2):** key the read table on the lead to the learned strike time at my press (strike = first clock
+step where the hit table passes 15%), and count only holds beyond the move's own freeze rate at that clock without a
+roll. Boss 6, seeds 1-3, last 30 fights: **33.9%** (SE 2.1) boss damage and the first boss-6 win, vs 28.1% animation
+clock alone and 25.0% baseline. Replicating on seeds 4-6 (both arms) before believing it.
