@@ -1,0 +1,21 @@
+# sheet strikes rolls attacks fight_frames(of 12)  note
+godrick_01/0020 0 0 0 0 cutscene
+godrick_01/0025 0 0 0 0 cutscene
+godrick_01/0038 1 1 1 12 close melee, blurry; strike ~89.8, roll ~90.4, attack ~90.8
+godrick_01/0045 1 1 0 12 boss far, slam 106.4 sparks, player roll ~107.0
+godrick_01/0049 1 0 1 12 slam 115.6 (player hidden by debris, roll unknowable), attack ~116.8
+godrick_01/0078 0 0 0 0 cutscene (phase 2 transition)
+godrick_01/0110 2 0 0 12 boss lunge ~262.0, fire ~263.4; player mostly standing (idle) in foreground
+godrick_02/0041 0 0 0 0 no boss: site of grace, player draws sword (not a fight)
+godrick_02/0063 0 0 0 0 cutscene
+godrick_02/0078 0 0 0 12 heal ~185.2 at range, then walks in; boss far
+godrick_02/0090 0 0 2 12 boss in recovery; greatsword swings ~213.8 (hits 214.2) and ~215.4
+godrick_02/0098 0 0 0 0 cutscene (phase 2 arm graft)
+godrick_02/0135 2 1 1 12 slam ~321.8 + pillars ~322.8, player roll ~322.8, sword raised ~323.4 (attack windup)
+godrick_02/0150 0 0 0 0 menu (great rune screen after win)
+margit_01/0024 0 0 0 0 cutscene (intro)
+margit_01/0059 0 0 0 0 no boss: walking to gate after the fight
+margit_03/0006 0 0 0 0 cutscene (intro)
+margit_03/0051 2 0 1 12 staff swing ~120.4, golden dagger ~121.4; spirit wolves crowd frame; player attack ~122.0 (uncertain)
+margit_03/0071 0 0 0 12 boss death dissolve; player idle (fight over)
+godrick_01/0030 0 0 0 1 cutscene ends at 71.8 (LLM: same, 1 fight frame)

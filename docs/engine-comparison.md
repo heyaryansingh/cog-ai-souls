@@ -490,3 +490,17 @@ r17 0.52 [0.36, 0.58], scripted expert 0.53 [0.48, 0.71]. Every agent is closer 
 players (r15: 0.36 vs 0.51). Reading: the base->r6 drop is far outside the noise; r6->r15 is a consistent trend but
 consecutive rounds overlap, and r15 sits ~1.8x the human-human floor. Limits: footage shows only wins (survivorship),
 5 clips, labels from a vision LLM (hand-labelling ~20 sheets still to do).
+
+### H3d: label spot-check, 20 random sheets (results/hl/footage_hand_labels.txt)
+20 contact sheets drawn at random (seed 7) and labelled by a second, independent pass (Claude reading the sheets blind
+to the stored labels; not a human annotator). 12 of 20 sheets are cutscenes, menus or walking with no boss, and both
+passes agree on all events there. On the 8 fight sheets: boss strikes 9 (spot-check) vs 7 (stored), rolls 3 vs 4,
+attacks 6 vs 4. Exact agreement on 3 of 8 fight sheets; disagreements are one event either way, mostly in blurry
+close-range frames. Two systematic problems found:
+1. **Cutscene / after-fight frames labelled as fighting.** margit_01 sheet 24 (intro cutscene) is stored as 12 "idle,
+   close" frames and sheet 59 (walking away after the win) as 12 "run" frames. That inflates the Margit idle share,
+   which explains most of the Margit-vs-Godrick idle gap (0.48 vs 0.26) in H3c.
+2. **Stored labels undercount strikes and attacks** by about 20-30% on fight sheets, so per-strike rates carry about
+   that much label noise in both directions.
+Consequence: the idle-share feature is the least trustworthy of the seven; next step is to drop frames where the boss
+health bar is not on screen (detectable from pixels) before computing it.
