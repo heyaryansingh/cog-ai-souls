@@ -120,17 +120,21 @@ class WorldModel:
             if c is not rp["c"] or rp["n"] >= 12:
                 t = self.__dict__.setdefault("read", {}).setdefault((rp["a"], rp["bin"]), [0, 0, 0])
                 t[0] += 1; t[1] += rp["hold"] >= 2; t[2] += rp["hold"]
+                if rp.get("lb") is not None:      # H8: was a roll pressed this far before the strike caught?
+                    q = self.__dict__.setdefault("caught", {}).setdefault((rp["a"], rp["lb"]), [0, 0])
+                    q[0] += 1; q[1] += rp["hit"]
                 self._rp = rp = None
             else:
                 rp["n"] += 1
                 if len(c["ta"]) > 1 and c["ta"][-1] == c["ta"][-2]: rp["hold"] += 1
+                if op is not None and o["player_hp"] < op["player_hp"] - 0.5 and op["player_act"] != HEAL: rp["hit"] = 1
         pressed = op is not None and o["player_act"] == ROLL and (op["player_act"] != ROLL or o["player_act_t"] < op["player_act_t"])
         if READ2 and len(c["ta"]) > 1 and not pressed and o["player_act"] != ROLL:
             b = self.__dict__.setdefault("hold_base", {}).setdefault((c["a"], c["ta"][-2] // 2), [0, 0])
             b[0] += 1; b[1] += c["ta"][-1] == c["ta"][-2]
         if pressed and rp is None:
             key = self.lead_bin(c["a"], c["ta"][-1]) if READ2 else c["ta"][-1] // 2
-            self._rp = dict(c=c, a=c["a"], bin=key, ta=c["ta"][-1], n=0, hold=0)
+            self._rp = dict(c=c, a=c["a"], bin=key, ta=c["ta"][-1], n=0, hold=0, hit=0, lb=self.lead_bin(c["a"], c["ta"][-1]))
 
     def strike_ta(self, a):
         """First clock step where the learned hit chance anywhere near me passes 15%: when this move's swing lands."""
@@ -417,6 +421,12 @@ class LearnedPlanner:
         if lr > 0 and c_ is not None and c_.get("ta"):
             st_ = self.wm.strike_ta(c_["a"])
             if st_ is not None and (st_ - c_["ta"][-1]) * self.wm.dt / 30.0 > lr:
+                acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
+        if os.environ.get("LP_LEARNROLL") == "1" and c_ is not None and c_.get("ta"):
+            # H8: learned roll timing: skip a roll if rolls pressed this far before this move's strike usually got caught
+            lb = self.wm.lead_bin(c_["a"], c_["ta"][-1])
+            q = getattr(self.wm, "caught", {}).get((c_["a"], lb))
+            if q and q[0] >= 4 and (q[1] + 0.5) / (q[0] + 1) > float(os.environ.get("LP_CAUGHT", 0.4)):
                 acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
         mc = int(os.environ.get("LP_MAXCHAIN", 0))            # one or two hits per opening, then reset
         if mc > 0:

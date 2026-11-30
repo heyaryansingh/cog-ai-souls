@@ -448,3 +448,12 @@ animation clock alone (r17) **30/30 wins**, 87 HP taken/min, human gap 0.42; + h
 helps a lot on boss 6 and not on v3. The animation clock is now the Godot agent's default (LP_ACLOCK=1; old models
 need LP_ACLOCK=0); LP_LATEROLL=0.4 is recommended for boss 6. Learning the roll threshold per boss, rather than
 fixing it from footage, is the obvious next step.
+
+## H8: the agent learns the roll timing itself (LP_LEARNROLL)
+The world model counts, per move and lead-to-strike bin at the roll press, how often the roll got caught (hit before the
+move ended); the planner skips rolls in bins caught > 40% of the time (>= 4 samples). No footage number involved.
+Boss 6 from scratch, 6 seeds x 60 fights, last 30 per seed: **38.7%** (SE 1.6; per seed .46 .27 .47 .52 .22 .37), 2
+wins; vs animation clock 27.1% (p = 2e-7) and vs the fixed footage rule 40.5% (p = 0.89, indistinguishable). The agent
+rediscovers what human players know (don't roll early against a boss that reads rolls) from its own failures.
+Longer training with the fixed rule (seeds 1-3, fights 61-160): damage per 20 fights seed 1 .53 -> .55, seed 2 .42 -> .57,
+seed 3 .22 -> .30; 9 wins in 300 fights. Boss 6 is learnable, slowly, and seed-dependent.
