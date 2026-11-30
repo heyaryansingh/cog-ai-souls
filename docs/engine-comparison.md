@@ -416,3 +416,8 @@ stopped rolling and took hits standing. A cleaner version would condition on the
 step where the hit table passes 15%), and count only holds beyond the move's own freeze rate at that clock without a
 roll. Boss 6, seeds 1-3, last 30 fights: **33.9%** (SE 2.1) boss damage and the first boss-6 win, vs 28.1% animation
 clock alone and 25.0% baseline. Replicating on seeds 4-6 (both arms) before believing it.
+**Replication (seeds 4-6):** animation clock 26.1%, + read v2 27.6%; the seed 1-3 gap (+5.8) shrank to +1.5. Pooled
+over 6 seeds x 30 fights: 27.1% vs 30.7%, Mann-Whitney p = 0.16; 1 win each arm. A weak, unconfirmed positive. The
+lesson from G4 holds again: the first-seed effect was about 2x the real one. LP_READ=2 stays opt-in. The boss-6 ceiling
+(~30% damage, ~0 wins after 60 fights) is the open problem; candidates: longer training, roll-timing priors from the
+footage (humans roll a median 0.3 s before impact; our agent 0.5-0.7 s, exactly the window the boss reads).
