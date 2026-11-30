@@ -378,3 +378,8 @@ planner lost all 3 and r10 won 2 (2402, 2406); 2201 is lost by both.
   frame 1 (measured active window starts at 0.0), which no reactive player can beat, and the later loops catch the roll
   recovery. Boss 5 is therefore unfair. **Boss 6 spec** (written before running it): boss 5 + whirl wind-up of 0.3 s of
   animation per loop (`a0min`, as for the Duelist's diagonal). Nothing else changes.
+- Boss 6 checks: with "roll, then keep backing off", every move has a dodge window (whirl: first roll within ~20
+  frames of onset; stab: within ~12 frames, about 0.4 s, which is tight but within reaction time; slice, spin, leap: wide).
+  The scripted expert still loses all 30 fights on boss 6 (39% damage, killed by slice and stab, often while locked in
+  its own punish or roll recovery), so it no longer serves as a ceiling. The benchmark question now is whether the
+  learner can find the windows (3 seeds x 60 fights from scratch running).

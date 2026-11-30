@@ -8,36 +8,6 @@
   "idle_openings": 0.58,
   "idle_frac": 0.3733333333333333
  },
- "r6f": {
-  "rolls_per_strike": 0.92,
-  "attacks_per_strike": 1.1821705426356588,
-  "roll_lead_s": 0.5,
-  "punish_delay_s": 0.8,
-  "attacks_per_opening": 1.11,
-  "idle_openings": 0.34,
-  "idle_frac": 0.21186142102172636,
-  "gap": 0.527
- },
- "r10f": {
-  "rolls_per_strike": 0.84,
-  "attacks_per_strike": 1.1386861313868613,
-  "roll_lead_s": 0.6,
-  "punish_delay_s": 0.8,
-  "attacks_per_opening": 1.06,
-  "idle_openings": 0.32,
-  "idle_frac": 0.3128834355828221,
-  "gap": 0.481
- },
- "r11f": {
-  "rolls_per_strike": 0.84,
-  "attacks_per_strike": 0.9264705882352942,
-  "roll_lead_s": 0.7,
-  "punish_delay_s": 0.7,
-  "attacks_per_opening": 0.86,
-  "idle_openings": 0.36,
-  "idle_frac": 0.2400705174738152,
-  "gap": 0.483
- },
  "r12f": {
   "rolls_per_strike": 0.87,
   "attacks_per_strike": 0.9090909090909091,
@@ -48,14 +18,14 @@
   "idle_frac": 0.30687963778141114,
   "gap": 0.395
  },
- "r13f": {
-  "rolls_per_strike": 0.82,
-  "attacks_per_strike": 1.0797101449275361,
-  "roll_lead_s": 0.5,
+ "r14f": {
+  "rolls_per_strike": 0.54,
+  "attacks_per_strike": 1.0034843205574913,
+  "roll_lead_s": 0.7,
   "punish_delay_s": 0.8,
-  "attacks_per_opening": 1.03,
+  "attacks_per_opening": 0.92,
   "idle_openings": 0.32,
-  "idle_frac": 0.4083689154568745,
-  "gap": 0.427
+  "idle_frac": 0.3233152594887684,
+  "gap": 0.397
  }
 }

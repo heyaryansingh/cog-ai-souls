@@ -86,3 +86,4 @@
 {"seed": 1185, "scout": false, "outcome": "timeout", "player_hp": 1, "boss_hp": 840, "dmg": 0.3, "steps": 2400, "anims": 9, "hits": 922}
 {"seed": 1186, "scout": false, "outcome": "timeout", "player_hp": 90, "boss_hp": 840, "dmg": 0.3, "steps": 2400, "anims": 9, "hits": 926}
 {"seed": 1187, "scout": false, "outcome": "timeout", "player_hp": 8, "boss_hp": 1000, "dmg": 0.167, "steps": 2400, "anims": 9, "hits": 933}
+{"seed": 1188, "scout": false, "outcome": "timeout", "player_hp": 76, "boss_hp": 1040, "dmg": 0.133, "steps": 2400, "anims": 9, "hits": 934}
