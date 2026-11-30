@@ -1,0 +1,18 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 45.6, "dist": "far", "player": "heal", "boss": "idle_or_walking"},
+  {"t": 45.8, "dist": "far", "player": "heal", "boss": "idle_or_walking"},
+  {"t": 46.0, "dist": "far", "player": "heal", "boss": "idle_or_walking"},
+  {"t": 46.2, "dist": "far", "player": "heal", "boss": "idle_or_walking"},
+  {"t": 46.4, "dist": "far", "player": "heal", "boss": "idle_or_walking"},
+  {"t": 46.6, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 46.8, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 47.0, "dist": "mid", "player": "run", "boss": "idle_or_walking"},
+  {"t": 47.2, "dist": "mid", "player": "run", "boss": "idle_or_walking"},
+  {"t": 47.4, "dist": "close", "player": "run", "boss": "windup"},
+  {"t": 47.6, "dist": "close", "player": "run", "boss": "windup"},
+  {"t": 47.8, "dist": "close", "player": "run", "boss": "windup"}
+ ],
+ "events": [
+  {"t": 45.6, "type": "heal_start"}
+ ]}

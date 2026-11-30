@@ -1,0 +1,18 @@
+{"boss_visible": false,
+ "frames": [
+  {"t": 340.8, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 341.0, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 341.2, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 341.4, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 341.6, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 341.8, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 342.0, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 342.2, "dist": "unknown", "player": "attack", "boss": "unknown"},
+  {"t": 342.4, "dist": "unknown", "player": "idle", "boss": "unknown"},
+  {"t": 342.6, "dist": "unknown", "player": "idle", "boss": "unknown"},
+  {"t": 342.8, "dist": "unknown", "player": "idle", "boss": "unknown"},
+  {"t": 343.0, "dist": "unknown", "player": "idle", "boss": "unknown"}
+ ],
+ "events": [
+  {"t": 340.8, "type": "attack_start"}
+ ]}

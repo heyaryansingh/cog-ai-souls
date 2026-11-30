@@ -1,0 +1,15 @@
+{"boss_visible": true, "frames": [
+{"t":184.8,"dist":"mid","player":"idle","boss":"idle_or_walking"},
+{"t":185.0,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":185.2,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":185.4,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":185.6,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":185.8,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":186.0,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":186.2,"dist":"mid","player":"heal","boss":"idle_or_walking"},
+{"t":186.4,"dist":"mid","player":"idle","boss":"idle_or_walking"},
+{"t":186.6,"dist":"mid","player":"idle","boss":"windup"},
+{"t":186.8,"dist":"close","player":"idle","boss":"windup"},
+{"t":187.0,"dist":"close","player":"idle","boss":"windup"}
+],
+"events": [{"t":185.0,"type":"heal_start"}]}

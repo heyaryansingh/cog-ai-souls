@@ -1,0 +1,16 @@
+{"boss_visible": true,
+"frames": [
+{"t":283.2,"dist":"far","player":"run","boss":"windup"},
+{"t":283.4,"dist":"far","player":"run","boss":"windup"},
+{"t":283.6,"dist":"far","player":"run","boss":"windup"},
+{"t":283.8,"dist":"far","player":"run","boss":"windup"},
+{"t":284.0,"dist":"mid","player":"run","boss":"windup"},
+{"t":284.2,"dist":"mid","player":"run","boss":"windup"},
+{"t":284.4,"dist":"mid","player":"run","boss":"strike"},
+{"t":284.6,"dist":"mid","player":"run","boss":"strike"},
+{"t":284.8,"dist":"mid","player":"run","boss":"strike"},
+{"t":285.0,"dist":"mid","player":"run","boss":"strike"},
+{"t":285.2,"dist":"mid","player":"run","boss":"strike"},
+{"t":285.4,"dist":"mid","player":"run","boss":"strike"}
+],
+"events": []}

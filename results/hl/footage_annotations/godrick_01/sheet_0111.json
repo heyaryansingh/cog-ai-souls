@@ -1,0 +1,20 @@
+{"boss_visible": true,
+ "frames": [
+  {"t":264.0,"dist":"mid","player":"attack","boss":"recovery"},
+  {"t":264.2,"dist":"mid","player":"attack","boss":"recovery"},
+  {"t":264.4,"dist":"mid","player":"roll","boss":"recovery"},
+  {"t":264.6,"dist":"unknown","player":"unknown","boss":"recovery"},
+  {"t":264.8,"dist":"far","player":"run","boss":"recovery"},
+  {"t":265.0,"dist":"far","player":"run","boss":"recovery"},
+  {"t":265.2,"dist":"far","player":"walk_toward","boss":"recovery"},
+  {"t":265.4,"dist":"far","player":"walk_toward","boss":"recovery"},
+  {"t":265.6,"dist":"far","player":"walk_toward","boss":"idle_or_walking"},
+  {"t":265.8,"dist":"far","player":"walk_toward","boss":"strike"},
+  {"t":266.0,"dist":"far","player":"roll","boss":"strike"},
+  {"t":266.2,"dist":"far","player":"walk_away","boss":"strike"}
+ ],
+ "events": [
+  {"t":264.0,"type":"attack_start"},
+  {"t":264.4,"type":"roll_start"},
+  {"t":266.0,"type":"roll_start"}
+ ]}

@@ -1,0 +1,14 @@
+{"boss_visible": true, "frames": [
+{"t":151.2,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":151.4,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":151.6,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":151.8,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":152.0,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":152.2,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":152.4,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":152.6,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":152.8,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":153.0,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":153.2,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":153.4,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"}
+], "events": []}

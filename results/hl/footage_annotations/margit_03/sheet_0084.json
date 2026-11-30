@@ -1,0 +1,6 @@
+{"boss_visible": false, "frames": [
+{"t": 199.2, "dist": "unknown", "player": "idle", "boss": "unknown"},
+{"t": 199.4, "dist": "unknown", "player": "idle", "boss": "unknown"},
+{"t": 199.6, "dist": "unknown", "player": "idle", "boss": "unknown"},
+{"t": 199.8, "dist": "unknown", "player": "idle", "boss": "unknown"}
+], "events": []}

@@ -1,0 +1,14 @@
+{"boss_visible": true, "frames": [
+{"t":67.2,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":67.4,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":67.6,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":67.8,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":68.0,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":68.2,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":68.4,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":68.6,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":68.8,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":69.0,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":69.2,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"},
+{"t":69.4,"dist":"close","player":"menu_or_cutscene","boss":"idle_or_walking"}
+], "events": []}

@@ -1,0 +1,14 @@
+{"boss_visible": false, "frames": [
+{"t":288.0,"dist":"unknown","player":"walk_toward","boss":"unknown"},
+{"t":288.2,"dist":"unknown","player":"walk_toward","boss":"unknown"},
+{"t":288.4,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":288.6,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":288.8,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":289.0,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":289.2,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":289.4,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":289.6,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":289.8,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":290.0,"dist":"unknown","player":"run","boss":"unknown"},
+{"t":290.2,"dist":"unknown","player":"run","boss":"unknown"}
+], "events": []}

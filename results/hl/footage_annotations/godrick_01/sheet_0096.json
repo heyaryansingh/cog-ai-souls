@@ -1,0 +1,18 @@
+{"boss_visible": true,
+ "frames": [
+  {"t":228.0,"dist":"far","player":"unknown","boss":"unknown"},
+  {"t":228.2,"dist":"far","player":"roll","boss":"unknown"},
+  {"t":228.4,"dist":"far","player":"idle","boss":"unknown"},
+  {"t":228.6,"dist":"far","player":"run","boss":"unknown"},
+  {"t":228.8,"dist":"mid","player":"run","boss":"windup"},
+  {"t":229.0,"dist":"mid","player":"run","boss":"windup"},
+  {"t":229.2,"dist":"mid","player":"run","boss":"windup"},
+  {"t":229.4,"dist":"mid","player":"run","boss":"windup"},
+  {"t":229.6,"dist":"mid","player":"run","boss":"windup"},
+  {"t":229.8,"dist":"mid","player":"run","boss":"windup"},
+  {"t":230.0,"dist":"mid","player":"run","boss":"strike"},
+  {"t":230.2,"dist":"mid","player":"run","boss":"strike"}
+ ],
+ "events": [
+  {"t":228.2,"type":"roll_start"}
+ ]}

@@ -1,0 +1,18 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 52.8, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 53.0, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 53.2, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 53.4, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 53.6, "dist": "mid", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 53.8, "dist": "mid", "player": "idle", "boss": "idle_or_walking"},
+  {"t": 54.0, "dist": "mid", "player": "idle", "boss": "windup"},
+  {"t": 54.2, "dist": "mid", "player": "idle", "boss": "windup"},
+  {"t": 54.4, "dist": "mid", "player": "idle", "boss": "windup"},
+  {"t": 54.6, "dist": "mid", "player": "idle", "boss": "windup"},
+  {"t": 54.8, "dist": "close", "player": "idle", "boss": "strike"},
+  {"t": 55.0, "dist": "close", "player": "idle", "boss": "strike"}
+ ],
+ "events": [
+  {"t": 55.0, "type": "boss_strike"}
+ ]}

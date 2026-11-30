@@ -1,0 +1,19 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 172.8, "dist": "close", "player": "hit", "boss": "strike"},
+  {"t": 173.0, "dist": "close", "player": "hit", "boss": "strike"},
+  {"t": 173.2, "dist": "close", "player": "hit", "boss": "strike"},
+  {"t": 173.4, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 173.6, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 173.8, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 174.0, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 174.2, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 174.4, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 174.6, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 174.8, "dist": "close", "player": "hit", "boss": "recovery"},
+  {"t": 175.0, "dist": "close", "player": "hit", "boss": "recovery"}
+ ],
+ "events": [
+  {"t": 172.8, "type": "boss_strike"},
+  {"t": 172.8, "type": "player_hit"}
+ ]}

@@ -1,0 +1,18 @@
+{"boss_visible": true, "frames": [
+{"t":300.0,"dist":"close","player":"menu_or_cutscene","boss":"unknown"},
+{"t":300.2,"dist":"close","player":"menu_or_cutscene","boss":"unknown"},
+{"t":300.4,"dist":"close","player":"menu_or_cutscene","boss":"unknown"},
+{"t":300.6,"dist":"close","player":"menu_or_cutscene","boss":"unknown"},
+{"t":300.8,"dist":"close","player":"unknown","boss":"recovery"},
+{"t":301.0,"dist":"close","player":"unknown","boss":"recovery"},
+{"t":301.2,"dist":"close","player":"attack","boss":"recovery"},
+{"t":301.4,"dist":"close","player":"idle","boss":"idle_or_walking"},
+{"t":301.6,"dist":"close","player":"attack","boss":"idle_or_walking"},
+{"t":301.8,"dist":"close","player":"attack","boss":"idle_or_walking"},
+{"t":302.0,"dist":"close","player":"roll","boss":"idle_or_walking"},
+{"t":302.2,"dist":"close","player":"attack","boss":"idle_or_walking"}
+],
+"events": [
+{"t":301.2,"type":"attack_start"},
+{"t":302.0,"type":"roll_start"}
+]}

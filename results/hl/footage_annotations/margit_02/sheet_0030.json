@@ -1,0 +1,17 @@
+{"boss_visible": true, "frames": [
+{"t": 69.6, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 69.8, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 70.0, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 70.2, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 70.4, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 70.6, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 70.8, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 71.0, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 71.2, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 71.4, "dist": "far", "player": "idle", "boss": "idle_or_walking"},
+{"t": 71.6, "dist": "far", "player": "heal", "boss": "idle_or_walking"},
+{"t": 71.8, "dist": "far", "player": "heal", "boss": "idle_or_walking"}
+],
+"events": [
+{"t": 71.6, "type": "heal_start"}
+]}

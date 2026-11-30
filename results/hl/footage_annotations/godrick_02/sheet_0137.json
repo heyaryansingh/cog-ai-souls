@@ -1,0 +1,14 @@
+{"boss_visible": true, "frames": [
+{"t":326.4,"dist":"far","player":"walk_toward","boss":"idle_or_walking"},
+{"t":326.6,"dist":"far","player":"idle","boss":"idle_or_walking"},
+{"t":326.8,"dist":"far","player":"idle","boss":"idle_or_walking"},
+{"t":327.0,"dist":"far","player":"idle","boss":"idle_or_walking"},
+{"t":327.2,"dist":"far","player":"idle","boss":"idle_or_walking"},
+{"t":327.4,"dist":"far","player":"idle","boss":"idle_or_walking"},
+{"t":327.6,"dist":"far","player":"idle","boss":"idle_or_walking"},
+{"t":327.8,"dist":"far","player":"walk_toward","boss":"idle_or_walking"},
+{"t":328.0,"dist":"far","player":"run","boss":"idle_or_walking"},
+{"t":328.2,"dist":"mid","player":"run","boss":"idle_or_walking"},
+{"t":328.4,"dist":"mid","player":"run","boss":"idle_or_walking"},
+{"t":328.6,"dist":"mid","player":"run","boss":"idle_or_walking"}
+], "events": []}

@@ -1,0 +1,15 @@
+{"boss_visible": true, "frames": [
+{"t":223.2,"dist":"far","player":"attack","boss":"idle_or_walking"},
+{"t":223.4,"dist":"far","player":"attack","boss":"idle_or_walking"},
+{"t":223.6,"dist":"far","player":"attack","boss":"idle_or_walking"},
+{"t":223.8,"dist":"far","player":"attack","boss":"idle_or_walking"},
+{"t":224.0,"dist":"far","player":"attack","boss":"idle_or_walking"},
+{"t":224.2,"dist":"far","player":"menu_or_cutscene","boss":"unknown"},
+{"t":224.4,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":224.6,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":224.8,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":225.0,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":225.2,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"},
+{"t":225.4,"dist":"unknown","player":"menu_or_cutscene","boss":"unknown"}
+],
+"events": [{"t":223.2,"type":"attack_start"}]}
