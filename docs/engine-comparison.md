@@ -527,3 +527,13 @@ Protocol: boss 6 and boss 7, 6 seeds x 60 fights from scratch; v3, 3 seeds x 50 
 Success (all three): boss 6 last-30 damage within 5 points of the fixed 0.4 s arm (40.5%); v3 >= 28/30 wins;
 boss 7 not worse than animation clock only, and the chosen-arm distribution differs from boss 6's. Also reported:
 deaths before first win, damage taken per minute.
+
+### H7b: matched random roll-drop control (reviewer) — not needed: the cutoff does not reduce rolls
+Fresh-fight evals of the trained boss-6 models (seeds 1-3, 10 fights each, fights 400+; results/hl/b6{ac,lr}_ev_*):
+animation clock only: 29.6% dmg, 0/30 wins, 1.01 rolls per boss strike, 50.6 HP/min taken;
++ 0.4 s cutoff: **52.2% dmg, 3/30 wins, 1.07 rolls per strike**, 71.8 HP/min taken (fights last longer and trade more).
+The cutoff arm rolls slightly *more* per strike, not less, so a random drop "matched to its roll rate" is a drop
+probability of 0, i.e. the animation-clock arm itself. "It just rolls less" is ruled out directly: the gain comes from
+when rolls happen (early rolls are replaced by later ones), not from how many. Caveat: the roll-lead median from
+sim_stats is 0.5 s in both arms (q25 0.2, q75 0.9), so this coarse feature does not show the shift; per-move lead
+histograms are the next check.
