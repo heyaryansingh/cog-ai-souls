@@ -518,3 +518,12 @@ r12 0.38 [0.28, 0.54], **r15 0.36 [0.25, 0.52]**, r17 0.41, scripted expert 0.62
 overlaps the human-vs-human interval: on these 7 features and this footage, r15 is not reliably distinguishable from
 "a different set of human players". The filter is now on by default (FOOT_BAR=1); earlier rounds' numbers in H1-H3
 used the unfiltered reference and stay as reported.
+
+### H10 spec (written before any run): learn the roll cutoff per boss (Thompson sampling, reviewer item)
+LP_TSCUT=1: before each non-scout fight, pick the roll cutoff from {0.3, 0.4, 0.5, 0.6 s, none} by Thompson sampling
+on a Gaussian posterior of the fight reward r = damage dealt + 0.3 x HP left/100 (sigma 0.25). Prior: pseudo-count 2 at
+mean 0 for every arm, except 0.3 s (the footage value) at mean 0.15. The posterior lives in the model, so it is per boss.
+Protocol: boss 6 and boss 7, 6 seeds x 60 fights from scratch; v3, 3 seeds x 50 training then 30 fresh fights (r20f).
+Success (all three): boss 6 last-30 damage within 5 points of the fixed 0.4 s arm (40.5%); v3 >= 28/30 wins;
+boss 7 not worse than animation clock only, and the chosen-arm distribution differs from boss 6's. Also reported:
+deaths before first win, damage taken per minute.

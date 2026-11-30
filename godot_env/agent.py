@@ -110,8 +110,24 @@ def main():
     if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=a.thr, min_steps=2, cmp_steps=4, seed=a.seed)
     g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss, blend=a.blend)
     log = open(a.log, "a") if a.log else None
+    ts = os.environ.get("LP_TSCUT") == "1"
+    if ts and not hasattr(wm, "tscut"):
+        # H10: Thompson sampling over the roll cutoff, per boss (this model = this boss). Arms in seconds; 0 = no cutoff.
+        # Footage prior: humans roll ~0.3 s before impact -> the 0.3 arm starts with a small optimistic pseudo-observation.
+        wm.tscut = {c: [0, 0.0, 0.0] for c in (0.3, 0.4, 0.5, 0.6, 0.0)}      # n, sum r, sum r^2
     for k in range(a.k0, a.k0 + a.scout + a.fights):
+        arm = None
+        if ts and k >= a.scout:
+            def draw(c, v):
+                n0, m0 = (2, 0.15) if c == 0.3 else (2, 0.0)              # prior pseudo-count / mean (reward scale 0..1.3)
+                n = v[0] + n0; m = (v[1] + n0 * m0) / n
+                return rng.normal(m, 0.25 / np.sqrt(n))
+            arm = max(wm.tscut, key=lambda c: draw(c, wm.tscut[c]))
+            os.environ["LP_LATEROLL"] = str(arm)
         r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)
+        if arm is not None:
+            rew = r["dmg"] + 0.3 * r["player_hp"] / 100.0
+            v = wm.tscut[arm]; v[0] += 1; v[1] += rew; v[2] += rew * rew; r["cut"] = arm
         print(json.dumps(r), flush=True)
         if log: log.write(json.dumps(r) + "\n"); log.flush()
     if a.save: wm.move_ids = dict(MOVE_IDS); pickle.dump(wm, open(a.save, "wb"))
