@@ -58,6 +58,7 @@ var BLEND := 0                       # boss animation cross-fade in frames (0 = 
 var b_blend_src := []; var b_blend_t0 := -1000; var b_last_anim := ""
 var DUEL := false                   # boss 4: the Duelist moveset (with v3's fair rules)
 var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
+var NOREAD := false                # boss 7: never reads rolls, but slice and chop swing twice (late rolls get caught)
 var WHIRL_WIND := false            # boss 6: the whirl gets a 0.3 s wind-up per loop (on boss 5 its first loop lands on frame 1)
 var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
@@ -131,12 +132,14 @@ func _ready():
             if kv[0] == "port": port = int(kv[1])
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
-            elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6"]; FAIR = kv[1] in ["3", "4", "5", "6"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6"] else 0.45; WHIRL_WIND = kv[1] == "6"
+            elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
     if DUEL: S = 1.9
     if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
+    if NOREAD:
+        MOVES["slice"]["loops"] = 2; MOVES["chop"]["loops"] = 2
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
@@ -512,7 +515,7 @@ func step_boss():
             if FAIR and mv.get("jump", false): a0 = maxf(a0, a1 - 0.2)
             if mv.has("a0min"): a0 = maxf(a0, float(mv["a0min"]))     # the measured swing starts too early to be fair
             var trk := 300.0 if HARD else 200.0
-            if HARD and not b_read and b_anim_t < a0 and p_state == "roll" and p_t <= 2 and (a0 - b_anim_t) / (float(mv["speed"]) * spdm) < 0.5 and (not FAIR or (a0 - b_anim_t) / (float(mv["speed"]) * spdm) > 0.25):
+            if HARD and not NOREAD and not b_read and b_anim_t < a0 and p_state == "roll" and p_t <= 2 and (a0 - b_anim_t) / (float(mv["speed"]) * spdm) < 0.5 and (not FAIR or (a0 - b_anim_t) / (float(mv["speed"]) * spdm) > 0.25):
                 b_read = true                                # roll reading: hold the swing so it lands as the i-frames end
                 if rng.randf() < 0.6:
                     b_hold = 14 - p_t + rng.randi_range(0, 4); b_hold_at = b_anim_t

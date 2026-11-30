@@ -428,6 +428,9 @@ class LearnedPlanner:
             q = getattr(self.wm, "caught", {}).get((c_["a"], lb))
             if q and q[0] >= 4 and (q[1] + 0.5) / (q[0] + 1) > float(os.environ.get("LP_CAUGHT", 0.4)):
                 acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
+        rd = float(os.environ.get("LP_RDROP", 0))          # control (reviewer, H7): drop rolls at random, matched rate
+        if rd > 0 and self.wm.rng.random() < rd:
+            acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
         mc = int(os.environ.get("LP_MAXCHAIN", 0))            # one or two hits per opening, then reset
         if mc > 0:
             key = (self.wm.cur or {}).get("inst") or id(self.wm.cur)

@@ -457,3 +457,12 @@ wins; vs animation clock 27.1% (p = 2e-7) and vs the fixed footage rule 40.5% (p
 rediscovers what human players know (don't roll early against a boss that reads rolls) from its own failures.
 Longer training with the fixed rule (seeds 1-3, fights 61-160): damage per 20 fights seed 1 .53 -> .55, seed 2 .42 -> .57,
 seed 3 .22 -> .30; 9 wins in 300 fights. Boss 6 is learnable, slowly, and seed-dependent.
+
+## H9 spec (written before any run): held-out boss 7
+Boss 7 = boss 6 with the opposite timing pressure: it **never reads rolls** (no held swings), but **slice and chop swing
+twice** back to back (2 loops), so a roll timed tight to the first contact leaves the player in roll recovery for the
+second. Purpose: the boss-6 footage cutoff ("never roll more than 0.4 s early") was chosen knowing boss 6; a learned
+roll-timing rule must adapt here rather than carry over. Protocol: 6 seeds x 60 fights from scratch each arm: animation
+clock only; + fixed cutoff 0.4 s; + learned roll timing (LP_LEARNROLL, threshold 0.4 and 4 samples, locked now);
+report last-30 damage dealt, damage taken, wins, and seed-level tests (n = 6).
+Also running (reviewer): random roll-drop control on boss 6 matched to the cutoff arm's rolls per strike.
