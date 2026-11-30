@@ -1,0 +1,133 @@
+{
+ "pooled": {
+  "rolls_per_strike": 0.4880382775119617,
+  "attacks_per_strike": 0.6363636363636364,
+  "roll_lead_s": 0.2,
+  "punish_delay_s": 1.1,
+  "attacks_per_opening": 0.5358851674641149,
+  "idle_openings": 0.6172248803827751,
+  "idle_frac": 0.3729832331540652
+ },
+ "margit": {
+  "rolls_per_strike": 0.4482758620689655,
+  "attacks_per_strike": 0.6666666666666666,
+  "roll_lead_s": 0.4,
+  "punish_delay_s": 1.0,
+  "attacks_per_opening": 0.5632183908045977,
+  "idle_openings": 0.6091954022988506,
+  "idle_frac": 0.4779189352692075
+ },
+ "godrick": {
+  "rolls_per_strike": 0.5163934426229508,
+  "attacks_per_strike": 0.6147540983606558,
+  "roll_lead_s": 0.2,
+  "punish_delay_s": 1.2,
+  "attacks_per_opening": 0.5163934426229508,
+  "idle_openings": 0.6229508196721312,
+  "idle_frac": 0.2579575596816976
+ },
+ "gap_margit_vs_godrick": 0.2605385379526709,
+ "n_blocks": {
+  "godrick": 28,
+  "margit": 24
+ },
+ "ci95": {
+  "rolls_per_strike": [
+   0.422,
+   0.554
+  ],
+  "attacks_per_strike": [
+   0.519,
+   0.768
+  ],
+  "roll_lead_s": [
+   0.2,
+   0.6
+  ],
+  "punish_delay_s": [
+   0.8,
+   1.2
+  ],
+  "attacks_per_opening": [
+   0.435,
+   0.647
+  ],
+  "idle_openings": [
+   0.55,
+   0.677
+  ],
+  "idle_frac": [
+   0.329,
+   0.422
+  ]
+ },
+ "gap_margit_vs_godrick_ci95": [
+  0.147,
+  0.518
+ ],
+ "sim_gap": {
+  "base": {
+   "gap": 1.602,
+   "ci95": [
+    1.429,
+    1.665
+   ],
+   "vs_margit": 1.521,
+   "vs_godrick": 1.565
+  },
+  "r6f": {
+   "gap": 0.625,
+   "ci95": [
+    0.465,
+    0.686
+   ],
+   "vs_margit": 0.545,
+   "vs_godrick": 0.589
+  },
+  "r10f": {
+   "gap": 0.58,
+   "ci95": [
+    0.399,
+    0.64
+   ],
+   "vs_margit": 0.499,
+   "vs_godrick": 0.598
+  },
+  "r12f": {
+   "gap": 0.494,
+   "ci95": [
+    0.322,
+    0.557
+   ],
+   "vs_margit": 0.413,
+   "vs_godrick": 0.507
+  },
+  "r15f": {
+   "gap": 0.469,
+   "ci95": [
+    0.284,
+    0.524
+   ],
+   "vs_margit": 0.364,
+   "vs_godrick": 0.513
+  },
+  "r17f": {
+   "gap": 0.52,
+   "ci95": [
+    0.361,
+    0.58
+   ],
+   "vs_margit": 0.439,
+   "vs_godrick": 0.529
+  },
+  "expertfit": {
+   "gap": 0.53,
+   "ci95": [
+    0.478,
+    0.714
+   ],
+   "vs_margit": 0.706,
+   "vs_godrick": 0.528
+  }
+ }
+}

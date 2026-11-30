@@ -127,7 +127,9 @@ def stats(outs):
                                       zero_frac=round(float(np.mean([x == 0 for x in R["attacks_per_opening"]])), 2) if R["attacks_per_opening"] else None),
              dist_frac={k: round(v / sum(R["dist"].values()), 3) for k, v in R["dist"].items()},
              player_state_frac={k: round(v / sum(R["player"].values()), 3) for k, v in sorted(R["player"].items(), key=lambda x: -x[1])},
-             raw=dict(roll_lead=R["roll_lead"], punish_delay=R["punish_delay"], heal_since_strike=R["heal_since_strike"]))
+             raw=dict(roll_lead=R["roll_lead"], punish_delay=R["punish_delay"], heal_since_strike=R["heal_since_strike"],
+                      attacks_per_opening=R["attacks_per_opening"]),
+             counts=dict(minutes=R["minutes"], rolls=R["rolls"], attacks=R["attacks"], strikes=R["strikes"], player=R["player"]))
     return S
 
 

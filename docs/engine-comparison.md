@@ -478,3 +478,15 @@ Defer a roll at lead bin b only if some *later* bin b' < b (each with >=4 sample
 than b's: caught(b) > min caught(b') + 0.2. Absolute danger alone no longer drops rolls; only evidence that waiting
 helps does. Same protocols: boss 6 (6 x 60), boss 7 (6 x 60), v3 retrain + 30 fresh fights. Success = v3 >= 28/30,
 boss 6 last-30 damage within 5 points of the 0.4 s cutoff arm, and boss 7 not worse than animation clock only.
+
+### H3c: footage cross-check (reviewer item) — scripts/footage_cv.py, results/hl/footage_cv.json
+Split the human reference by boss (Margit 3 clips / 24 blocks of ~24 s, Godrick 2 clips / 28 blocks) and block-bootstrap
+(1000 resamples within boss). **Human-vs-human gap, Margit vs Godrick = 0.26 (95% CI 0.15-0.52).** That is the noise
+floor of the metric: two sets of real winning players differ by that much. Biggest between-boss differences: idle share
+(0.48 vs 0.26) and roll lead (0.4 s vs 0.2 s; 5 fps quantisation makes this feature coarse, CI 0.2-0.6 s pooled).
+Sim gaps against the block-pooled reference (slightly different from H3 because events are merged per block):
+base 1.60 [1.43, 1.67], r6 0.63 [0.47, 0.69], r10 0.58 [0.40, 0.64], r12 0.49 [0.32, 0.56], r15 0.47 [0.28, 0.52],
+r17 0.52 [0.36, 0.58], scripted expert 0.53 [0.48, 0.71]. Every agent is closer to Margit players than to Godrick
+players (r15: 0.36 vs 0.51). Reading: the base->r6 drop is far outside the noise; r6->r15 is a consistent trend but
+consecutive rounds overlap, and r15 sits ~1.8x the human-human floor. Limits: footage shows only wins (survivorship),
+5 clips, labels from a vision LLM (hand-labelling ~20 sheets still to do).
