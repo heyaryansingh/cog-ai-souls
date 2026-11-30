@@ -437,3 +437,8 @@ Boss 6 from scratch, 6 seeds x 60 fights, last 30 fights per seed:
 Mann-Whitney vs b6ac p = 3e-6; better or equal on every seed. A single human statistic, taken from real players'
 footage, did more than the learned theory-of-mind model of the same mechanic: humans already know not to roll early
 against a boss that reads rolls. (The learned read model could in principle discover this; with 60 fights it does not.)
+On boss v3 with the old v3-pretrained models (r15 = r10 defaults + LP_LATEROLL=0.4, 30 fresh fights): wins 29 -> 23
+(Fisher p = 0.05), damage taken 77 -> 107/min, human gap 0.48 -> 0.37 (rolls per strike 0.41 vs human 0.49). Caveat:
+those models' hit tables are keyed on the old observation clock, so their strike estimate is off for the animation
+clock the rule uses. So the rule is not made a global default: it is used with animation-clock models (boss 6 runs),
+and v3 needs a re-trained animation-clock model before judging it there.
