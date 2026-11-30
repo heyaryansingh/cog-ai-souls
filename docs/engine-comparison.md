@@ -498,9 +498,23 @@ passes agree on all events there. On the 8 fight sheets: boss strikes 9 (spot-ch
 attacks 6 vs 4. Exact agreement on 3 of 8 fight sheets; disagreements are one event either way, mostly in blurry
 close-range frames. Two systematic problems found:
 1. **Cutscene / after-fight frames labelled as fighting.** margit_01 sheet 24 (intro cutscene) is stored as 12 "idle,
-   close" frames and sheet 59 (walking away after the win) as 12 "run" frames. That inflates the Margit idle share,
-   which explains most of the Margit-vs-Godrick idle gap (0.48 vs 0.26) in H3c.
+   close" frames and sheet 59 (walking away after the win) as 12 "run" frames. That inflates the Margit idle share
+   (part of the 0.48 vs 0.26 gap in H3c; see H3e: after filtering it is 0.41 vs 0.24, so most of the gap is real).
 2. **Stored labels undercount strikes and attacks** by about 20-30% on fight sheets, so per-strike rates carry about
    that much label noise in both directions.
 Consequence: the idle-share feature is the least trustworthy of the seven; next step is to drop frames where the boss
 health bar is not on screen (detectable from pixels) before computing it.
+
+### H3e: boss-health-bar filter (scripts/footage_bossbar.py)
+Fight frames always show the boss health bar (a thin dark-red line at 80% of frame height). A pixel test (best row's
+dark-red fraction > 0.04; non-fight frames score exactly 0) keeps 8.0 of the 12.8 "fighting" minutes: 38% of frames
+the vision LLM called fighting were cutscenes, menus, or walking. Checked by eye on the 20 spot-check sheets (agrees on
+all; the dying-boss sheet is dropped, correctly). Filtered human reference (results/hl/footage_stats_bar.json):
+rolls/strike 0.49 (same), roll lead 0.4 s (was 0.3), punish delay 1.0 s (same), attacks/opening 0.59 (0.61), idle
+openings 0.60 (0.58), idle share 0.33 (0.37). Idle share Margit 0.41 vs Godrick 0.24 even after filtering, so that
+difference is mostly real (Margit players wait more).
+Re-run of H3c with the filter: **human-vs-human gap 0.23 [0.16, 0.52]**; base 1.49 [1.38, 1.64], r6 0.51, r10 0.47,
+r12 0.38 [0.28, 0.54], **r15 0.36 [0.25, 0.52]**, r17 0.41, scripted expert 0.62. The best agent's interval now
+overlaps the human-vs-human interval: on these 7 features and this footage, r15 is not reliably distinguishable from
+"a different set of human players". The filter is now on by default (FOOT_BAR=1); earlier rounds' numbers in H1-H3
+used the unfiltered reference and stay as reported.

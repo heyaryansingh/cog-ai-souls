@@ -89,6 +89,10 @@ def stats(outs):
     for out in outs:
         F, E = load_frames(out)
         fight = {t: f for t, f in F.items() if f.get("player") not in ("menu_or_cutscene", "dead")}
+        bf = os.path.join(out, "bossbar.json")
+        if os.environ.get("FOOT_BAR", "1") == "1" and os.path.exists(bf):   # boss health bar on screen (scripts/footage_bossbar.py)
+            bar = {round(float(k), 1): v[0] for k, v in json.load(open(bf)).items()}
+            fight = {t: f for t, f in fight.items() if bar.get(t, 1)}
         if not fight: continue
         dt = 1.0 / json.load(open(os.path.join(out, "meta.json")))["fps"]
         R["minutes"] += len(fight) * dt / 60

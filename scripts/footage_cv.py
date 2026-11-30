@@ -28,6 +28,7 @@ def blocks():
 def block_stat(d, sh):
     t = tempfile.mkdtemp()
     shutil.copy(f"{d}/meta.json", t)
+    if os.path.exists(f"{d}/bossbar.json"): shutil.copy(f"{d}/bossbar.json", t)
     for f in sh: os.symlink(os.path.abspath(f), os.path.join(t, os.path.basename(f)))
     S = stats([t]); shutil.rmtree(t)
     return S

@@ -1,44 +1,44 @@
 {
  "pooled": {
-  "rolls_per_strike": 0.4880382775119617,
-  "attacks_per_strike": 0.6363636363636364,
-  "roll_lead_s": 0.2,
-  "punish_delay_s": 1.1,
-  "attacks_per_opening": 0.5358851674641149,
-  "idle_openings": 0.6172248803827751,
-  "idle_frac": 0.3729832331540652
- },
- "margit": {
-  "rolls_per_strike": 0.4482758620689655,
-  "attacks_per_strike": 0.6666666666666666,
+  "rolls_per_strike": 0.4939759036144578,
+  "attacks_per_strike": 0.608433734939759,
   "roll_lead_s": 0.4,
   "punish_delay_s": 1.0,
-  "attacks_per_opening": 0.5632183908045977,
-  "idle_openings": 0.6091954022988506,
-  "idle_frac": 0.4779189352692075
+  "attacks_per_opening": 0.5,
+  "idle_openings": 0.6385542168674698,
+  "idle_frac": 0.3269230769230769
+ },
+ "margit": {
+  "rolls_per_strike": 0.4383561643835616,
+  "attacks_per_strike": 0.6575342465753424,
+  "roll_lead_s": 0.5,
+  "punish_delay_s": 1.0,
+  "attacks_per_opening": 0.5342465753424658,
+  "idle_openings": 0.6438356164383562,
+  "idle_frac": 0.41288278775079196
  },
  "godrick": {
-  "rolls_per_strike": 0.5163934426229508,
-  "attacks_per_strike": 0.6147540983606558,
-  "roll_lead_s": 0.2,
-  "punish_delay_s": 1.2,
-  "attacks_per_opening": 0.5163934426229508,
-  "idle_openings": 0.6229508196721312,
-  "idle_frac": 0.2579575596816976
+  "rolls_per_strike": 0.5376344086021505,
+  "attacks_per_strike": 0.5698924731182796,
+  "roll_lead_s": 0.30000000000000004,
+  "punish_delay_s": 1.1,
+  "attacks_per_opening": 0.4731182795698925,
+  "idle_openings": 0.6344086021505376,
+  "idle_frac": 0.23891891891891892
  },
- "gap_margit_vs_godrick": 0.2605385379526709,
+ "gap_margit_vs_godrick": 0.23380482576770256,
  "n_blocks": {
   "godrick": 28,
   "margit": 24
  },
  "ci95": {
   "rolls_per_strike": [
-   0.422,
-   0.554
+   0.417,
+   0.571
   ],
   "attacks_per_strike": [
-   0.519,
-   0.768
+   0.482,
+   0.754
   ],
   "roll_lead_s": [
    0.2,
@@ -49,85 +49,85 @@
    1.2
   ],
   "attacks_per_opening": [
-   0.435,
-   0.647
+   0.39,
+   0.628
   ],
   "idle_openings": [
-   0.55,
-   0.677
+   0.555,
+   0.711
   ],
   "idle_frac": [
-   0.329,
-   0.422
+   0.284,
+   0.372
   ]
  },
  "gap_margit_vs_godrick_ci95": [
-  0.147,
-  0.518
+  0.164,
+  0.52
  ],
  "sim_gap": {
   "base": {
-   "gap": 1.602,
+   "gap": 1.489,
    "ci95": [
-    1.429,
-    1.665
+    1.384,
+    1.644
    ],
-   "vs_margit": 1.521,
-   "vs_godrick": 1.565
+   "vs_margit": 1.489,
+   "vs_godrick": 1.504
   },
   "r6f": {
-   "gap": 0.625,
+   "gap": 0.513,
    "ci95": [
-    0.465,
-    0.686
+    0.423,
+    0.658
    ],
-   "vs_margit": 0.545,
-   "vs_godrick": 0.589
+   "vs_margit": 0.513,
+   "vs_godrick": 0.528
   },
   "r10f": {
-   "gap": 0.58,
+   "gap": 0.467,
    "ci95": [
-    0.399,
-    0.64
+    0.365,
+    0.613
    ],
-   "vs_margit": 0.499,
-   "vs_godrick": 0.598
+   "vs_margit": 0.467,
+   "vs_godrick": 0.559
   },
   "r12f": {
-   "gap": 0.494,
+   "gap": 0.382,
    "ci95": [
-    0.322,
-    0.557
+    0.281,
+    0.536
    ],
-   "vs_margit": 0.413,
-   "vs_godrick": 0.507
+   "vs_margit": 0.381,
+   "vs_godrick": 0.468
   },
   "r15f": {
-   "gap": 0.469,
+   "gap": 0.361,
    "ci95": [
-    0.284,
-    0.524
+    0.254,
+    0.519
    ],
-   "vs_margit": 0.364,
-   "vs_godrick": 0.513
+   "vs_margit": 0.326,
+   "vs_godrick": 0.485
   },
   "r17f": {
-   "gap": 0.52,
+   "gap": 0.408,
    "ci95": [
-    0.361,
-    0.58
+    0.334,
+    0.565
    ],
-   "vs_margit": 0.439,
-   "vs_godrick": 0.529
+   "vs_margit": 0.471,
+   "vs_godrick": 0.49
   },
   "expertfit": {
-   "gap": 0.53,
+   "gap": 0.616,
    "ci95": [
-    0.478,
-    0.714
+    0.476,
+    0.733
    ],
-   "vs_margit": 0.706,
-   "vs_godrick": 0.528
+   "vs_margit": 0.703,
+   "vs_godrick": 0.578
   }
  }
 }
