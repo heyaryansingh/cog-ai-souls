@@ -537,3 +537,15 @@ probability of 0, i.e. the animation-clock arm itself. "It just rolls less" is r
 when rolls happen (early rolls are replaced by later ones), not from how many. Caveat: the roll-lead median from
 sim_stats is 0.5 s in both arms (q25 0.2, q75 0.9), so this coarse feature does not show the shift; per-move lead
 histograms are the next check.
+
+### H9 results: held-out boss 7 (6 seeds x 60 fights, last 30, seed-level)
+| arm | damage (mean ± se) | wins | seeds with any win (fight of first win) |
+|---|---|---|---|
+| animation clock only | 31.8% ± 3.3 | 1 | 1 (fight 49) |
+| + fixed 0.4 s cutoff | 34.2% ± 4.0 | 0 | 1 (fight 16, outside last 30) |
+| + learned roll timing (rule 1) | 36.8% ± 6.2 | 2 | 2 (fights 53, 33) |
+No pair differs (Mann-Whitney p >= 0.59, paired t p >= 0.39, n = 6). Reading: (1) the boss-6 cutoff does **not hurt**
+on boss 7, which was built to punish rolling late, so the 0.4 s rule is not over-fitted to boss 6 in a harmful way;
+(2) equally, boss 7 did not separate fixed from learned timing, so it is a weaker held-out test than intended. The
+double swing seems to be dodged by the second roll whatever the first roll's timing. Damage taken is not in the
+training logs (end HP only); eval runs with traces are needed for it. Rule 2 and Thompson-cutoff arms still running.
