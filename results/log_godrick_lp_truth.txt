@@ -1,0 +1,74 @@
+scouted anims {5: 6, 200: 22, 3: 5, 0: 18, 1: 7, 2: 3, 100: 2, 7: 3, 8: 4, 9: 5} hits 33
+FIGHT learned 2 208 death 0.256 843
+WM 2 0 anims 12 inst 92 hits 37 body 9
+FIGHT learned 0 8 death 0.64 942
+WM 0 0 anims 12 inst 98 hits 39 body 8
+FIGHT learned 1 108 death 0.0 961
+WM 1 0 anims 11 inst 95 hits 39 body 9
+FIGHT learned 2 209 death 0.64 830
+WM 2 1 anims 13 inst 107 hits 41 body 9
+FIGHT learned 0 9 death 0.128 1008
+WM 0 1 anims 12 inst 124 hits 44 body 9
+FIGHT learned 0 10 death 0.128 675
+WM 0 2 anims 12 inst 139 hits 49 body 10
+FIGHT learned 2 210 death 0.896 1292
+WM 2 2 anims 13 inst 135 hits 47 body 9
+FIGHT learned 1 109 death 0.0 2024
+WM 1 1 anims 11 inst 135 hits 44 body 9
+FIGHT learned 0 11 death 0.64 1345
+WM 0 3 anims 13 inst 165 hits 55 body 10
+FIGHT learned 2 211 death 0.768 1305
+WM 2 3 anims 13 inst 159 hits 52 body 10
+FIGHT learned 2 212 death 0.512 661
+WM 2 4 anims 13 inst 171 hits 56 body 10
+FIGHT learned 1 110 death 0.0 1117
+WM 1 2 anims 12 inst 159 hits 49 body 10
+FIGHT learned 0 12 death 0.256 996
+WM 0 4 anims 13 inst 184 hits 61 body 10
+FIGHT learned 2 213 death 0.64 597
+WM 2 5 anims 13 inst 186 hits 59 body 10
+FIGHT learned 1 111 death 0.0 699
+WM 1 3 anims 12 inst 172 hits 52 body 10
+FIGHT learned 0 13 death 0.768 1156
+WM 0 5 anims 13 inst 210 hits 67 body 10
+FIGHT learned 2 214 death 0.256 904
+WM 2 6 anims 13 inst 202 hits 64 body 10
+FIGHT learned 1 112 death 0.0 557
+WM 1 4 anims 12 inst 184 hits 55 body 10
+FIGHT learned 2 215 death 0.256 330
+WM 2 7 anims 13 inst 209 hits 67 body 10
+FIGHT learned 0 14 death 0.128 570
+WM 0 6 anims 13 inst 220 hits 70 body 10
+FIGHT learned 1 113 death 0.0 920
+WM 1 5 anims 12 inst 203 hits 60 body 10
+FIGHT learned 0 15 death 0.0 620
+WM 0 7 anims 13 inst 231 hits 74 body 10
+FIGHT learned 2 216 death 0.0 1004
+WM 2 8 anims 13 inst 230 hits 71 body 10
+FIGHT learned 0 16 death 0.0 1038
+WM 0 8 anims 13 inst 248 hits 79 body 10
+FIGHT learned 1 114 death 0.0 918
+WM 1 6 anims 12 inst 226 hits 64 body 10
+FIGHT learned 1 115 death 0.0 400
+WM 1 7 anims 12 inst 235 hits 67 body 10
+FIGHT learned 0 17 death 0.128 431
+WM 0 9 anims 13 inst 257 hits 82 body 10
+FIGHT learned 2 217 death 0.64 912
+WM 2 9 anims 13 inst 251 hits 77 body 10
+FIGHT learned 2 218 death 0.384 522
+WM 2 10 anims 13 inst 265 hits 81 body 10
+FIGHT learned 0 18 death 0.256 932
+WM 0 10 anims 13 inst 276 hits 86 body 11
+FIGHT learned 2 219 death 0.384 629
+WM 2 11 anims 13 inst 278 hits 86 body 10
+FIGHT learned 1 116 death 0.0 1449
+WM 1 8 anims 12 inst 264 hits 72 body 10
+FIGHT learned 0 19 death 0.768 1093
+WM 0 11 anims 13 inst 293 hits 91 body 11
+FIGHT learned 1 117 death 0.0 810
+WM 1 9 anims 12 inst 280 hits 77 body 10
+FIGHT learned 1 118 death 0.0 932
+WM 1 10 anims 12 inst 302 hits 81 body 10
+FIGHT learned 1 119 death 0.0 816
+WM 1 11 anims 12 inst 321 hits 87 body 10
+learned wins 0 / 36 damage 0.263

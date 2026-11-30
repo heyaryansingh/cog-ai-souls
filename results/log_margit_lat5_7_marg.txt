@@ -1,0 +1,72 @@
+FIGHT mirror 2 208 death 0.738 896
+STILL 2 0 2978 7232
+FAIR 2 0 onsets 11 labels 6
+FIGHT mirror 0 8 win 1.111 925
+STILL 0 0 1590 9036
+FAIR 0 0 onsets 9 labels 6
+FIGHT mirror 1 108 win 1.058 748
+STILL 1 0 1950 9294
+FAIR 1 0 onsets 8 labels 6
+FIGHT mirror 1 109 win 1.058 553
+STILL 1 1 4110 15070
+FAIR 1 1 onsets 7 labels 6
+FIGHT mirror 2 209 death 0.738 955
+STILL 2 1 11563 24930
+FAIR 2 1 onsets 8 labels 6
+FIGHT mirror 0 9 death 0.284 1294
+STILL 0 1 3393 23710
+FAIR 0 1 onsets 14 labels 6
+FIGHT mirror 2 210 win 1.058 716
+STILL 2 2 15313 37830
+FAIR 2 2 onsets 6 labels 6
+FIGHT mirror 1 110 win 1.102 1705
+STILL 1 2 10130 38902
+FAIR 1 2 onsets 20 labels 6
+FIGHT mirror 1 111 win 1.058 1126
+STILL 1 3 14810 52366
+FAIR 1 3 onsets 9 labels 6
+FIGHT mirror 2 211 death 0.827 1665
+STILL 2 3 24757 77450
+FAIR 2 3 onsets 19 labels 6
+FIGHT mirror 0 10 death 0.8 2394
+STILL 0 2 13849 78070
+FAIR 0 2 onsets 29 labels 6
+FIGHT mirror 1 112 win 1.058 1256
+STILL 1 4 19386 84650
+FAIR 1 4 onsets 16 labels 6
+FIGHT mirror 2 212 win 1.111 761
+STILL 2 4 33397 96170
+FAIR 2 4 onsets 5 labels 6
+FIGHT mirror 0 11 win 1.111 896
+STILL 0 3 22969 116950
+FAIR 0 3 onsets 12 labels 6
+FIGHT mirror 2 213 death 0.969 878
+STILL 2 5 36277 117834
+FAIR 2 5 onsets 15 labels 6
+FIGHT mirror 0 12 death 0.658 1159
+STILL 0 4 25865 144374
+FAIR 0 4 onsets 18 labels 6
+FIGHT mirror 1 113 death 0.231 2289
+STILL 1 5 37553 162856
+FAIR 1 5 onsets 20 labels 6
+FIGHT mirror 2 214 death 0.658 1768
+STILL 2 6 40389 160202
+FAIR 2 6 onsets 25 labels 7
+FIGHT mirror 1 114 death 0.916 719
+STILL 1 6 39713 191530
+FAIR 1 6 onsets 11 labels 6
+FIGHT mirror 0 13 win 1.004 1682
+STILL 0 5 31641 191974
+FAIR 0 5 onsets 24 labels 6
+FIGHT mirror 2 215 win 1.004 1231
+STILL 2 7 47988 194480
+FAIR 2 7 onsets 12 labels 7
+FIGHT mirror 1 115 win 1.004 879
+STILL 1 7 46193 217018
+FAIR 1 7 onsets 8 labels 6
+FIGHT mirror 0 14 win 1.013 1510
+STILL 0 6 38361 234194
+FAIR 0 6 onsets 15 labels 6
+FIGHT mirror 1 116 win 1.111 1043
+STILL 1 8 52133 247418
+FAIR 1 8 onsets 13 labels 6

@@ -8,24 +8,24 @@
   "idle_openings": 0.58,
   "idle_frac": 0.3733333333333333
  },
- "r12f": {
-  "rolls_per_strike": 0.87,
-  "attacks_per_strike": 0.9090909090909091,
-  "roll_lead_s": 0.6,
-  "punish_delay_s": 0.9,
-  "attacks_per_opening": 0.85,
-  "idle_openings": 0.35,
-  "idle_frac": 0.30687963778141114,
-  "gap": 0.395
- },
- "r14f": {
-  "rolls_per_strike": 0.54,
-  "attacks_per_strike": 1.0034843205574913,
-  "roll_lead_s": 0.7,
+ "r17f": {
+  "rolls_per_strike": 0.6,
+  "attacks_per_strike": 1.1942446043165469,
+  "roll_lead_s": 0.4,
   "punish_delay_s": 0.8,
-  "attacks_per_opening": 0.92,
-  "idle_openings": 0.32,
-  "idle_frac": 0.3233152594887684,
-  "gap": 0.397
+  "attacks_per_opening": 1.1,
+  "idle_openings": 0.26,
+  "idle_frac": 0.3023992002665778,
+  "gap": 0.421
+ },
+ "r18f": {
+  "rolls_per_strike": 0.57,
+  "attacks_per_strike": 1.2084805653710249,
+  "roll_lead_s": 0.4,
+  "punish_delay_s": 0.7,
+  "attacks_per_opening": 1.12,
+  "idle_openings": 0.25,
+  "idle_frac": 0.3009181187933296,
+  "gap": 0.444
  }
 }

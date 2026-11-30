@@ -87,3 +87,14 @@
 {"seed": 1186, "scout": false, "outcome": "timeout", "player_hp": 90, "boss_hp": 840, "dmg": 0.3, "steps": 2400, "anims": 9, "hits": 926}
 {"seed": 1187, "scout": false, "outcome": "timeout", "player_hp": 8, "boss_hp": 1000, "dmg": 0.167, "steps": 2400, "anims": 9, "hits": 933}
 {"seed": 1188, "scout": false, "outcome": "timeout", "player_hp": 76, "boss_hp": 1040, "dmg": 0.133, "steps": 2400, "anims": 9, "hits": 934}
+{"seed": 1189, "scout": false, "outcome": "timeout", "player_hp": 58.4, "boss_hp": 960, "dmg": 0.2, "steps": 2400, "anims": 9, "hits": 940}
+{"seed": 1190, "scout": false, "outcome": "timeout", "player_hp": 61, "boss_hp": 1040, "dmg": 0.133, "steps": 2400, "anims": 9, "hits": 944}
+{"seed": 1191, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1160, "dmg": 0.033, "steps": 1313, "anims": 9, "hits": 949}
+{"seed": 1192, "scout": false, "outcome": "timeout", "player_hp": 80, "boss_hp": 920, "dmg": 0.233, "steps": 2400, "anims": 9, "hits": 956}
+{"seed": 1193, "scout": false, "outcome": "timeout", "player_hp": 59, "boss_hp": 1040, "dmg": 0.133, "steps": 2400, "anims": 9, "hits": 962}
+{"seed": 1194, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 840, "dmg": 0.3, "steps": 2062, "anims": 9, "hits": 971}
+{"seed": 1195, "scout": false, "outcome": "timeout", "player_hp": 61, "boss_hp": 1040, "dmg": 0.133, "steps": 2400, "anims": 9, "hits": 974}
+{"seed": 1196, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 920, "dmg": 0.233, "steps": 2183, "anims": 9, "hits": 982}
+{"seed": 1197, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1120, "dmg": 0.067, "steps": 1019, "anims": 9, "hits": 984}
+{"seed": 1198, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1040, "dmg": 0.133, "steps": 389, "anims": 9, "hits": 988}
+{"seed": 1199, "scout": false, "outcome": "timeout", "player_hp": 92, "boss_hp": 1000, "dmg": 0.167, "steps": 2400, "anims": 9, "hits": 991}

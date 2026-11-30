@@ -1,0 +1,110 @@
+episodes {0: 10, 1: 4, 2: 5, 3: 2, 4: 10, 5: 3} rings {1: [3.7], 4: [4.7, 4.7, 4.6, 3.6], 5: [4.5]}
+FIGHT mirror 1 108 win 1.129 972
+STILL 1 0 1440 5766
+FAIR 1 0 onsets 11 labels 6
+FIGHT mirror 0 8 win 1.058 1017
+STILL 0 0 1380 7299
+FAIR 0 0 onsets 8 labels 6
+FIGHT mirror 1 109 win 1.093 844
+STILL 1 1 3572 11442
+FAIR 1 1 onsets 8 labels 6
+FIGHT mirror 2 208 win 1.067 2140
+STILL 2 0 4170 15228
+FAIR 2 0 onsets 26 labels 6
+FIGHT mirror 0 9 win 1.076 974
+STILL 0 1 3060 17019
+FAIR 0 1 onsets 10 labels 7
+FIGHT mirror 1 110 win 1.111 1492
+STILL 1 2 4922 21168
+FAIR 1 2 onsets 20 labels 6
+FIGHT mirror 2 209 win 1.058 1393
+STILL 2 1 5580 25677
+FAIR 2 1 onsets 17 labels 6
+FIGHT mirror 0 10 death 0.64 1806
+STILL 0 2 5048 29184
+FAIR 0 2 onsets 19 labels 7
+FIGHT mirror 0 11 win 1.058 886
+STILL 0 3 6308 34416
+FAIR 0 3 onsets 10 labels 7
+FIGHT mirror 2 210 death 0.889 1677
+STILL 2 2 6660 36852
+FAIR 2 2 onsets 27 labels 6
+FIGHT mirror 0 12 win 1.04 786
+STILL 0 4 7358 40626
+FAIR 0 4 onsets 10 labels 7
+FIGHT mirror 2 211 win 1.093 868
+STILL 2 3 8042 41985
+FAIR 2 3 onsets 8 labels 6
+FIGHT mirror 2 212 win 1.058 715
+STILL 2 4 8852 45945
+FAIR 2 4 onsets 8 labels 6
+FIGHT mirror 1 111 death 0.427 3546
+STILL 1 3 11313 51690
+FAIR 1 3 onsets 44 labels 6
+FIGHT mirror 2 213 win 1.04 1101
+STILL 2 5 9932 53421
+FAIR 2 5 onsets 14 labels 7
+FIGHT mirror 1 112 win 1.022 608
+STILL 1 4 12693 55380
+FAIR 1 4 onsets 3 labels 6
+FIGHT mirror 0 13 win 1.138 2360
+STILL 0 5 10210 58452
+FAIR 0 5 onsets 30 labels 8
+FIGHT mirror 1 113 win 1.058 740
+STILL 1 5 13985 59343
+FAIR 1 5 onsets 8 labels 6
+FIGHT mirror 0 14 win 1.004 1157
+STILL 0 6 11925 64947
+FAIR 0 6 onsets 13 labels 8
+FIGHT mirror 2 214 win 1.289 1827
+STILL 2 6 11012 64959
+FAIR 2 6 onsets 31 labels 7
+FIGHT mirror 2 215 win 1.022 1158
+STILL 2 7 13304 71001
+FAIR 2 7 onsets 11 labels 7
+FIGHT mirror 0 15 win 1.271 1699
+STILL 0 7 13760 77463
+FAIR 0 7 onsets 21 labels 8
+FIGHT mirror 1 114 death 0.604 2722
+STILL 1 6 17143 79617
+FAIR 1 6 onsets 35 labels 6
+FIGHT mirror 0 16 win 1.04 1110
+STILL 0 8 14600 84132
+FAIR 0 8 onsets 14 labels 8
+FIGHT mirror 1 115 win 1.111 827
+STILL 1 7 18403 85662
+FAIR 1 7 onsets 10 labels 6
+FIGHT mirror 2 216 win 1.271 1639
+STILL 2 8 14714 87129
+FAIR 2 8 onsets 24 labels 8
+FIGHT mirror 1 116 win 1.236 1301
+STILL 1 8 19696 92157
+FAIR 1 8 onsets 17 labels 6
+FIGHT mirror 0 17 death 0.951 1131
+STILL 0 9 16250 95205
+FAIR 0 9 onsets 13 labels 8
+FIGHT mirror 2 217 death 0.898 1309
+STILL 2 9 15794 94884
+FAIR 2 9 onsets 21 labels 8
+FIGHT mirror 0 18 win 1.04 901
+STILL 0 10 17210 100785
+FAIR 0 10 onsets 11 labels 8
+FIGHT mirror 2 218 win 1.04 890
+STILL 2 10 17865 100560
+FAIR 2 10 onsets 5 labels 8
+FIGHT mirror 1 117 win 1.04 1547
+STILL 1 9 20778 101259
+FAIR 1 9 onsets 20 labels 6
+FIGHT mirror 0 19 win 1.058 1036
+STILL 0 11 18142 108087
+FAIR 0 11 onsets 13 labels 8
+FIGHT mirror 2 219 win 1.093 1006
+STILL 2 11 19005 107853
+FAIR 2 11 onsets 12 labels 8
+FIGHT mirror 1 118 death 0.551 2078
+STILL 1 10 21682 118464
+FAIR 1 10 onsets 33 labels 6
+FIGHT mirror 1 119 win 1.093 1362
+STILL 1 11 23304 127653
+FAIR 1 11 onsets 20 labels 6
+mirror wins 29 / 36 damage 1.019
