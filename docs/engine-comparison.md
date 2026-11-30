@@ -394,3 +394,6 @@ the learned danger is smeared over ~0.5 s. A player sees the pose, i.e. the anim
 the hold. LP_ACLOCK=1: key the hit table on the animation clock, store it with each remembered instance, and when
 imagining the current move sample only instances whose clock so far matches what was seen (inference over the hold).
 Test: boss 6 from scratch, same seeds and fights as above (results/godot_b6ac_train_s*.jsonl).
+Result (boss 6, last 30 training fights per arm, 3 seeds): tau clock 25.0% boss damage (SE 1.5), animation clock
+28.1% (SE 1.4): +3 points, about 1.5 SE, not significant; 0 wins either way. Kept as an option (LP_ACLOCK=1), not
+default. Next: where exactly the learner dies on boss 6 (eval traces results/hl/b6ac_eval_*).
