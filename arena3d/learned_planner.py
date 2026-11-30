@@ -60,6 +60,7 @@ def _rot(v, a):
 
 
 ACLOCK = os.environ.get("LP_ACLOCK", "0") == "1"
+READ = os.environ.get("LP_READ", "0") == "1"
 
 
 class WorldModel:
@@ -95,6 +96,7 @@ class WorldModel:
         # which a player can see), so hits keyed on it do not blur across hold lengths (H5, LP_ACLOCK)
         c.setdefault("ta", []).append(int(round(float(o.get("boss_anim_t") or 0.0) * 30.0 / self.dt)))
         if ACLOCK: tau = c["ta"][-1]
+        if ACLOCK: self._log_read(o, o_prev, c)
         if o_prev is not None:
             hit = o["player_hp"] < o_prev["player_hp"] - 0.5 and o_prev["player_act"] != HEAL
             vuln = not (o_prev["player_act"] == ROLL and 1 <= o_prev["player_act_t"] <= 14) and o_prev["player_act"] != GUARD
@@ -108,6 +110,26 @@ class WorldModel:
                     s = self.dmg.setdefault(a, [0.0, 0]); s[0] += o_prev["player_hp"] - o["player_hp"]; s[1] += 1
             if hit: c["hit"] = True
             self._log_body(o, o_prev)
+
+    def _log_read(self, o, op, c):
+        """Theory of mind about my rolls (H6, LP_READ): does the boss hold its swing when it sees me roll? Per move and
+        clock bin at my press: how often its animation clock then freezes, and for how long."""
+        rp = getattr(self, "_rp", None)
+        if rp is not None:
+            if c is not rp["c"] or rp["n"] >= 12:
+                t = self.__dict__.setdefault("read", {}).setdefault((rp["a"], rp["bin"]), [0, 0, 0])
+                t[0] += 1; t[1] += rp["hold"] >= 2; t[2] += rp["hold"]
+                self._rp = rp = None
+            else:
+                rp["n"] += 1
+                if len(c["ta"]) > 1 and c["ta"][-1] == c["ta"][-2]: rp["hold"] += 1
+        if op is not None and o["player_act"] == ROLL and (op["player_act"] != ROLL or o["player_act_t"] < op["player_act_t"]) and rp is None:
+            self._rp = dict(c=c, a=c["a"], bin=c["ta"][-1] // 2, n=0, hold=0)
+
+    def p_read(self, a, ta):
+        t = getattr(self, "read", {}).get((a, ta // 2))
+        if not t: return 0.0, 0
+        return (t[1] + 0.05) / (t[0] + 1.0), int(round(t[2] / max(1, t[1]))) if t[1] else 0
 
     def _close(self):
         c = self.cur
@@ -246,9 +268,15 @@ class LearnedPlanner:
         sg = self._seg(a, 0, p, ang0); first = sg
         hit_inst = 0.0; taken = 0.0; dealt = 0.0
         prev = ba; prev2 = c["ctx"][0]; bxy = o["boss_xy"]; byaw = o["boss_yaw"]
+        freeze = 0
+        if READ and first["btn"] == ROLL and c.get("ta"):     # the boss may read my roll and hold its swing
+            pr_, h_ = wm.p_read(ba, c["ta"][-1])
+            if h_ > 0 and wm.rng.random() < pr_: freeze = h_
         for k in range(max(1, self.H // dt)):
             # boss pose
-            if inst is not None and tau + 1 < inst[2]:
+            if freeze > 0 and k >= 1:
+                freeze -= 1                       # held wind-up: pose and swing clock stand still
+            elif inst is not None and tau + 1 < inst[2]:
                 tau += 1
                 bxy = bxy0 + _rot(inst[0][tau], byaw0); byaw = byaw0 + inst[1][tau]
             else:   # the boss decides its next animation from where I am and what I do (H2)

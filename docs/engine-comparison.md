@@ -397,3 +397,13 @@ Test: boss 6 from scratch, same seeds and fights as above (results/godot_b6ac_tr
 Result (boss 6, last 30 training fights per arm, 3 seeds): tau clock 25.0% boss damage (SE 1.5), animation clock
 28.1% (SE 1.4): +3 points, about 1.5 SE, not significant; 0 wins either way. Kept as an option (LP_ACLOCK=1), not
 default. Next: where exactly the learner dies on boss 6 (eval traces results/hl/b6ac_eval_*).
+Where the learner dies on boss 6 (b6ac models, 30 eval fights, 0 wins, 31% damage): chop does most damage (2052 of
+4382 HP), and the most common situation before a hit is *mid-roll*, especially forward-diagonal rolls into the chop.
+Boss v3+ reads early rolls (pressed 0.25-0.5 s before the swing) and holds the swing so it lands as the i-frames end.
+The planner imagines the boss's swing on its normal schedule, so it rolls early and gets caught: a theory-of-mind gap.
+
+## H6: modelling that the boss reacts to my roll (LP_READ, needs LP_ACLOCK)
+The world model now logs, per move and clock bin at my roll press, how often the boss's swing clock then freezes and for
+how long (`WorldModel._log_read`, `p_read`). In imagination, a roll pressed now freezes the boss's pose and swing clock
+for the learned hold with the learned probability, so a too-early roll correctly looks like it gets caught. Test: boss 6
+from scratch, same seeds and fights (results/godot_b6rd_train_s*.jsonl), vs animation clock alone (28.1%).
