@@ -421,3 +421,19 @@ over 6 seeds x 30 fights: 27.1% vs 30.7%, Mann-Whitney p = 0.16; 1 win each arm.
 lesson from G4 holds again: the first-seed effect was about 2x the real one. LP_READ=2 stays opt-in. The boss-6 ceiling
 (~30% damage, ~0 wins after 60 fights) is the open problem; candidates: longer training, roll-timing priors from the
 footage (humans roll a median 0.3 s before impact; our agent 0.5-0.7 s, exactly the window the boss reads).
+
+## H7: human roll timing from the footage breaks the boss-6 plateau
+Footage (H3): humans press roll a median 0.3 s before impact; our agent 0.5-0.7 s, which is exactly the window in
+which boss v3+ reads a roll and holds its swing to catch it. `LP_LATEROLL=0.4` (with LP_ACLOCK): no roll while the
+learned strike of the current move is more than 0.4 s away (strike = first clock step where the hit table passes 15%).
+Boss 6 from scratch, 6 seeds x 60 fights, last 30 fights per seed:
+
+| arm | boss damage | per seed | wins (all 360 fights) |
+|---|---|---|---|
+| animation clock (b6ac) | 27.1% (SE 1.1) | .29 .30 .26 .19 .30 .29 | 1 |
+| + roll-read model v2 (b6rd2) | 30.7% (SE 1.5) | | 1 |
+| **+ human roll timing (b6lr)** | **40.5%** (SE 1.9) | .55 .50 .32 .45 .31 .30 | 3 |
+
+Mann-Whitney vs b6ac p = 3e-6; better or equal on every seed. A single human statistic, taken from real players'
+footage, did more than the learned theory-of-mind model of the same mechanic: humans already know not to roll early
+against a boss that reads rolls. (The learned read model could in principle discover this; with 60 fights it does not.)

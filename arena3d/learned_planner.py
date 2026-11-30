@@ -412,6 +412,12 @@ class LearnedPlanner:
         if float(os.environ.get("LP_RGATE", 0)) > 0 and thr < float(os.environ["LP_RGATE"]) and dnow > float(os.environ.get("LP_RGATE_D", 4.0)):
             acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts      # no rolls when nothing is coming
         self._open = os.environ.get("LP_OPEN") == "1" and g > 0 and thr < g and dnow <= (reach or 2.2)
+        lr = float(os.environ.get("LP_LATEROLL", 0))       # H7: humans roll ~0.3 s before impact (footage); never earlier than lr s
+        c_ = self.wm.cur
+        if lr > 0 and c_ is not None and c_.get("ta"):
+            st_ = self.wm.strike_ta(c_["a"])
+            if st_ is not None and (st_ - c_["ta"][-1]) * self.wm.dt / 30.0 > lr:
+                acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
         mc = int(os.environ.get("LP_MAXCHAIN", 0))            # one or two hits per opening, then reset
         if mc > 0:
             key = (self.wm.cur or {}).get("inst") or id(self.wm.cur)
