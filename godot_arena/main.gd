@@ -58,6 +58,7 @@ var BLEND := 0                       # boss animation cross-fade in frames (0 = 
 var b_blend_src := []; var b_blend_t0 := -1000; var b_last_anim := ""
 var DUEL := false                   # boss 4: the Duelist moveset (with v3's fair rules)
 var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
+var WHIRL_WIND := false            # boss 6: the whirl gets a 0.3 s wind-up per loop (on boss 5 its first loop lands on frame 1)
 var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
 var rings := []                     # [center, radius, hit_done]
@@ -130,11 +131,12 @@ func _ready():
             if kv[0] == "port": port = int(kv[1])
             elif kv[0] == "mode": mode = kv[1]
             elif kv[0] == "seed": rng.seed = int(kv[1])
-            elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5"]; FAIR = kv[1] in ["3", "4", "5"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] == "5" else 0.45
+            elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6"]; FAIR = kv[1] in ["3", "4", "5", "6"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6"] else 0.45; WHIRL_WIND = kv[1] == "6"
             elif kv[0] == "blend": BLEND = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
     if DUEL: S = 1.9
+    if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]

@@ -372,3 +372,9 @@ planner lost all 3 and r10 won 2 (2402, 2406); 2201 is lost by both.
   still rising. Continuing 100 more fights per seed with the r10 defaults (results/godot_b5b_train_s*.jsonl).
 - Roll cost test on v3 (r14 = r12 + roll cost 14): rolls per strike 0.87 -> 0.54 (human 0.49), but attacks rose,
   gap unchanged at 0.40, damage taken up (103/min), 26/30 wins. Not adopted.
+- **Dodge oracle** (`scripts/dodge_oracle.py`: replay a fight deterministically to an attack's onset, roll back or
+  sideways at onset+k frames): slice is dodgeable by a roll in the first ~14 frames, leap by a late roll (~18-26
+  frames), but the **whirl is only avoided by rolling on its very first frame**: at melee range its first loop lands on
+  frame 1 (measured active window starts at 0.0), which no reactive player can beat, and the later loops catch the roll
+  recovery. Boss 5 is therefore unfair. **Boss 6 spec** (written before running it): boss 5 + whirl wind-up of 0.3 s of
+  animation per loop (`a0min`, as for the Duelist's diagonal). Nothing else changes.
