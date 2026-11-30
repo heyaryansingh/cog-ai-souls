@@ -307,3 +307,33 @@ correctly learned to attack through them, which is exactly the behaviour the cri
 **Boss 5 spec** (`boss=5`): boss v3 unchanged except hit radius 0.6 m (body radius ~0.35 m plus blade). Frozen now.
 Protocol: same as H1 fresh fights (seeds 1000*s+400.., 10 per seed, s=1..3); report expert, r6 flags with v3-pretrained
 models (they must unlearn "spin is safe"), and r6 flags from scratch.
+
+## H3: a human reference from real Elden Ring footage (Nov 30)
+Aryan won't record himself, so the reference is the 5 public no-commentary fights already used for timing in B22
+(3 Margit, 2 Godrick; 19.5 min of video, 12.8 min of labelled fighting). `scripts/footage_player.py`: 4x3 contact
+sheets at 5 fps (499 sheets), each annotated by a headless vision model (`claude -p` with Read) for the player's state,
+coarse distance, the boss's phase, and the frames where rolls, attacks, heals, hits and boss strikes start. Spot check
+by eye on 3 sheets: most events right to +-0.2-0.4 s; flask drinks are sometimes called attacks and the player's
+weapon arts sometimes called boss strikes. Treat the numbers as +-30%.
+
+**Human statistics vs ours** (`scripts/human_gap.py`; rates per boss strike since bosses differ in tempo; gap = mean
+|log ratio| to the human over 7 features, 0 = human):
+
+| player | rolls / strike | attacks / strike | roll lead (s) | punish delay (s) | attacks / opening | openings left alone | idle share | gap |
+|---|---|---|---|---|---|---|---|---|
+| **human (footage)** | 0.49 | 0.63 | 0.3 | 1.0 | 0.61 | 58% | 37% | 0 |
+| base | 5.86 | 3.24 | 0.6 | 0.9 | 3.07 | 20% | 2% | 1.50 |
+| r1 | 3.37 | 2.86 | 0.6 | 0.9 | 2.70 | 26% | 6% | 1.20 |
+| r3 | 2.66 | 1.83 | 0.6 | 1.0 | 1.75 | 41% | 9% | 0.90 |
+| r5 | 1.47 | 1.07 | 0.6 | 0.7 | 0.99 | 40% | 20% | 0.59 |
+| r6 | 0.96 | 1.19 | 0.6 | 0.8 | 1.12 | 32% | 21% | 0.57 |
+| r6 (fresh fights) | 0.92 | 1.18 | 0.5 | 0.8 | 1.11 | 34% | 21% | 0.53 |
+| scripted expert | 1.11 | 0.26 | 0.1 | 1.5 | 0.26 | 75% | 34% | 0.63 |
+| random | 1.04 | 2.14 | 0.7 | 1.1 | 1.91 | 19% | 6% | 0.99 |
+
+The LLM-critic rounds, written without seeing any human data, moved the agent steadily toward real players
+(gap 1.50 -> 0.53), and it is now closer to them than the scripted expert is. That is independent validation of the
+critic loop. What is left: the agent still swings about twice as often per opening (1.1 vs 0.6), leaves fewer openings
+alone (34% vs 58%), rolls on about twice as many strikes (0.9 vs 0.5) and stands still less (21% vs 37%).
+Next (r9): piKL toward a style prior cloned from the footage (`FootagePrior` in arena3d/policy_prior.py, contexts =
+distance band x boss phase, data/footage_prior.pkl).

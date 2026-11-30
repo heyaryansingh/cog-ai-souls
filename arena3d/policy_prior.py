@@ -69,3 +69,45 @@ class StylePrior:
     def logp(self, c, kind):
         # floored so the prior nudges rather than forbids (a near-deterministic reference would otherwise veto actions)
         return float(np.log(max(self.probs(c)[KINDS.index(kind)], float(__import__("os").environ.get("LP_PIKL_FLOOR", 0.02)))))
+
+
+# ---- a style prior cloned from real players in Elden Ring footage (scripts/footage_player.py annotations) --------------
+# Footage gives, every 0.2 s, the player's state, a coarse distance (close / mid / far, in body lengths) and the boss's
+# phase (moving / wind-up / strike-or-recovery), plus the frames where rolls, attacks and heals start. Movement kinds are
+# counted from free frames; presses from start events (halved, since our decisions come every 0.1 s, not 0.2 s).
+FOOT_MOVE = {"idle": "idle", "guard": "guard", "walk_toward": "fwd", "run": "fwd", "walk_away": "back", "circle": "lateral"}
+FOOT_BOSS = {"idle_or_walking": 0, "windup": 1, "strike": 2, "recovery": 2}
+FOOT_DIST = {"close": 0, "mid": 1, "far": 2}
+
+
+def foot_ctx(d, side_deg, boss_loco, boss_t, close=3.5, far=8.0):
+    return (0 if d < close else 2 if d > far else 1, 0 if boss_loco else (1 if boss_t < 0.5 else 2))
+
+
+class FootagePrior(StylePrior):
+    def fit_dirs(self, dirs):
+        import sys, os
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+        from footage_player import load_frames
+        for out in dirs:
+            F, E = load_frames(out)
+            def cx(f): return (FOOT_DIST.get(f.get("dist")), FOOT_BOSS.get(f.get("boss")))
+            for t, f in F.items():
+                c = cx(f); k = FOOT_MOVE.get(f.get("player"))
+                if None in c or k is None: continue
+                self._add(c, k, 2.0)          # one 0.2 s frame = two 0.1 s decision rows
+            for t, typ in E:
+                kind = {"roll_start": "roll", "attack_start": "attack", "heal_start": "heal"}.get(typ)
+                f = F.get(t)
+                if kind is None or f is None or None in cx(f): continue
+                self._add(cx(f), kind, 1.0)
+        return self
+
+    def _add(self, c, k, w):
+        i = KINDS.index(k)
+        self.n.setdefault(c, np.zeros(len(KINDS)))[i] += w
+        self.nd.setdefault(c[0], np.zeros(len(KINDS)))[i] += w
+        self.n0[i] += w
+
+    def ctx_of(self, d, side_deg, boss_loco, boss_t):
+        return foot_ctx(d, side_deg, boss_loco, boss_t)

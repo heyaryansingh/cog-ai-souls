@@ -361,7 +361,7 @@ class LearnedPlanner:
             from arena3d.policy_prior import ctx as _ctx, kind_of_action
             rel = o["player_xy"] - o["boss_xy"]
             side = float(np.degrees((np.arctan2(rel[1], rel[0]) - o["boss_yaw"] + np.pi) % (2 * np.pi) - np.pi))
-            c = _ctx(dnow, side, o.get("boss_loco", False), o.get("boss_anim_t", 0.0))
+            c = (pr.ctx_of if hasattr(pr, "ctx_of") else _ctx)(dnow, side, o.get("boss_loco", False), o.get("boss_anim_t", 0.0))
             for i, a_ in enumerate(acts): vals[i] += lam * pr.logp(c, kind_of_action(a_, N_BUTTONS))
         st = float(os.environ.get("LP_STICK", 0))
         if st > 0 and getattr(self, "last_a", None) is not None:     # intent persistence: keep moving the way I was
