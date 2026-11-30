@@ -442,3 +442,9 @@ On boss v3 with the old v3-pretrained models (r15 = r10 defaults + LP_LATEROLL=0
 those models' hit tables are keyed on the old observation clock, so their strike estimate is off for the animation
 clock the rule uses. So the rule is not made a global default: it is used with animation-clock models (boss 6 runs),
 and v3 needs a re-trained animation-clock model before judging it there.
+**Fair test on v3** (fresh animation-clock models, 3 seeds x 50 training fights each, then 30 fresh eval fights):
+animation clock alone (r17) **30/30 wins**, 87 HP taken/min, human gap 0.42; + human roll timing (r16) 25/30
+(p = 0.05), 108/min, gap 0.44 (its roll lead does move to 0.4 s, closer to the human 0.3). So the roll-timing rule
+helps a lot on boss 6 and not on v3. The animation clock is now the Godot agent's default (LP_ACLOCK=1; old models
+need LP_ACLOCK=0); LP_LATEROLL=0.4 is recommended for boss 6. Learning the roll threshold per boss, rather than
+fixing it from footage, is the obvious next step.

@@ -16,6 +16,10 @@ import pickle
 
 import numpy as np
 
+# H5/H7 (Nov 30): animation-clock world model by default (v3: 30/30 wins with fresh animation-clock models, gap 0.42).
+# Models trained before Nov 30 (results/models/v3_s*, b5*, b6_s*) use the observation clock: run them with LP_ACLOCK=0.
+if os.environ.get("LP_STYLE", "1") == "1": os.environ.setdefault("LP_ACLOCK", "1")
+
 from arena3d.learned_planner import WorldModel, LearnedPlanner
 from arena3d.env import N_BUTTONS
 from godot_env.percept import Recogniser, LOCO as PERCEPT_LOCO
