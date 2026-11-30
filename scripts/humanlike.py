@@ -84,7 +84,8 @@ def metrics(rows, res):
 
 def run_policy(kind, seed, fights, boss, port, k0=200, n=3):
     """Traces for reference players in the same format: 'expert' (godot_env.script_bot, oracle) or 'random'."""
-    from godot_env.script_bot import act as expert_act
+    from godot_env.script_bot import act as expert_act, configure
+    configure(boss)
     g = GodotArena(port=port, seed=seed, boss=boss); rng = np.random.default_rng(seed); rows, res = [], []
     for k in range(fights):
         o = g.reset(1000 * seed + k0 + k); mem = {}; steps = 0

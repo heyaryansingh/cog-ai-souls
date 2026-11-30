@@ -359,3 +359,16 @@ the judge is kept as a second opinion.
 setup by default; `LP_STYLE=0` restores the pre-H1 planner. Clip: videos/humanlike_footage_prior.mp4 (fight 2406, same
 model v3_s2: pre-H1 dies at 27% boss damage, r10 wins with 60 HP). Of the 3 fights rendered (2201, 2402, 2406) the old
 planner lost all 3 and r10 won 2 (2402, 2406); 2201 is lost by both.
+
+## H4: boss 5 (hit radius fixed) is hard for everyone so far
+- Measured first-contact times on boss 5 (stand-still player at 1.8 m, 10 fights): slice 0.40 s of animation, chop
+  0.77/0.96, spin 1.17, whirl 0.60 per loop, stab 0.05 (after its frozen wind-up), leap 0.95. The scripted expert's
+  windows (start of the fast swing) are far earlier for spin (0.6) and whirl (0.0), so it rolled too early.
+- Expert on boss 5, H1 protocol fresh fights (30): old windows 1/30 wins, 37% damage; contact-time windows
+  (`script_bot.configure(5)`) 0/30, 42%. Still dies, mostly to slice, stab and whirl. (Note: before this change
+  run_policy never applied the per-boss leap window, so the H1 "expert" on v3 used v1 leap timing; that is one reason
+  it won 9/18 there and not the ~70% of G-series runs.)
+- Learner from scratch on boss 5 (r6 flags, 3 seeds x 50 fights): boss damage per 10 fights 0-10% -> ~37%, 0 wins;
+  still rising. Continuing 100 more fights per seed with the r10 defaults (results/godot_b5b_train_s*.jsonl).
+- Roll cost test on v3 (r14 = r12 + roll cost 14): rolls per strike 0.87 -> 0.54 (human 0.49), but attacks rose,
+  gap unchanged at 0.40, damage taken up (103/min), 26/30 wins. Not adopted.

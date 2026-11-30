@@ -17,6 +17,17 @@ SPEED = {"slice": 0.75, "chop": 0.7, "spin": 0.8, "stab": 0.8, "leap": 0.55, "wh
 NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY = range(6)
 
 
+def configure(boss):
+    """Per-boss strike windows (animation seconds). Boss 5: measured contact times (docs H4), since with the wider hit
+    radius the first contact, not the start of the fast swing, is what a roll must cover."""
+    if boss in (3, 4, 5): ACTIVE["leap"] = (0.578, 0.778)
+    if boss == 4:
+        ACTIVE.update(d_diag=(0.25, 0.4375), d_stab=(0.333, 0.433), d_chop=(0.533, 0.613), d_dual=(0.535, 0.802), d_leap=(0.578, 0.778))
+        SPEED.update(d_diag=0.9, d_stab=0.9, d_chop=0.8, d_dual=0.9, d_leap=0.7)
+    if boss == 5:
+        ACTIVE.update(slice=(0.36, 0.44), chop=(0.74, 0.97), spin=(1.10, 1.25), whirl=(0.55, 0.65), leap=(0.90, 0.97))
+
+
 def act(o, mem, lead, keep, fwd=True):
     mem.setdefault("fwd", fwd); mem.setdefault("side", 1)
     p, b = np.array(o["player_xy"]), np.array(o["boss_xy"]); d = float(np.linalg.norm(b - p))
@@ -55,10 +66,7 @@ def main():
     ap.add_argument("--lead", type=float, default=0.12); ap.add_argument("--keep", type=float, default=2.2); ap.add_argument("--side", action="store_true")
     ap.add_argument("--n", type=int, default=1); ap.add_argument("--log", default="")
     a = ap.parse_args()
-    if a.boss in (3, 4): ACTIVE["leap"] = (0.578, 0.778)
-    if a.boss == 4:
-        ACTIVE.update(d_diag=(0.25, 0.4375), d_stab=(0.333, 0.433), d_chop=(0.533, 0.613), d_dual=(0.535, 0.802), d_leap=(0.578, 0.778))
-        SPEED.update(d_diag=0.9, d_stab=0.9, d_chop=0.8, d_dual=0.9, d_leap=0.7)
+    configure(a.boss)
     g = GodotArena(port=a.port, seed=a.seed, boss=a.boss)
     log = open(a.log, "a") if a.log else None
     for k in range(a.fights):
