@@ -351,3 +351,7 @@ distance band x boss phase, data/footage_prior.pkl).
 A learned prior from real players (r10) makes the agent both more human and slightly stronger (fewest hits taken of
 any piKL arm); pushing it harder (lam 12) over-idles and costs wins, the usual piKL trade-off. r10 is the best
 balance, r12 the most human-like. Win differences vs r6 are within noise (Fisher p >= 0.67) except r13 (22 vs 28, p = 0.08).
+Blind LLM judge (24 pairs each): r12 preferred over r6 17/24 (71%, CI 51-85%); vs the scripted expert r12 6/23 (26%)
+against r6 3/24 (12.5%). Judge and footage disagree about the expert: the judge still prefers its cautious style, while
+real players sit closer to the agent (expert gap 0.63 vs r12 0.40). Footage-based numbers are the better target;
+the judge is kept as a second opinion.
