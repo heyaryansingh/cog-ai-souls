@@ -350,4 +350,4 @@ distance band x boss phase, data/footage_prior.pkl).
 
 A learned prior from real players (r10) makes the agent both more human and slightly stronger (fewest hits taken of
 any piKL arm); pushing it harder (lam 12) over-idles and costs wins, the usual piKL trade-off. r10 is the best
-balance, r12 the most human-like. Win differences here are within noise (Fisher p > 0.1 for every pair vs r6).
+balance, r12 the most human-like. Win differences vs r6 are within noise (Fisher p >= 0.67) except r13 (22 vs 28, p = 0.08).
