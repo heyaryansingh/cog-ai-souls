@@ -23,6 +23,13 @@ from godot_env import GodotArena, NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY
 
 DT = 3
 os.environ.setdefault("LP_NORM", "0.5")     # G6: risk weight from the HP-race exchange rate (replicated)
+# human-style defaults (docs H1-H3, round 10): critic-loop priors + piKL toward a style prior cloned from real Elden Ring
+# players. LP_STYLE=0 restores the pre-H1 planner.
+if os.environ.get("LP_STYLE", "1") == "1":
+    for _k, _v in dict(LP_C_ROLL="8", LP_C_ATK="6", LP_SIDE="8", LP_GATE="0.15", LP_GATE_NB="1", LP_SPACE="3.2", LP_REACH="2.2",
+                       LP_STICK="1.5", LP_RGATE="0.05", LP_MAXCHAIN="2", LP_NEXT="1", LP_RGATE_D="0", LP_OPEN="1", LP_PIKL="6",
+                       LP_PIKL_REF=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "footage_prior.pkl")).items():
+        os.environ.setdefault(_k, _v)
 MIRROR = {0: 0, 1: 1, 2: 8, 3: 7, 4: 6, 5: 5, 6: 4, 7: 3, 8: 2}     # planner dirs are counter-clockwise, Godot's clockwise
 STATE2ACT = {"idle": NONE, "move": NONE, "guard": GUARD, "roll": ROLL, "light": LIGHT, "heavy": HEAVY, "heal": HEAL,
              "hitstun": NONE, "guardbreak": NONE, "dead": NONE}
@@ -93,6 +100,8 @@ def main():
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
     MOVE_IDS.update(getattr(wm, "move_ids", {}))      # the model's move names -> ids (ids are only meaningful with it)
     pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
+    if os.environ.get("LP_PIKL_REF", "").endswith(".pkl") and float(os.environ.get("LP_PIKL", 0)) > 0:
+        pl.prior = pickle.load(open(os.environ["LP_PIKL_REF"], "rb"))
     global PERCEPT
     if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=a.thr, min_steps=2, cmp_steps=4, seed=a.seed)
     g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss, blend=a.blend)

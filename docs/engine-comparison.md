@@ -355,3 +355,7 @@ Blind LLM judge (24 pairs each): r12 preferred over r6 17/24 (71%, CI 51-85%); v
 against r6 3/24 (12.5%). Judge and footage disagree about the expert: the judge still prefers its cautious style, while
 real players sit closer to the agent (expert gap 0.63 vs r12 0.40). Footage-based numbers are the better target;
 the judge is kept as a second opinion.
+**Default from Nov 30:** `godot_env/agent.py` (and everything importing it, e.g. scripts/humanlike.py) now runs the r10
+setup by default; `LP_STYLE=0` restores the pre-H1 planner. Clip: videos/humanlike_footage_prior.mp4 (fight 2406, same
+model v3_s2: pre-H1 dies at 27% boss damage, r10 wins with 60 HP). Of the 3 fights rendered (2201, 2402, 2406) the old
+planner lost all 3 and r10 won 2 (2402, 2406); 2201 is lost by both.
