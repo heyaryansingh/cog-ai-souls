@@ -383,3 +383,14 @@ planner lost all 3 and r10 won 2 (2402, 2406); 2201 is lost by both.
   The scripted expert still loses all 30 fights on boss 6 (39% damage, killed by slice and stab, often while locked in
   its own punish or roll recovery), so it no longer serves as a ceiling. The benchmark question now is whether the
   learner can find the windows (3 seeds x 60 fights from scratch running).
+- Learner from scratch on boss 6 (r10 defaults, 3 seeds x 60 fights): boss damage per 10 fights 5-9% -> 17-28%,
+  0 wins, plateau like boss 5. Its hit tables do learn the newly dangerous moves (spin, stab, whirl now 11-34 hits
+  each), so the limit is elsewhere.
+
+## H5: an animation clock for delayed swings (LP_ACLOCK)
+Hypothesis: the planner keys hit tables and imagined boss paths on observations since onset. Stab (and roll-read
+swings) freeze their wind-up for a variable hold, so the same tau means different swing phases across instances and
+the learned danger is smeared over ~0.5 s. A player sees the pose, i.e. the animation phase, which stands still during
+the hold. LP_ACLOCK=1: key the hit table on the animation clock, store it with each remembered instance, and when
+imagining the current move sample only instances whose clock so far matches what was seen (inference over the hold).
+Test: boss 6 from scratch, same seeds and fights as above (results/godot_b6ac_train_s*.jsonl).

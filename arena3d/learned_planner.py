@@ -59,6 +59,9 @@ def _rot(v, a):
     return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
 
 
+ACLOCK = os.environ.get("LP_ACLOCK", "0") == "1"
+
+
 class WorldModel:
     def __init__(self, seed=0, dt=1):
         self.dt = dt                      # frames per observation (1 in our arena, 3 for SoulsGym's 0.1 s steps)
@@ -88,6 +91,10 @@ class WorldModel:
                             ctx=(self.prev, int(d > 2.5) + int(d > 5.0), _ucls(o["player_act"])), p2=self.prev2, inst=inst)
         c = self.cur; tau = len(c["path"])
         c["path"].append(_rot(o["boss_xy"] - c["xy0"], -c["yaw0"])); c["dyaw"].append(o["boss_yaw"] - c["yaw0"])
+        # animation clock in observation units: it stands still while the boss holds a delayed wind-up (pose phase,
+        # which a player can see), so hits keyed on it do not blur across hold lengths (H5, LP_ACLOCK)
+        c.setdefault("ta", []).append(int(round(float(o.get("boss_anim_t") or 0.0) * 30.0 / self.dt)))
+        if ACLOCK: tau = c["ta"][-1]
         if o_prev is not None:
             hit = o["player_hp"] < o_prev["player_hp"] - 0.5 and o_prev["player_act"] != HEAL
             vuln = not (o_prev["player_act"] == ROLL and 1 <= o_prev["player_act_t"] <= 14) and o_prev["player_act"] != GUARD
@@ -105,7 +112,7 @@ class WorldModel:
     def _close(self):
         c = self.cur
         if c is None or len(c["path"]) < 2: return
-        self.lib.setdefault(c["a"], []).append((np.array(c["path"]), np.array(c["dyaw"]), len(c["path"])))
+        self.lib.setdefault(c["a"], []).append((np.array(c["path"]), np.array(c["dyaw"]), len(c["path"]), np.array(c.get("ta", []))))
         if len(self.lib[c["a"]]) > 200: self.lib[c["a"]].pop(0)
         t = self.trans.setdefault(c["ctx"], {}); t[c["a"]] = t.get(c["a"], 0) + 1
         t2 = self.trans2.setdefault((c.get("p2", 200),) + c["ctx"], {}); t2[c["a"]] = t2.get(c["a"], 0) + 1
@@ -188,10 +195,13 @@ class WorldModel:
         ks = list(c); p = np.array([c[k] for k in ks], float) + 0.2
         return ks[int(self.rng.choice(len(ks), p=p / p.sum()))]
 
-    def sample_inst(self, a, tau_min=0):
+    def sample_inst(self, a, tau_min=0, ta_now=None):
         L = self.lib.get(a)
         if not L: return None
         ok = [x for x in L if x[2] > tau_min]
+        if ACLOCK and ta_now is not None and tau_min > 0:     # instances whose hold so far matches what I saw
+            m = [x for x in ok if len(x) > 3 and len(x[3]) > tau_min - 1 and abs(int(x[3][tau_min - 1]) - ta_now) <= 1]
+            ok = m or ok
         L = ok or L
         return L[int(self.rng.integers(len(L)))]
 
@@ -230,7 +240,7 @@ class LearnedPlanner:
         if c is None: return 0.0
         dt = wm.dt
         tau = len(c["path"]) - 1
-        inst = wm.sample_inst(c["a"], tau + 1)
+        inst = wm.sample_inst(c["a"], tau + 1, (c.get("ta") or [None])[-1])
         ba, bxy0, byaw0 = c["a"], c["xy0"], c["yaw0"]
         p = o["player_xy"].copy(); to_b = o["boss_xy"] - p; ang0 = float(np.arctan2(to_b[1], to_b[0]))
         sg = self._seg(a, 0, p, ang0); first = sg
@@ -263,7 +273,7 @@ class LearnedPlanner:
             # threat
             vuln = not (a_now == ROLL and 1 <= t_in <= 14) and a_now != GUARD
             rel = _rot(p - bxy, -byaw)
-            ph = wm.p_hit(ba, tau, rel)
+            ph = wm.p_hit(ba, (int(inst[3][min(tau, len(inst[3]) - 1)]) if (ACLOCK and inst is not None and len(inst) > 3 and len(inst[3])) else tau), rel)
             dm = wm.mdmg.get(ba, wm.gdmg)
             if a_now == GUARD: dm *= 0.25
             if vuln or a_now == GUARD:
@@ -298,6 +308,9 @@ class LearnedPlanner:
         L = wm.lib.get(c["a"])
         if not L: return 0.0
         tau = len(c["path"]) - 1; T = int(np.median([x[2] for x in L]))
+        if ACLOCK and c.get("ta"):
+            TA = [int(x[3][-1]) for x in L if len(x) > 3 and len(x[3])]
+            if TA: tau, T = c["ta"][-1], int(np.median(TA)) + 1
         rel = _rot(o["player_xy"] - o["boss_xy"], -o["boss_yaw"]); r = float(np.hypot(*rel)) + 1e-6
         # around where I stand (a human does not bet on a swing just missing them): +-0.6 m along the line to the boss
         rels = [rel * max(0.3, (r + dr)) / r for dr in (0.0, -0.6, 0.6)] if os.environ.get("LP_GATE_NB") == "1" else [rel]

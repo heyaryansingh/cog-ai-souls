@@ -1,0 +1,13 @@
+{
+ "fights": 10,
+ "wins": 0,
+ "dmg": 0.377,
+ "attacks": 113,
+ "whiff_rate": 0.0,
+ "attack_out_of_range": 0.265,
+ "idle_frac": 0.477,
+ "lateral_frac": 0.132,
+ "roll_frac": 0.078,
+ "punish_rate": 0.319,
+ "dmg_taken_per_min": 83.6
+}
