@@ -41,6 +41,8 @@ MOVE_IDS = {}
 NAMES = {}                        # id -> move name (for the LLM strategist's debrief)
 GM = None                         # godot_env.gru_mind.GRUMind when LP_GRU is set (H15b)
 PERCEPT = None                    # godot_env.percept.Recogniser when perception is honest
+VISION = None                     # godot_env.vision_mind.VisionMind when the agent sees from pixels (H23, LP_VISION)
+LOCO = ("idle", "walk", "strafe", "stunned")
 
 
 def to_godot(a):
@@ -53,13 +55,19 @@ def convert(o):
     if PERCEPT is not None:          # name the move from the noisy pose; the clock is time since onset
         mv, anim_t = PERCEPT.observe(o)
         inst = ("atk", o["boss_serial"]) if o["boss_move"] not in PERCEPT_LOCO else ("loco", mv)
+    pxy = np.array(o["player_xy"], float); bxy = np.array(o["boss_xy"], float); byaw = float(np.pi / 2 - o["boss_yaw"])
+    if VISION is not None and VISION.p is not None:     # H23: boss move, clock, distance and facing read from pixels
+        v = VISION.p; mv, anim_t = v["move"], v["clock"]; inst = ("vis", 0)
+        u = bxy - pxy; u = u / max(np.linalg.norm(u), 1e-6)        # lock-on: the direction to the boss is known
+        bxy = pxy + v["d"] * u; byaw = float(np.arctan2(*(pxy - bxy)[::-1]) - v["side"])
+        inst = None
     if mv not in MOVE_IDS: MOVE_IDS[mv] = len(MOVE_IDS)
-    return dict(player_xy=np.array(o["player_xy"], float), boss_xy=np.array(o["boss_xy"], float),
-                boss_yaw=float(np.pi / 2 - o["boss_yaw"]), boss_anim=MOVE_IDS[mv], boss_anim_t=anim_t, inst=inst,
+    return dict(player_xy=pxy, boss_xy=bxy,
+                boss_yaw=byaw, boss_anim=MOVE_IDS[mv], boss_anim_t=anim_t, inst=inst,
                 player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
                 player_act_t=int(o["player_t"]), free=bool(o["free"]), stamina=float(o["stamina"]), flasks=int(o["flasks"]),
                 t=int(o["t"]), phase=o["phase"] == 2,
-                boss_loco=(o["boss_move"] in ("idle", "walk", "strafe", "stunned")) if inst is None else inst[0] == "loco")
+                boss_loco=((mv if VISION is not None else o["boss_move"]) in LOCO) if inst is None else inst[0] == "loco")
 
 
 def acts_for(o):
@@ -75,7 +83,9 @@ ACT_NAME = {NONE: "idle/moving", ROLL: "roll", LIGHT: "light", GUARD: "guard", H
 
 def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
     max_steps = max_steps or int(os.environ.get("LP_MAXSTEPS", 2400))
-    o = g.reset(seed); oo = convert(o); pl.o_prev = None
+    o = g.reset(seed)
+    if VISION is not None: VISION.reset(); VISION.capture(g)
+    oo = convert(o); pl.o_prev = None
     wm.cur = None; wm._press = None; wm.refresh()          # (fixed Dec 1: was only run when LP_GRU was set)
     if GM is not None: GM.reset(); wm.gru_next = None
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0
@@ -107,6 +117,7 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
         wm.note_dir(a)
         p_raw, ga = o, to_godot(a)
         o = g.step(ga, DT); steps += 1
+        if VISION is not None: VISION.capture(g)
         if GM is not None:                     # H15b: recurrent boss-mind filter, fed the raw step
             GM.step(p_raw, ga, o); nd = GM.next_dist()
             wm.gru_next = {MOVE_IDS[k]: v for k, v in nd.items() if k in MOVE_IDS and v > 0.01} if nd else None
@@ -150,7 +161,11 @@ def main():
         pl.prior = pickle.load(open(os.environ["LP_PIKL_REF"], "rb"))
     global PERCEPT
     if a.honest >= 0: PERCEPT = Recogniser(sigma=a.honest, thr=a.thr, min_steps=2, cmp_steps=4, seed=a.seed)
-    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss, blend=a.blend)
+    if os.environ.get("LP_VISION"):
+        global VISION
+        from godot_env.vision_mind import VisionMind
+        VISION = VisionMind(*os.environ["LP_VISION"].split(","))
+    g = GodotArena(port=a.port, movie=a.movie or None, seed=a.seed, boss=a.boss, blend=a.blend, render=bool(VISION) and not a.movie)
     log = open(a.log, "a") if a.log else None
     ts = os.environ.get("LP_TSCUT") == "1"
     if ts and not hasattr(wm, "tscut"):
