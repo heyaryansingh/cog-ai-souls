@@ -748,3 +748,18 @@ bad at depth; its distance claims must be checked against telemetry before actin
 in a 1.2 s window after a boss attack) collapses damage to 0.07 (punish rate 3%): from 4.5 m the window closes before
 the knight arrives. Bout mode stays off; if revisited, the engage trigger must anticipate the recovery (start closing
 during the boss's last swing), which is what pros do.
+
+## Arena v2 (Aryan, Dec 1: "the Godot boss is clunky and not souls-like; try other free alternatives")
+Candidates fetched (all free): Cat's Godot 4 Souls-like Template (public domain, CC0 assets: humanoid rig + 80 souls
+animation clips incl. 45-degree rolls, slashes, heavy swings, uppercut, spin, parry, guard, hurt, death; castle tile
+textures), Snaiel's Godot 4 third-person combat prototype (MIT code but Mixamo animations, needs Blender import: not
+used), SoulsLikeDemo (older copy of Cat's), Quaternius Universal Animation Library 1+2 (CC0; kept for more moves).
+Non-Godot options (SoulsGym / DSLE) need an owned copy of a FromSoftware game, which is ruled out.
+godot_arena2/ keeps the whole fight logic and TCP bridge of the old arena and swaps the world: a full-size knight
+(silver armour, sword + shield) against a 2x-scale helmed greataxe knight, souls clips aliased onto the fight logic's
+move names (strike windows re-measured automatically from blade speed), cobble floor and brick courtyard
+(ARENA_PROJECT=godot_arena2). Results, from scratch with the wall cost, 3 seeds x 60 fights on boss 6 rules: 63/180
+wins in training; fresh evaluation (30 fights): 15 wins, damage 0.75, wall time 8% (vs 64% for the old agent in the old
+arena), idle 21% (pros 21%, regular players 33%), punish rate 0.50, whiff rate 0.27 (high: the longer humanoid swings
+miss more). The rule-based expert tuned for the old arena fails here (whiffs 94%), so v2 difficulty is calibrated on
+the trained agent instead: boss 8 = boss 6 rules + 1.35x damage, 1500 HP, a delayed slice. Training on boss 8 started.

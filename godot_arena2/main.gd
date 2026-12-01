@@ -29,7 +29,7 @@ const FLASKS := 4
 const P_DMG := {"light": 40.0, "heavy": 70.0}
 const P_STANCE := {"light": 16.0, "heavy": 38.0}
 # boss
-const B_HP := 1200.0
+var B_HP := 1200.0
 const B_STANCE := 120.0
 const BTN_NAMES := ["none", "roll", "light", "guard", "heal", "heavy"]
 
@@ -61,6 +61,8 @@ var FAIR := false                   # boss v3 = v2 with fair reads: only early (
 var TLIMIT := 240                  # fight time limit in seconds (tlimit=... to change; movies use a longer one)
 var NOREAD := false                # boss 7: never reads rolls, but slice and chop swing twice (late rolls get caught)
 var WHIRL_WIND := false            # boss 6: the whirl gets a 0.3 s wind-up per loop (on boss 5 its first loop lands on frame 1)
+var BOSS8 := false
+var DMG_X := 1.0                   # v2 boss 8: x1.35 damage, 1500 HP, delayed slice (calibrated: boss 6 is won 50% by a trained agent)
 var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
 var rings := []                     # [center, radius, hit_done]
@@ -107,7 +109,7 @@ var b_state := "idle"
 var b_t := 0
 var b_move := ""
 var b_queue := []
-var b_hp := B_HP
+var b_hp := 1200.0
 var b_stance := B_STANCE
 var b_stance_t := -999
 var b_stun := 0
@@ -135,9 +137,13 @@ func _ready():
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
+            if kv[0] == "boss" and kv[1] == "8":
+                BOSS8 = true; HARD = true; FAIR = true; HIT_R = 0.6; WHIRL_WIND = true
             elif kv[0] == "tlimit": TLIMIT = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
+    if BOSS8:
+        DMG_X = 1.35; B_HP = 1500.0; MOVES["slice"]["delay"] = 12
     if DUEL: S = 1.3
     if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
     if NOREAD:
@@ -582,7 +588,7 @@ func step_boss():
                 b_pos += fwd(b_yaw) * b_lunge * (DT * float(mv["speed"]) * spdm / pre) * (0.0 if b_hold > 0 else 1.0)
             elif b_anim_t <= a1:
                 b_yaw = turn(b_yaw, face, deg_to_rad(80.0 if HARD else 30.0) * DT)
-                if not b_hit_done: boss_hit_check(float(mv["dmg"]))
+                if not b_hit_done: boss_hit_check(float(mv["dmg"]) * DMG_X)
                 if HARD and mv.get("ring", false) and b_anim_t + DT * float(mv["speed"]) * spdm > a1 and b_loop == 0:
                     var tip: Vector3 = blade(b_axe, b_skel, "RightHand")[1]
                     rings.append([Vector3(tip.x, 0, tip.z), 0.3, false]); b_loop = 99     # shockwave where the axe lands
