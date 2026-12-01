@@ -1,0 +1,53 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "issue": "The AI fights hugging the curved wall. In most frames the wall fills the background and the fight sits against it. Frames 3, 4, 7, 8 and 9 show the player pinned between the boss and the wall.",
+   "pros_instead": "The pros fight in open ground and keep the whole arena behind the boss. Walls and cliffs only show at the edge of the frame. Margit sheets 1 and 2 show open ground and sky. Godrick sheet 2 shows open flagstone and graves behind the boss.",
+   "evidence": "Agent frames 2-12 (wall dominates the view). Pro frames Margit_01 1-7 and Godrick_02 3-8 (open space).",
+   "fix": "Add a wall-proximity cost to the movement and dodge-direction choice. Penalise standing within about 4 m of the wall and make it steeper inside 2 m. Pick roll and retreat directions toward arena centre, and pull the fight back to the middle between attack windows. Hard-reject any roll that would end against the wall."
+  },
+  {
+   "rank": 2,
+   "issue": "The AI stays glued to the boss at point-blank range almost all the time. It is within about 1-2 m in nearly every frame, often overlapping the boss model and crouched or knocked down. It has no neutral phase.",
+   "pros_instead": "The pros cycle between a spacing distance of roughly 3-6 m, a committed approach, a punish, and a retreat to reset. They show clear gaps between exchanges (Godrick_01 frames 1-3, Margit_01 frames 3 and 7, Margit_02 frame 3).",
+   "evidence": "Agent frames 2-12 (always touching the boss). Pro Margit_02 frame 3 and Godrick_02 frame 6 (visible gap).",
+   "fix": "Add a target-distance band (about 3-5 m) as the default state, with a cost on dwelling inside 2 m unless a punish window is open. Make attacking a gated sequence: approach, then hit, then get out. After 1-2 hits or a boss recovery ends, back off to the band. Treat the boss's next wind-up as the trigger to reset spacing, not to stay in."
+  },
+  {
+   "rank": 3,
+   "issue": "The AI is on the ground, staggered or crouched in many frames (1, 2, 4, 5, 7, 8, 9, 11, 12). That looks like repeated hits taken. It also shows a long flat stretch of low health with no recovery.",
+   "pros_instead": "The pros are upright and mobile in nearly every frame. They take few hits and stay standing. Hits are traded for punishes, not taken for free.",
+   "evidence": "Agent frames 1, 2, 4, 7, 8 and 9-12 (crouched or down, health bar shrinking from 1 to 3 pips). Pro frames show standing characters in almost every shot.",
+   "fix": "Raise the damage-taken penalty. Weight avoiding the first hit of a combo above dealing damage, and require a safe dodge-in window before any attack. Add a low-HP rule that disengages and spaces out instead of trading, and heal only from a safe distance."
+  },
+  {
+   "rank": 4,
+   "issue": "The AI is always the lock-on target of the boss's attacks, with the boss directly in front of the camera and the player just below or beside it. The boss sits at the centre-left of the frame in the same stance each time (frames 5, 9, 11, 12 are almost identical). This reads as a stuck loop, not varied play.",
+   "pros_instead": "The pros move laterally and circle, which shifts the boss and background in the frame. They show many different framings: behind the boss's flank, side-on, and a long approach shot (Godrick_01 frames 1-4, Margit_01 frames 1-6).",
+   "evidence": "Agent frames 9, 11 and 12 (near-identical: boss upright, player crouched at its feet). Pro sheets (varied views, shifting background).",
+   "fix": "Add a lateral-circling term. Pick a side relative to the boss's weapon hand and bias roll and strafe toward that side, rotating around the boss between attacks. Add a stuck detector: if position and boss-relative angle have changed by less than 1 m over about 2 s, force a reposition or a circle step."
+  },
+  {
+   "rank": 5,
+   "issue": "The AI does not choose a side of the boss deliberately. It ends up in front of or below the boss, in the arc where the swing lands, with the boss's shield side or weapon side between it and the wall.",
+   "pros_instead": "The pros stand at the boss's flank or behind its weapon arm, and roll through or into the swing. They keep the boss's weapon on the far side. Margit_01 frame 5 and Godrick_02 frames 5-7 show side or rear positions.",
+   "evidence": "Agent frames 3, 5, 7, 9, 11 (player directly in front of or below the boss). Pro Godrick_02 frames 3, 6 and 7 (flank and rear).",
+   "fix": "Add a position cost based on the boss's facing and weapon arm. Reward standing in the rear 120 degrees of the boss, and on the side away from the axe. Choose the roll direction to end in that arc, not by the shortest escape."
+  },
+  {
+   "rank": 6,
+   "issue": "The AI lacks visible rhythm. It sits in guard or crouch for long stretches (frames 9-12), and its hits come in clumps. There is no clear dodge, punish, reset cycle, and no use of the roll to cross the boss's body or reposition.",
+   "pros_instead": "The pros show a clear rhythm: bait the attack, roll, strike one or two times, then reset. They are mid-roll or mid-swing in about half the frames, with a clean pattern between exchanges.",
+   "evidence": "Agent frames 9-12 (static crouch/guard, little change over four sampled points). Pro frames show roll and attack poses interleaved with movement.",
+   "fix": "Structure actions as a state machine tied to the boss's telegraphs: wait for wind-up, then roll through, then attack for 1-2 hits in the recovery window, then reset to the spacing band. Add a penalty for holding guard or crouch longer than about 1 s without a threat, and prefer roll over block for large swings."
+  }
+ ],
+ "good": [
+  "The AI uses lock-on with the boss kept in frame, and the camera sits behind the player as the pros' does.",
+  "It uses both sword attacks and shield or guard actions, and it does dodge or roll at times (frames 2 and 6 show it clear of the swing).",
+  "It engages the boss aggressively and fights through the boss's phases instead of running away or stalling.",
+  "It manages flasks and health as a resource, with the flask count dropping from 4 to 3 over the fight."
+ ]
+}

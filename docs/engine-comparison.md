@@ -739,3 +739,12 @@ wins in this evaluation, so the wall was costing fights, not just style. H18 fai
 (higher risk weight, earlier rolls) plus 10% slipped presses loses 0.14 damage and takes more damage, not less, the
 panic-roll part being exactly the early-roll error H7 already measured. Wall cost becomes default for new runs
 (arena v2 training uses it); tilt stays off.
+
+## H20 result: the "glued to the boss" critique is a camera illusion; bout mode as built starves attacks
+Distance distribution while free to act (30 fresh fights each): baseline <2 m 3%, 2-3.5 m 13%, 3.5-6 m 59%, >6 m 26%.
+The agent already holds the 3-6 m neutral band the visual critic asked for; the critic read "glued" from the lock-on
+camera, where a 4 m gap with a 3.5 m boss looks like contact. Lesson: the visual critic is good at layout (walls) and
+bad at depth; its distance claims must be checked against telemetry before acting. LP_BOUT (neutral 4.5 m, engage only
+in a 1.2 s window after a boss attack) collapses damage to 0.07 (punish rate 3%): from 4.5 m the window closes before
+the knight arrives. Bout mode stays off; if revisited, the engage trigger must anticipate the recovery (start closing
+during the boss's last swing), which is what pros do.

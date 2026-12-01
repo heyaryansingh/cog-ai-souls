@@ -216,6 +216,9 @@ func build_world():
     b_skel = boss.find_child("GeneralSkeleton", true, false)
     alias_anims(b_ap, mlib, ALIAS_B)
     dress(player, "res://assets/scalemail.tres", "res://assets/metal_blue.tres", false)
+    var steel := StandardMaterial3D.new(); steel.albedo_color = Color(0.78, 0.76, 0.72); steel.metallic = 0.8; steel.roughness = 0.35
+    for mi in player.find_children("Armor", "MeshInstance3D", true, false):
+        for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, steel)   # silver knight vs black boss
     dress(boss, "res://assets/metal_black.tres", "res://assets/metal_black.tres", true)
     b_axe = attach_weapon(b_skel, "RightHand", "Ax", Transform3D(Basis(Vector3(-4.37e-08, 0, -1), Vector3(1, -4.37e-08, -4.37e-08), Vector3(-4.37e-08, -1, 0)), Vector3(0, 0.085, 0.025)), 1.6)
     for ap in [p_ap, b_ap]:
