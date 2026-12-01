@@ -45,6 +45,7 @@ var MOVES := {
     "d_chop": {"anim": "1H_Melee_Attack_Chop", "speed": 0.8, "dmg": 26.0, "lunge": 1.0, "ring": true},
     "d_dual": {"anim": "Dualwield_Melee_Attack_Slice", "speed": 0.9, "dmg": 22.0, "lunge": 1.5},
     "d_leap": {"anim": "1H_Melee_Attack_Jump_Chop", "speed": 0.7, "dmg": 30.0, "lunge": -1.0, "ring": true, "jump": true},
+    "stomp": {"anim": "Stomp_AoE", "speed": 0.9, "dmg": 26.0, "lunge": 0.0, "ring": true},
     "whirl": {"anim": "2H_Melee_Attack_Spinning", "speed": 0.9, "dmg": 20.0, "lunge": 2.5, "loops": 3},
 }
 var STRINGS_NEAR := [["slice", "slice", "chop"], ["slice", "spin"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop"]]
@@ -62,6 +63,8 @@ var TLIMIT := 240                  # fight time limit in seconds (tlimit=... to 
 var NOREAD := false                # boss 7: never reads rolls, but slice and chop swing twice (late rolls get caught)
 var WHIRL_WIND := false            # boss 6: the whirl gets a 0.3 s wind-up per loop (on boss 5 its first loop lands on frame 1)
 var BOSS8 := false
+var STOMP := false
+var b_crowd := 0                    # frames the player has spent within 2 m of the boss (decays)
 var DMG_X := 1.0                   # v2 boss 8: x1.35 damage, 1500 HP, delayed slice (calibrated: boss 6 is won 50% by a trained agent)
 var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
 var HARD := false                   # boss v2: faster tracking, roll reading, shockwaves, whirlwind, shorter recoveries
@@ -137,7 +140,8 @@ func _ready():
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
-            if kv[0] == "boss" and kv[1] == "8":
+            if kv[0] == "boss" and kv[1] == "9": STOMP = true
+            if kv[0] == "boss" and kv[1] in ["8", "9"]:
                 BOSS8 = true; HARD = true; FAIR = true; HIT_R = 0.6; WHIRL_WIND = true
             elif kv[0] == "tlimit": TLIMIT = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
@@ -247,7 +251,7 @@ var ALIAS_B := {"Idle": "HeavyIdle", "2H_Melee_Idle": "HeavyIdle", "Walking_D_Sk
     "2H_Melee_Attack_Slice": "Heavy2", "2H_Melee_Attack_Chop": "Heavy1", "2H_Melee_Attack_Spin": "HeavyUppercut",
     "2H_Melee_Attack_Stab": "Stab1", "1H_Melee_Attack_Jump_Chop": "HeavyRelease", "2H_Melee_Attack_Spinning": "HeavySpin",
     "1H_Melee_Attack_Slice_Diagonal": "SlashH_L2R", "1H_Melee_Attack_Stab": "Stab1", "1H_Melee_Attack_Chop": "Slash3",
-    "Dualwield_Melee_Attack_Slice": "SlashH_R2L"}
+    "Dualwield_Melee_Attack_Slice": "SlashH_R2L", "Stomp_AoE": "HeavyJumpAttack"}
 
 func dress(actor: Node, armor: String, helm: String, helmed: bool):
     var M := {"Armor": load(armor), "Helm": load(helm), "Eyes": load("res://assets/characters/eyes.tres"),
@@ -508,6 +512,8 @@ func boss_choose():
         start_move(b_queue.pop_front()); return
     if b_recover > 0:
         b_state = "idle"; b_t = 0; return
+    if STOMP and b_crowd > 30 and rng.randf() < 0.7:     # v2 boss 8: punishes standing under it (v2 boss 9 = boss 8 + this stomp)
+        b_crowd = 0; b_queue = ["stomp"]; start_move(b_queue.pop_front()); return
     var healing := p_state == "heal"
     if healing and d < 10.0:
         b_queue = (["d_stab"] if d < 6.0 else ["d_leap"]) if DUEL else (["stab"] if d < 6.0 else ["leap"])
@@ -538,6 +544,7 @@ func start_move(m: String):
     else: b_lunge = clamp(min(float(mv["lunge"]), d - (1.4 if DUEL else 1.6)), 0.0, 6.0)
 
 func step_boss():
+    b_crowd = b_crowd + 1 if (p_pos - b_pos).length() < 2.0 else max(0, b_crowd - 2)
     b_t += 1
     if b_stun > 0:
         b_stun -= 1; b_anim = "Hit_B"; b_anim_t = min(anim_len(b_ap, "Hit_B") * 0.6, b_t * DT * 0.25)

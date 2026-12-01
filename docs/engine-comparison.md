@@ -771,3 +771,12 @@ arena v2 (humanoids), then the planner acting on detector + threat-net outputs i
 
 Arena v2 videos (fresh fights, boss 6 rules, agent trained 60 fights from scratch): two wins with 60 HP left
 (videos/arena_v2_fresh_win_A.mp4, _B.mp4). Boss 8 training (harder): 38 wins in the first 138 fights over 3 seeds.
+
+## H21 spec (written before any run): an environment that punishes point-blank play (v2 boss 9)
+The visual critic's "glued to the boss" claim was false in the old arena (3% of time < 2 m) but TRUE in arena v2: the
+v2 agent spends 54% of its free time within 2 m and wins by trading (light attack 35% of all frames, critic 3/10 on a
+fresh win, results/critic/v2_winA.json). Real souls bosses make standing under them costly (kicks, stomps, AoE).
+Boss 9 = boss 8 + a stomp shockwave whenever the player has stayed within 2 m for ~1 s (70% chance at the next choice).
+Protocol: from scratch, 3 seeds x 60 fights, compare with boss 8 (same rules minus the stomp). Report the distance
+distribution, punish rate, damage, wins, and the visual critic score on a fresh win. Prediction: time < 2 m falls below
+30% and the critic score rises; damage may fall.
