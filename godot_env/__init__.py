@@ -2,7 +2,7 @@
 import json, os, socket, subprocess, time
 
 GODOT = os.environ.get("GODOT_BIN", "/tmp/claude-0/-home-user/6cc5a81c-ef61-58a1-9717-ae3548be89e0/scratchpad/engines/Godot_v4.3-stable_linux.x86_64")
-PROJECT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "godot_arena")
+PROJECT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.environ.get("ARENA_PROJECT", "godot_arena"))   # ARENA_PROJECT=godot_arena2: humanoid souls arena (v2)
 N_BTN = 6
 NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY = range(6)
 
