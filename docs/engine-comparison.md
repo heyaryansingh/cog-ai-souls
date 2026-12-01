@@ -583,6 +583,9 @@ lr (H7), lr + REACT 2, lr + REACT 2 + honest. Report last-30 damage, wins, and t
 Hypothesis: damage drops (realism costs), and the human gap shrinks (roll lead and punish delay move toward humans).
 
 ## H14: neural world model vs count tables (scripts/wm_neural.py, results/wm_neural.json)
+**Superseded (leak found):** the network inputs included "took damage on this step", which happens after step t and
+is adjacent to the hit target; the count tables had no such input. Numbers below are void; see H14b for the rerun
+with only past damage as input.
 Data: all boss-3 (v3) per-step traces (0.1 s steps), train seeds 1-2 (388 fights, 273k steps), test seed 3 (194
 fights, 133k steps). Targets: the boss's move at the next step, and "I take damage within the next 0.3 s".
 | model | next-move log-loss | hit log-loss | hit AUC |

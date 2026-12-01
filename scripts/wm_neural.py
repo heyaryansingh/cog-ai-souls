@@ -42,7 +42,9 @@ def featurise(F, ACTS):
             me = ME.index(r["me"]) if r["me"] in ME else 0
             x[i, m] = 1; x[i, len(MOVES) + me] = 1; x[i, len(MOVES) + len(ME) + ACTS.index(r["act"])] = 1
             j = len(MOVES) + len(ME) + len(ACTS)
-            x[i, j:j + 5] = [min(r["boss_t"], 3) / 3, min(r["d"], 12) / 12, r.get("side", 0), r["hp"] / 100, float(r["took"] > 0)]
+            # only what is known at step t: the damage I took on the *previous* step (row t's "took" happens after t)
+            x[i, j:j + 5] = [min(r["boss_t"], 3) / 3, min(r["d"], 12) / 12, r.get("side", 0) / 180.0, r["hp"] / 100,
+                             float(i > 0 and f[i - 1]["took"] > 0)]
             nxt = f[min(i + 1, n - 1)]["boss"]; ym[i] = MOVES.index(nxt) if nxt in MOVES else 0
             yh[i] = float(any(f[k]["took"] > 0 for k in range(i + 1, min(i + 4, n))))
             ct.append((m, min(int(r["boss_t"] / 0.2), 15), min(int(r["d"] / 0.5), 17), me))
@@ -124,5 +126,5 @@ if __name__ == "__main__":
     out["counts"] = counts_eval(tr[3], tr[1], tr[2], te[3], te[1], te[2]); print("count tables  next-move LL %.3f  hit LL %.3f  hit AUC %.3f" % out["counts"])
     r = train_eval(tr[0], tr[1], tr[2], te[0], te[1], te[2], rec=False); out["mlp"] = r[:3]; print("MLP (no memory) next-move LL %.3f  hit LL %.3f  hit AUC %.3f" % r[:3])
     r = train_eval(tr[0], tr[1], tr[2], te[0], te[1], te[2], rec=True); out["gru"] = r[:3]; print("GRU world model next-move LL %.3f  hit LL %.3f  hit AUC %.3f" % r[:3])
-    torch.save(r[3].state_dict(), "results/wm_neural_gru.pt")
-    json.dump(dict(tags=tags, **out), open("results/wm_neural.json", "w"), indent=1)
+    torch.save(dict(state=r[3].state_dict(), acts=ACTS, d_in=tr[0][0].shape[1]), os.environ.get("WMN_OUT", "results/wm_neural_gru.pt"))
+    json.dump(dict(tags=tags, **out), open(os.environ.get("WMN_JSON", "results/wm_neural.json"), "w"), indent=1)
