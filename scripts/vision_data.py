@@ -24,7 +24,7 @@ for k in range(a.k0, a.k0 + a.fights):
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0; st = 0; fr = []
     while not o["done"] and st < a.max:
         if st % a.every == 0:
-            path = os.path.join(a.out, f"f{k}_{st:05d}.png"); box = g.shot(path)
+            path = os.path.abspath(os.path.join(a.out, f"f{k}_{st:05d}.png")); box = g.shot(path)  # abspath: Godot runs in godot_arena/
             bxy, pxy = np.array(o["boss_xy"]), np.array(o["player_xy"]); d = float(np.linalg.norm(bxy - pxy))
             rel = np.arctan2(*(pxy - bxy)[::-1]) - (np.pi / 2 - o["boss_yaw"])
             fr.append(dict(img=os.path.basename(path), fight=k, step=st, boss=o["boss_move"], boss_t=round(o["boss_anim_time"], 3),

@@ -563,6 +563,29 @@ boss 6 with library {v3ac_s1, b7ac_s1} vs H4's b6ac arm (first 30 fights).
 Report: damage in fights 1-15 and 16-30, wins, fight of first win, posterior trajectory. Success: fights 1-15 damage
 higher at seed level (one-sided Mann-Whitney p < 0.05) on both bosses, and no loss in fights 16-30.
 
+## H11 result: theory of mind gives a large head start, then over-confidence costs (6 seeds x 30 fights per boss)
+| | boss 6 f1-15 | boss 6 f16-30 | boss 7 f1-15 | boss 7 f16-30 |
+|---|---|---|---|---|
+| ToM (library of 2 other bosses) | **0.306** | 0.322 | **0.212** | 0.232 |
+| from scratch (animation clock) | 0.116 | 0.247 | 0.106 | 0.306 |
+| one-sided Mann-Whitney p (ToM > scratch) | **0.001** | 0.12 | **0.002** | 0.97 |
+
+Primary criterion met on both bosses: borrowing a similar boss's mind more than doubles damage in the first 15 fights
+(every ToM seed beats every scratch seed on boss 6). The "no loss later" criterion fails on boss 7: by fights 16-30 the
+scratch agent overtakes (0.31 vs 0.23). The posterior is the reason: it collapses to probability 1.0 on one hypothesis
+within one or two fights and never moves again, and it sometimes locks onto the wrong one. Boss 7 seeds 3 and 4 locked
+onto v3 instead of boss 6 (its parent) and are the two worst seeds in fights 16-30 (0.19, 0.18); the seeds that locked
+onto boss 6 reach 0.22-0.30. On boss 6 the posterior split between v3 (1 seed) and boss 7 (5 seeds). Two causes:
+consecutive move choices are scored as independent evidence (hundreds of them, so the likelihood ratio explodes), and
+the borrowed pseudo-counts never fade, so a wrong prior keeps steering the planner. This is the textbook failure of
+Bayesian policy reuse with a misspecified library: confident, fast, and stuck.
+
+## H11b spec (written before any run): tempered, fading theory of mind
+Same protocol and library as H11, two changes: move-choice evidence tempered x0.2 (LP_TOM_TT; hits stay x0.05) so the
+posterior can still move after a few fights, and the borrowed prior halves every 8 fights (LP_TOM_HALF) so own data
+takes over. Success: keeps the fights 1-15 gain over scratch (p < 0.05 on both bosses) AND fights 16-30 not worse than
+scratch (two-sided p > 0.1 and mean within 0.03) on both bosses.
+
 ## H12 spec (written before any run): LLM strategist in the training loop (godot_env/llm_strategist.py, LP_LLMSTRAT)
 Every 5 fights, Claude (headless) gets a factual debrief computed by the agent (which boss move hit me and what I was
 doing, roll timing buckets vs each move's learned strike time with failure counts, my attacks landed / traded, the

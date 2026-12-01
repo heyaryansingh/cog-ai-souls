@@ -57,6 +57,10 @@ class BossToM:
         self.k = float(os.environ.get("LP_TOM_K", 3.0))        # pseudo-frames per hit-table cell
         self.kt = float(os.environ.get("LP_TOM_KT", 5.0))      # pseudo-counts per next-move context
         self.ts = os.environ.get("LP_TOM_TS", "0") == "1"
+        # H11b: temper the move-choice evidence too (consecutive choices are not independent evidence about "which
+        # boss"), and let the borrowed prior fade with own experience (half-life in fights; 0 = never fades)
+        self.tt = float(os.environ.get("LP_TOM_TT", 1.0))
+        self.half = float(os.environ.get("LP_TOM_HALF", 0)); self.k0, self.kt0, self.nf = self.k, self.kt, 0
         self.rng = np.random.default_rng(seed)
         self.n_trans = 0; self.n_hit = 0; self.draw = None
         self.hist = []
@@ -75,8 +79,8 @@ class BossToM:
         return (c.get(a, 0) + 0.5) / (tot + 0.5 * nA)
 
     def obs_trans(self, ctx, a):
-        for j, wm in enumerate(self.models): self.ll[j] += np.log(self._p_next(wm, ctx, a))
-        self.ll[-1] += np.log(1.0 / 8)
+        for j, wm in enumerate(self.models): self.ll[j] += self.tt * np.log(self._p_next(wm, ctx, a))
+        self.ll[-1] += self.tt * np.log(1.0 / 8)
         self.n_trans += 1
 
     def obs_hit(self, a, ti, di, ai, hit):
@@ -89,6 +93,9 @@ class BossToM:
 
     def end_fight(self):
         self.hist.append(dict(zip(self.names + ["unknown"], np.round(self.w(), 3).tolist())))
+        self.nf += 1
+        if self.half > 0:
+            f = 0.5 ** (self.nf / self.half); self.k, self.kt = self.k0 * f, self.kt0 * f
 
     # -- prior for the planner ---------------------------------------------------------------------------------
     def refresh_draw(self):
