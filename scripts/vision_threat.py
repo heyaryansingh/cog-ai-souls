@@ -22,7 +22,7 @@ def load(src):
         if any(s is None for s in seq): continue
         X.append(np.stack([np.asarray(Image.open(os.path.join(src, s["img"])).convert("L").resize((160, 90)), np.uint8) for s in seq]))
         Y.append((MOVES.index(r["boss"]) if r["boss"] in MOVES else 0, min(r["boss_t"], 3) / 3, min(r["d"], 12) / 12,
-                  np.sin(np.radians(r["side"])), np.cos(np.radians(r["side"])), r.get("threat", 0.0)))
+                  np.sin(np.radians(r["side"])), np.cos(np.radians(r["side"])), np.nan if r.get("threat") is None else r["threat"]))
     return np.stack(X), np.array(Y, np.float32)
 
 
@@ -43,9 +43,9 @@ def auc(y, p):
 
 
 if __name__ == "__main__":
-    trX, trY = load(sys.argv[1]); teX, teY = load(sys.argv[2]); print("train", len(trX), "test", len(teX), "threat rate", trY[:, 5].mean())
+    trX, trY = load(sys.argv[1]); teX, teY = load(sys.argv[2]); print("train", len(trX), "test", len(teX), "threat rate", np.nanmean(trY[:, 5]))
     net = Net(); opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
-    pw = torch.tensor((1 - trY[:, 5].mean()) / max(trY[:, 5].mean(), 1e-3))
+    tr_rate = np.nanmean(trY[:, 5]) if (~np.isnan(trY[:, 5])).any() else 0.05; pw = torch.tensor((1 - tr_rate) / max(tr_rate, 1e-3))
     rng = np.random.default_rng(0)
     for ep in range(EP):
         net.train(); idx = rng.permutation(len(trX))
@@ -54,7 +54,7 @@ if __name__ == "__main__":
             if rng.random() < 0.5: x = x.flip(-1); y = y.clone(); y[:, 3] = -y[:, 3]       # mirror: bearing flips side
             lm, lr, lt = net(x)
             loss = nn.functional.cross_entropy(lm, y[:, 0].long()) + 4 * nn.functional.mse_loss(lr, y[:, 1:5]) + \
-                nn.functional.binary_cross_entropy_with_logits(lt, y[:, 5], pos_weight=pw)
+                (nn.functional.binary_cross_entropy_with_logits(lt, y[:, 5].nan_to_num(0), pos_weight=pw, reduction="none") * ~y[:, 5].isnan()).mean()
             opt.zero_grad(); loss.backward(); opt.step()
     net.eval(); P = []
     with torch.no_grad():
@@ -68,6 +68,6 @@ if __name__ == "__main__":
                boss_t_mae_s=float(np.abs(lr[:, 0] - teY[:, 1]).mean() * 3), boss_t_mae_s_mean=float(np.abs(trY[:, 1].mean() - teY[:, 1]).mean() * 3),
                dist_mae_m=float(np.abs(lr[:, 1] - teY[:, 2]).mean() * 12), dist_mae_m_mean=float(np.abs(trY[:, 2].mean() - teY[:, 2]).mean() * 12),
                bearing_mae_deg=float(np.degrees(np.abs(np.angle(np.exp(1j * (np.arctan2(lr[:, 2], lr[:, 3]) - np.arctan2(teY[:, 3], teY[:, 4]))))).mean())),
-               threat_auc=auc(teY[:, 5], lt), threat_rate=float(teY[:, 5].mean()))
+               threat_auc=auc(teY[ok, 5], lt[ok]) if (ok := ~np.isnan(teY[:, 5])).sum() else None, threat_n=int(ok.sum()), threat_rate=float(np.nanmean(teY[:, 5])) if ok.sum() else None)
     print(json.dumps(out, indent=1)); os.makedirs("results/vision", exist_ok=True)
     json.dump(out, open("results/vision/threat_net.json", "w"), indent=1); torch.save(net.state_dict(), "results/vision/threat_net.pt")

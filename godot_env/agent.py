@@ -80,6 +80,11 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0
     steps = 0
     react = int(os.environ.get("LP_REACT", 0)); from collections import deque; hist = deque([oo], maxlen=react + 1)
+    # H18: affect. Arousal z jumps by 1 each time I am hit and decays (half-life LP_TILT_HL s). Players who were just
+    # hit play scared: more weight on not being hit again, and rolls released earlier (panic); LP_TILT = gain.
+    tilt = float(os.environ.get("LP_TILT", 0)); z = 0.0; hl = float(os.environ.get("LP_TILT_HL", 3.0))
+    risk0 = float(os.environ.get("LP_RISK", 2.5)); lr0 = float(os.environ.get("LP_LATEROLL", 0))
+    jit = float(os.environ.get("LP_JITTER", 0))     # H18: motor timing noise: a press slips by one step with prob jit
     while not o["done"] and steps < max_steps:
         if scout:
             d = np.linalg.norm(oo["boss_xy"] - oo["player_xy"]); want = [2.0, 3.5, 6.0][(steps // 100) % 3]
@@ -93,18 +98,26 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
                 seen = dict(seen, free=oo["free"], player_act=oo["player_act"], player_act_t=oo["player_act_t"],
                             stamina=oo["stamina"], player_xy=oo["player_xy"], flasks=oo["flasks"], player_hp=oo["player_hp"])
             else: seen = oo
+            if tilt > 0:
+                os.environ["LP_RISK"] = str(risk0 * (1 + tilt * z))
+                if lr0 > 0: os.environ["LP_LATEROLL"] = str(lr0 + 0.15 * min(z, 1.0) * tilt)
             a = pl.decide(seen, acts_for(seen)) if oo["free"] else NONE
+            if jit > 0 and a % N_BUTTONS != 0 and rng.random() < jit: a = (a // N_BUTTONS) * N_BUTTONS   # keep moving, press slips
         wm.note_dir(a)
         p_raw, ga = o, to_godot(a)
         o = g.step(ga, DT); steps += 1
         if GM is not None:                     # H15b: recurrent boss-mind filter, fed the raw step
             GM.step(p_raw, ga, o); nd = GM.next_dist()
             wm.gru_next = {MOVE_IDS[k]: v for k, v in nd.items() if k in MOVE_IDS and v > 0.01} if nd else None
+        if tilt > 0: z = z * 0.5 ** (DT / 30.0 / hl) + float(o["player_hp"] < p_raw["player_hp"] - 0.5)
         oo = convert(o); hist.append(oo)
         ob = hist[0] if react else oo          # the mind (world model, boss clock) runs on delayed perception
         wm.observe(ob, pl.o_prev)
         if deb is not None: deb.step(ob, pl.o_prev, NAMES, wm, lambda x: ACT_NAME.get(x, "other"))
         pl.o_prev = ob
+    if tilt > 0:                                # restore the base dials (the next fight re-reads them)
+        os.environ["LP_RISK"] = str(risk0)
+        if lr0 > 0: os.environ["LP_LATEROLL"] = str(lr0)
     return dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
                 boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), steps=steps,
                 anims=len(wm.lib), hits=int(sum(h.sum() for h in wm.hh.values())))

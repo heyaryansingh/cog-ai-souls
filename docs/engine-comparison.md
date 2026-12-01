@@ -673,3 +673,27 @@ an idle penalty) on boss 6, scored against the pro reference.
 Boss 6, 6 seeds x 60: roll cutoff 0.2 s (the pro median) vs 0.4 s (b6lr, 40.5%). Report last-30 damage and wins
 (seed level) and, from 10 fresh-fight evals per seed, the gap to the pro reference. Hypothesis: closer to pros
 (roll lead), damage not lower than b6lr.
+
+## H15b interim (4 of 6 seeds, not a result yet)
+GRU next-move prior in imagination (trained on boss 6 traces): last-30 damage 0.451 (3 wins) vs b6lr 0.456 on the same
+4 seeds. No effect so far; the GRU trained on v3 traces is lower (0.372). Final call when seeds 5-6 finish.
+
+## H17 spec: vision perception (pixels -> situation)
+Data: the arena renders each 0.2 s frame at 320x180 with engine labels (projected boss / player / boss-weapon boxes,
+boss move and time into it, distance, my bearing, threat = I am hit during the next 0.3 s); scripts/vision_data.py.
+Train seed 1 fights, test seed 2 fights (different fights). (a) YOLOv8n fine-tuned for boss / player / weapon boxes:
+report mAP50 per class and ms per frame (scripts/vision_yolo.py). (b) a 5-layer CNN on 3 stacked frames predicting move,
+move clock, distance, bearing and threat (scripts/vision_threat.py): report vs trivial baselines and ms per frame. Fight
+700 threat labels are void (logged only on captured steps; fixed from fight 701). Then (c) the planner plays from the
+vision outputs instead of told state; success = keeps >= 75% of told-state damage on fresh fights.
+Zero-shot check on real Elden Ring frames (OWLv2, scripts/owl_detect.py): finds Margit (0.55) and the player's sword,
+misses the player body, takes a HUD flask icon for a sword on a Godrick frame; ~20 s per frame on this CPU, so
+open-vocabulary detection is a labelling tool, not a perception loop.
+
+## H18 spec (written before any run): affect and motor noise
+Players who were just hit play scared: they roll earlier and more and stop attacking for a moment. LP_TILT=g: an
+arousal state z jumps by 1 per hit taken and halves every 3 s; risk weight x (1 + g z), and the roll cutoff is relaxed
+by 0.15 s x min(z, 1) x g (panic rolls). LP_JITTER=p: a button press slips by one 0.1 s step with probability p (human
+timing variability ~50-100 ms). Protocol: b6lr models, 3 seeds x 10 fresh fights (k0 400) as H8's b6lr_ev, with
+g = 1, p = 0.1. Report damage, wins and the seven human-gap features vs pros and regular players (H16). Success:
+human gap to regular players lower than b6lr_ev without losing more than 0.05 damage.

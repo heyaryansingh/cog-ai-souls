@@ -25,7 +25,7 @@ def export(src, split):
         for c, k in ((0, "boss_box"), (1, "player_box")):
             if r.get(k) and (b := yolo_box(r[k])): lines.append((c, b))
         wp = r.get("weapon")
-        if wp and len(wp) == 2:                     # blade endpoints -> box padded by 6 px
+        if wp and len(wp) == 2 and all(q is not None for q in wp):                  # blade endpoints -> box padded by 6 px
             (ax, ay), (bx, by) = wp
             if (b := yolo_box([min(ax, bx) - 6, min(ay, by) - 6, max(ax, bx) + 6, max(ay, by) + 6])): lines.append((2, b))
         shutil.copy(img, f"{OUT}/images/{split}/{name}")
