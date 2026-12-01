@@ -198,6 +198,8 @@ class WorldModel:
                 self.body.setdefault(p["key"], []).append((np.array(p["disp"]), len(p["disp"])))
                 if p["key"][0] in (LIGHT, HEAVY) and 0 <= p["bhp"] - o["boss_hp"] <= 150:
                     self.land.setdefault(p["key"][0], []).append((p["d0"], p["bhp"] - o["boss_hp"]))
+                if p["key"][0] == LIGHT:
+                    self.tries = (getattr(self, "tries", []) + [(p["d0"], float(p["bhp"] - o["boss_hp"] > 0.5))])[-400:]
                 self._press = None
 
     def note_dir(self, a):
@@ -462,6 +464,15 @@ class LearnedPlanner:
             if mode == "engage": self.d_target = 1.6
             else: self.d_target = D; bout_noatk = True
         reach = float(os.environ.get("LP_REACH", 0))
+        if os.environ.get("LP_REACH_LEARN") == "1":
+            # H22: learn my own reach (arena v2's humanoid sword is shorter than the told 2.2 m: 66% of swings started
+            # at ~2 m whiffed). Reach = farthest 0.25 m distance bin where >= half of my light attacks landed (>= 6 tries)
+            L = self.wm.land.get(LIGHT, []); tries = getattr(self.wm, "tries", [])
+            if len(tries) >= 20:
+                bins = {}
+                for d0, ok in tries: b = round(d0 * 4) / 4; q = bins.setdefault(b, [0, 0]); q[0] += 1; q[1] += ok
+                good = [b for b, q in bins.items() if q[0] >= 6 and q[1] / q[0] >= 0.5]
+                if good: reach = max(good) + 0.125
         if bout_noatk:
             acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
         if reach > 0 and float(np.linalg.norm(o["boss_xy"] - o["player_xy"])) > reach:   # no swings at empty air
