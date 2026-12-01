@@ -76,6 +76,7 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400, deb=None):
     o = g.reset(seed); oo = convert(o); pl.o_prev = None; wm.cur = None; wm._press = None; wm.refresh()
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0
     steps = 0
+    react = int(os.environ.get("LP_REACT", 0)); from collections import deque; hist = deque([oo], maxlen=react + 1)
     while not o["done"] and steps < max_steps:
         if scout:
             d = np.linalg.norm(oo["boss_xy"] - oo["player_xy"]); want = [2.0, 3.5, 6.0][(steps // 100) % 3]
@@ -84,12 +85,19 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400, deb=None):
             else:
                 a = (1 if d > want + 0.5 else 5 if d < want - 0.5 else int(rng.choice([3, 7]))) * N_BUTTONS
         else:
-            a = pl.decide(oo, acts_for(oo)) if oo["free"] else NONE
+            if react:                      # H13: human reaction delay: decide on what was seen `react` steps ago,
+                seen = hist[0]             # but my own body state (free to act, stamina, HP) is felt now
+                seen = dict(seen, free=oo["free"], player_act=oo["player_act"], player_act_t=oo["player_act_t"],
+                            stamina=oo["stamina"], player_xy=oo["player_xy"], flasks=oo["flasks"], player_hp=oo["player_hp"])
+            else: seen = oo
+            a = pl.decide(seen, acts_for(seen)) if oo["free"] else NONE
         wm.note_dir(a)
         o = g.step(to_godot(a), DT); steps += 1
-        oo = convert(o); wm.observe(oo, pl.o_prev)
-        if deb is not None: deb.step(oo, pl.o_prev, NAMES, wm, lambda x: ACT_NAME.get(x, "other"))
-        pl.o_prev = oo
+        oo = convert(o); hist.append(oo)
+        ob = hist[0] if react else oo          # the mind (world model, boss clock) runs on delayed perception
+        wm.observe(ob, pl.o_prev)
+        if deb is not None: deb.step(ob, pl.o_prev, NAMES, wm, lambda x: ACT_NAME.get(x, "other"))
+        pl.o_prev = ob
     return dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
                 boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), steps=steps,
                 anims=len(wm.lib), hits=int(sum(h.sum() for h in wm.hh.values())))

@@ -573,3 +573,11 @@ Protocol: boss 6 from scratch, 6 seeds x 60 fights (+3 scout), same fight seeds 
 wins at seed level with b6ac (fixed defaults, 27.1%), b6lr (fixed 0.4 s cutoff, 40.5%) and H10's Thompson cutoff.
 Success: beats b6ac (one-sided Mann-Whitney p < 0.05); stretch: not worse than b6lr. All prompts and replies are
 logged in results/llmstrat/ for a qualitative read of the hypotheses.
+
+## H13 spec (written before any run): human reaction delay (LP_REACT) + honest perception
+LP_REACT=k: the agent's mind runs k steps (0.1 s each) behind the world: the world model, the boss clock and the
+planner's view of the boss all use the observation from k steps ago; only the agent's own body state (free to act,
+stamina, HP, position) is current. k = 2 (200 ms, a typical human visual reaction). Honest perception (--honest 0.03:
+the move is recognised from noisy poses, not told) on top. Protocol: boss 6, 6 seeds x 60, all with the 0.4 s cutoff:
+lr (H7), lr + REACT 2, lr + REACT 2 + honest. Report last-30 damage, wins, and the human gap of fresh-fight evals.
+Hypothesis: damage drops (realism costs), and the human gap shrinks (roll lead and punish delay move toward humans).
