@@ -549,3 +549,16 @@ on boss 7, which was built to punish rolling late, so the 0.4 s rule is not over
 (2) equally, boss 7 did not separate fixed from learned timing, so it is a weaker held-out test than intended. The
 double swing seems to be dodged by the second roll whatever the first roll's timing. Damage taken is not in the
 training logs (end HP only); eval runs with traces are needed for it. Rule 2 and Thompson-cutoff arms still running.
+
+## H11 spec (written before any run): theory of mind across bosses (arena3d/boss_tom.py, LP_TOM)
+The agent holds hypotheses "this boss thinks like boss j" (each a previously trained world model: move-choice policy
+given my behaviour + hit timing) plus an "unknown boss" hypothesis, and does Bayesian inference over them online from
+the boss's move choices and from hits on my vulnerable frames (tempered x0.05). The posterior predictive is mixed into
+its own counts as pseudo-data (3 pseudo-frames per hit-table cell, 5 pseudo-counts per next-move context), so own
+experience takes over as it accumulates. Smoke test: boss 7 is identified as "like boss 6" (p = 0.95) after one
+scout fight.
+Protocol: from scratch, same seeds and fight seeds as the baselines, 6 seeds x 30 fights (+3 scout):
+boss 7 with library {v3ac_s1, b6ac_s1} vs H9's animation-clock arm (first 30 fights);
+boss 6 with library {v3ac_s1, b7ac_s1} vs H4's b6ac arm (first 30 fights).
+Report: damage in fights 1-15 and 16-30, wins, fight of first win, posterior trajectory. Success: fights 1-15 damage
+higher at seed level (one-sided Mann-Whitney p < 0.05) on both bosses, and no loss in fights 16-30.

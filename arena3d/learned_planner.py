@@ -106,6 +106,7 @@ class WorldModel:
                 k = (a, min(tau // self.tb, NT - 1), min(int(np.linalg.norm(rel) / DB), ND - 1),
                      int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB)
                 self.hn.setdefault(a, np.zeros((NT, ND, AB)))[k[1:]] += 1
+                if getattr(self, "tom", None) is not None: self.tom.obs_hit(a, k[1], k[2], k[3], hit)
                 if hit:
                     self.hh.setdefault(a, np.zeros((NT, ND, AB)))[k[1:]] += 1
                     s = self.dmg.setdefault(a, [0.0, 0]); s[0] += o_prev["player_hp"] - o["player_hp"]; s[1] += 1
@@ -171,6 +172,10 @@ class WorldModel:
         self.lib.setdefault(c["a"], []).append((np.array(c["path"]), np.array(c["dyaw"]), len(c["path"]), np.array(c.get("ta", []))))
         if len(self.lib[c["a"]]) > 200: self.lib[c["a"]].pop(0)
         t = self.trans.setdefault(c["ctx"], {}); t[c["a"]] = t.get(c["a"], 0) + 1
+        tom = getattr(self, "tom", None)
+        if tom is not None:                    # H11: score this choice under every boss hypothesis
+            tom.obs_trans(c["ctx"], c["a"])
+            if tom.n_trans % 10 == 0: self._refresh_tab()
         t2 = self.trans2.setdefault((c.get("p2", 200),) + c["ctx"], {}); t2[c["a"]] = t2.get(c["a"], 0) + 1
         self.prev2, self.prev = self.prev, c["a"]
 
@@ -197,7 +202,12 @@ class WorldModel:
 
     # -- derived tables ------------------------------------------------------------------------------------
     def refresh(self):
+        self._refresh_tab()
+
+    def _refresh_tab(self):
         self.tab = {}; self._strike = {}
+        tom = getattr(self, "tom", None)
+        if tom is not None: tom.refresh_draw()
         sm = {}
         for a, n in self.hn.items():
             h = self.hh.get(a, np.zeros_like(n))
@@ -211,8 +221,14 @@ class WorldModel:
             PN = sum(sm[a][0] for a in atk); PH = sum(sm[a][1] for a in atk)
             self.pool = (PH + 0.05 * 0.5) / (PN + 0.5)
         for a, (ns, hs) in sm.items():
-            if self.pool is not None: self.tab[a] = (hs + k * self.pool) / (ns + k)
+            pt = tom.prior_tab(a) if tom is not None else None
+            if pt is not None: self.tab[a] = (hs + tom.k * pt) / (ns + tom.k)     # H11: borrowed from similar bosses
+            elif self.pool is not None: self.tab[a] = (hs + k * self.pool) / (ns + k)
             else: self.tab[a] = (hs + 0.05 * 0.5) / (ns + 0.5)      # weak prior 5% where unseen
+        if tom is not None:
+            for a in tom.known_moves() - set(sm):
+                pt = tom.prior_tab(a)
+                if pt is not None: self.tab[a] = pt
         self.mdmg = {a: s[0] / s[1] for a, s in self.dmg.items() if s[1]}
         w = [v for k, v in self.walk if k == NONE]; g = [v for k, v in self.walk if k == GUARD]
         self.v_walk = float(np.median(w)) if w else 0.12; self.v_guard = float(np.median(g)) if g else 0.06
@@ -229,6 +245,9 @@ class WorldModel:
     def sample_next(self, prev, d, uc, prev2=None):
         ctx = (prev, int(d > 2.5) + int(d > 5.0), uc)
         c = dict(self.trans.get(ctx, {}))
+        tom = getattr(self, "tom", None)
+        if tom is not None:
+            for a, n in tom.prior_next(ctx).items(): c[a] = c.get(a, 0) + n
         if prev2 is not None and os.environ.get("LP_ORDER2", "0") == "1":   # second order: the boss's string so far
             c2 = {}
             for k, v in self.trans2.items():

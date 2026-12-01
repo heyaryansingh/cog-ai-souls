@@ -103,6 +103,9 @@ def main():
     rng = np.random.default_rng(a.seed)
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
     MOVE_IDS.update(getattr(wm, "move_ids", {}))      # the model's move names -> ids (ids are only meaningful with it)
+    if os.environ.get("LP_TOM"):          # H11: library of other bosses' models as hypotheses about this boss
+        from arena3d.boss_tom import BossToM
+        wm.tom = BossToM(os.environ["LP_TOM"].split(","), MOVE_IDS, seed=a.seed)
     pl = LearnedPlanner(wm, seed=a.seed, K=a.K, H=a.H)
     if os.environ.get("LP_PIKL_REF", "").endswith(".pkl") and float(os.environ.get("LP_PIKL", 0)) > 0:
         pl.prior = pickle.load(open(os.environ["LP_PIKL_REF"], "rb"))
@@ -125,12 +128,16 @@ def main():
             arm = max(wm.tscut, key=lambda c: draw(c, wm.tscut[c]))
             os.environ["LP_LATEROLL"] = str(arm)
         r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)
+        if getattr(wm, "tom", None) is not None:
+            wm.tom.end_fight(); r["tom"] = wm.tom.hist[-1]
         if arm is not None:
             rew = r["dmg"] + 0.3 * r["player_hp"] / 100.0
             v = wm.tscut[arm]; v[0] += 1; v[1] += rew; v[2] += rew * rew; r["cut"] = arm
         print(json.dumps(r), flush=True)
         if log: log.write(json.dumps(r) + "\n"); log.flush()
-    if a.save: wm.move_ids = dict(MOVE_IDS); pickle.dump(wm, open(a.save, "wb"))
+    if a.save:
+        wm.move_ids = dict(MOVE_IDS); tom = getattr(wm, "tom", None); wm.tom = None
+        pickle.dump(wm, open(a.save, "wb")); wm.tom = tom
     g.close()
 
 
