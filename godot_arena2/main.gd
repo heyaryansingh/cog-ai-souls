@@ -17,12 +17,24 @@ var S := 2.0                        # boss scale (the Duelist is smaller: a huma
 # player
 const P_HP := 100.0
 const P_ST := 100.0
-const WALK := 3.0
-const GUARD_WALK := 1.5
-const ROLL_F := 24
-const ROLL_I0 := 2
-const ROLL_I1 := 14
-const ROLL_DIST := 3.4
+var WALK := 3.0                     # player body: vars so embodiments (emb=...) can change them
+var GUARD_WALK := 1.5
+var ROLL_F := 24
+var ROLL_I0 := 2
+var ROLL_I1 := 14
+var ROLL_DIST := 3.4
+var EMB := "knight"
+var ATK_SPD := 1.0                  # attack animation speed multiplier
+var DMG_P := 1.0                    # my damage / stance multiplier
+var ST_COST := 1.0                  # stamina cost multiplier
+var SWORD_SC := 1.0                 # weapon scale (reach)
+var P_SC := 1.0                     # body scale (hurtbox, arm reach)
+const EMBODIMENTS := {              # Aryan, Dec 1: "make sure it is versatile across embodiments"
+    "knight": {},
+    "duelist": {"SWORD_SC": 0.7, "ATK_SPD": 1.35, "DMG_P": 0.6, "ROLL_F": 21, "ROLL_I1": 16, "ROLL_DIST": 3.9, "WALK": 3.5, "ST_COST": 0.8},
+    "greatsword": {"SWORD_SC": 1.75, "ATK_SPD": 0.72, "DMG_P": 1.8, "ROLL_F": 30, "ROLL_I0": 3, "ROLL_I1": 12, "ROLL_DIST": 2.8, "WALK": 2.6, "ST_COST": 1.4},
+    "giant": {"P_SC": 1.3, "SWORD_SC": 1.25, "ATK_SPD": 0.9, "DMG_P": 1.2, "ROLL_I1": 12, "ROLL_DIST": 3.2, "WALK": 3.2},
+}
 const HITSTUN_F := 18
 const BUF_F := 10
 const FLASKS := 4
@@ -64,6 +76,8 @@ var NOREAD := false                # boss 7: never reads rolls, but slice and ch
 var WHIRL_WIND := false            # boss 6: the whirl gets a 0.3 s wind-up per loop (on boss 5 its first loop lands on frame 1)
 var BOSS8 := false
 var STOMP := false
+var REALHB := false                  # boss 10 = boss 9 + souls hitboxes: weapon capsule from the elbow to the tip, swept between frames; stomp centred on the boss
+var b_prev_hb := []
 var b_crowd := 0                    # frames the player has spent within 2 m of the boss (decays)
 var DMG_X := 1.0                   # v2 boss 8: x1.35 damage, 1500 HP, delayed slice (calibrated: boss 6 is won 50% by a trained agent)
 var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
@@ -140,15 +154,21 @@ func _ready():
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
-            if kv[0] == "boss" and kv[1] == "9": STOMP = true
-            if kv[0] == "boss" and kv[1] in ["8", "9"]:
+            elif kv[0] == "emb": EMB = kv[1]
+            if kv[0] == "boss" and kv[1] in ["9", "10"]: STOMP = true
+            if kv[0] == "boss" and kv[1] == "10": REALHB = true
+            if kv[0] == "boss" and kv[1] in ["8", "9", "10"]:
                 BOSS8 = true; HARD = true; FAIR = true; HIT_R = 0.6; WHIRL_WIND = true
             elif kv[0] == "tlimit": TLIMIT = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
     if BOSS8:
         DMG_X = 1.35; B_HP = 1500.0; MOVES["slice"]["delay"] = 12
+    if REALHB: DMG_X = 1.0          # boss 10: swings now connect at every range, so the x1.35 that compensated for misses goes
     if DUEL: S = 1.3
+    for k in EMBODIMENTS.get(EMB, {}): set(k, EMBODIMENTS[EMB][k])
+    if REALHB:      # the uppercut clip swung past a standing player at every range (probe: 0/72 hits); use a wide horizontal sweep
+        ALIAS_B["2H_Melee_Attack_Spin"] = "SlashH_R2L"; MOVES["spin"]["speed"] = 0.55
     if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
     if NOREAD:
         MOVES["slice"]["loops"] = 2; MOVES["chop"]["loops"] = 2
@@ -216,10 +236,11 @@ func build_world():
     # template, Unlicense/CC0). The KayKit clip names the fight logic uses are aliased onto the souls clips (ALIAS_*).
     var mlib: AnimationLibrary = load("res://assets/MeleeLib.res")
     player = load("res://assets/characters/mannyquin.glb").instantiate(); add_child(player)
+    player.scale = Vector3.ONE * P_SC
     p_ap = player.find_child("AnimationPlayer", true, false)
     p_skel = player.find_child("GeneralSkeleton", true, false)
     alias_anims(p_ap, mlib, ALIAS_P)
-    p_sword = attach_weapon(p_skel, "RightHand", "Sword", Transform3D(Basis(Vector3(-4.37e-08, 0, -1), Vector3(1, -4.37e-08, -4.37e-08), Vector3(-4.37e-08, -1, 0)), Vector3(0, 0.085, 0.025)), 1.0)
+    p_sword = attach_weapon(p_skel, "RightHand", "Sword", Transform3D(Basis(Vector3(-4.37e-08, 0, -1), Vector3(1, -4.37e-08, -4.37e-08), Vector3(-4.37e-08, -1, 0)), Vector3(0, 0.085, 0.025)), SWORD_SC)
     attach_weapon(p_skel, "LeftHand", "Shield", Transform3D(Basis(Vector3(-4.37e-08, 1, 0), Vector3(-1, -4.37e-08, 0), Vector3(0, 0, 1)), Vector3(0, 0.095, 0.02)), 1.0)
     boss = load("res://assets/characters/mannyquin.glb").instantiate(); boss.scale = Vector3(S, S, S); add_child(boss)
     b_ap = boss.find_child("AnimationPlayer", true, false)
@@ -429,8 +450,8 @@ func turn(y: float, target: float, max_step: float) -> float:
 func p_free() -> bool:
     if p_state in ["idle", "move", "guard"]: return true
     if p_state == "roll": return p_t >= ROLL_F
-    if p_state == "light": return p_t >= 25
-    if p_state == "heavy": return p_t >= 36
+    if p_state == "light": return p_t >= int(25 / ATK_SPD)
+    if p_state == "heavy": return p_t >= int(36 / ATK_SPD)
     if p_state == "heal": return p_t >= 40
     if p_state == "hitstun": return p_t >= HITSTUN_F
     if p_state == "guardbreak": return p_t >= 40
@@ -452,12 +473,12 @@ func player_input(a: int):
         d = p_buf[0]; btn = p_buf[1]; p_buf = []
     if not p_free(): return
     if btn == 1 and p_st > 0:
-        p_state = "roll"; p_t = 0; p_st -= 18.0
+        p_state = "roll"; p_t = 0; p_st -= 18.0 * ST_COST
         p_dir = dir_vec(d if d != 0 else 5)
     elif btn == 2 and p_st > 0:
-        p_state = "light"; p_t = 0; p_st -= 12.0; p_hit_done = false
+        p_state = "light"; p_t = 0; p_st -= 12.0 * ST_COST; p_hit_done = false
     elif btn == 5 and p_st > 0:
-        p_state = "heavy"; p_t = 0; p_st -= 22.0; p_hit_done = false
+        p_state = "heavy"; p_t = 0; p_st -= 22.0 * ST_COST; p_hit_done = false
     elif btn == 4 and p_flasks > 0:
         p_state = "heal"; p_t = 0; p_flasks -= 1
     else:
@@ -483,7 +504,8 @@ func step_player():
             p_pos += p_dir * GUARD_WALK * DT
             p_anim = "Blocking"; p_anim_t = p_t * DT; p_st = min(P_ST, p_st + 15.0 * DT)
         "roll":
-            if p_t <= 16: p_pos += p_dir * (ROLL_DIST / 16.0)
+            var rf := int(16 * ROLL_F / 24.0)
+            if p_t <= rf: p_pos += p_dir * (ROLL_DIST / float(rf))
             var rel := wrapf(atan2(p_dir.x, p_dir.z) - face, -PI, PI)
             if abs(rel) < PI / 4: p_anim = "Dodge_Forward"
             elif abs(rel) > 3 * PI / 4: p_anim = "Dodge_Backward"
@@ -491,7 +513,7 @@ func step_player():
             p_anim_t = min(0.4, p_t * DT * 0.6)
         "light", "heavy":
             var anim := "1H_Melee_Attack_Slice_Horizontal" if p_state == "light" else "1H_Melee_Attack_Chop"
-            var spd := 1.3 if p_state == "light" else 0.9
+            var spd := (1.3 if p_state == "light" else 0.9) * ATK_SPD
             p_anim = anim; p_anim_t = min(anim_len(p_ap, anim), p_t * DT * spd)
         "heal":
             p_anim = "Use_Item"; p_anim_t = min(anim_len(p_ap, "Use_Item"), p_t * DT * 0.9)
@@ -534,7 +556,7 @@ func boss_choose():
 
 func start_move(m: String):
     if BLEND > 0: b_anim = MOVES[m]["anim"]       # switch the clip with the clock (no one-frame restart of the idle clip)
-    b_state = "attack"; b_move = m; b_t = 0; b_anim_t = 0.0; b_hit_done = false; b_serial += 1; b_read = false; b_loop = 0
+    b_state = "attack"; b_move = m; b_t = 0; b_anim_t = 0.0; b_hit_done = false; b_serial += 1; b_read = false; b_loop = 0; b_prev_hb = []
     var mv: Dictionary = MOVES[m]
     b_hold = 0; b_hold_at = -1.0
     if mv.has("delay") and rng.randf() < 0.65:
@@ -598,6 +620,7 @@ func step_boss():
                 if not b_hit_done: boss_hit_check(float(mv["dmg"]) * DMG_X)
                 if HARD and mv.get("ring", false) and b_anim_t + DT * float(mv["speed"]) * spdm > a1 and b_loop == 0:
                     var tip: Vector3 = blade(b_axe, b_skel, "RightHand")[1]
+                    if REALHB and b_move == "stomp": tip = b_pos          # a stomp shakes the ground around the boss
                     rings.append([Vector3(tip.x, 0, tip.z), 0.3, false]); b_loop = 99     # shockwave where the axe lands
             if b_anim_t >= L - 1e-4:
                 if b_queue.size() == 0: b_recover = rng.randi_range(10, 28) if HARD else rng.randi_range(18, 40)
@@ -631,15 +654,38 @@ func step_rings():
             ring_mesh.position = rings[0][0] + Vector3(0, 0.15, 0); ring_mesh.scale = Vector3(rings[0][1], 1.0, rings[0][1])
 
 func body_seg_player() -> Array:
-    return [p_pos + Vector3(0, 0.3, 0), p_pos + Vector3(0, 1.6, 0)]
+    return [p_pos + Vector3(0, 0.3 * P_SC, 0), p_pos + Vector3(0, 1.6 * P_SC, 0)]
 
 func body_seg_boss() -> Array:
     return [b_pos + Vector3(0, 0.4 * S, 0), b_pos + Vector3(0, 1.3 * S, 0)]
 
+func boss_hitbox() -> Array:
+    # [elbow, grip, tip]: the forearm and the whole haft hit too, as in souls games (no safe pocket inside the swing arc)
+    var bl := blade(b_axe, b_skel, "RightHand")
+    var bi := b_skel.find_bone("RightLowerArm")
+    var el: Vector3 = (b_skel.global_transform * b_skel.get_bone_global_pose(bi).origin) if bi >= 0 else bl[0]
+    var hi := b_skel.find_bone("RightHand")
+    var gr: Vector3 = (b_skel.global_transform * b_skel.get_bone_global_pose(hi).origin) if hi >= 0 else bl[0]
+    return [el, gr, bl[1]]
+
+func hb_dist(hb: Array, bs: Array) -> float:
+    return minf(seg_dist(hb[0], hb[1], bs[0], bs[1]), seg_dist(hb[1], hb[2], bs[0], bs[1]))
+
+func boss_hit_dist() -> float:
+    var bs := body_seg_player()
+    if not REALHB:
+        var bl := blade(b_axe, b_skel, "RightHand"); return seg_dist(bl[0], bl[1], bs[0], bs[1])
+    var hb := boss_hitbox(); var dmin := hb_dist(hb, bs)
+    if b_prev_hb.size() == 3:              # swept: also test the in-between poses (a fast swing can't skip over the body)
+        for k in [0.25, 0.5, 0.75]:
+            var mid := [b_prev_hb[0].lerp(hb[0], k), b_prev_hb[1].lerp(hb[1], k), b_prev_hb[2].lerp(hb[2], k)]
+            dmin = minf(dmin, hb_dist(mid, bs))
+    b_prev_hb = hb
+    return dmin
+
 func boss_hit_check(dmg: float):
     render_actors()
-    var bl := blade(b_axe, b_skel, "RightHand"); var bs := body_seg_player()
-    if seg_dist(bl[0], bl[1], bs[0], bs[1]) > HIT_R: return
+    if boss_hit_dist() > HIT_R: return
     b_hit_done = true
     if p_iframes():
         events["dodged"] = true; return
@@ -666,12 +712,12 @@ func player_hit_check():
     if seg_dist(bl[0], bl[1], bs[0], bs[1]) > 0.5 * S * 0.6: return
     p_hit_done = true
     var kind := p_state
-    var dmg: float = P_DMG[kind]
+    var dmg: float = P_DMG[kind] * DMG_P
     if b_stun > 0 and kind == "light" and fwd(b_yaw).dot((p_pos - b_pos).normalized()) > 0.0:
         dmg *= 3.5; b_stun = 1; events["critical"] = true           # riposte ends the stance break
     b_hp -= dmg; events["hit_dealt"] = dmg
     if b_stun == 0:
-        b_stance -= P_STANCE[kind]; b_stance_t = t
+        b_stance -= P_STANCE[kind] * DMG_P; b_stance_t = t
         if b_stance <= 0:
             b_stun = 90; b_state = "stunned"; b_t = 0; b_queue = []; events["stance_break"] = true
     if b_hp <= B_HP * 0.5 and phase == 1: phase = 2
@@ -747,8 +793,17 @@ func obs() -> Dictionary:
         "boss_hp": b_hp, "boss_hp_max": B_HP, "phase": phase, "boss_stun": b_stun, "boss_bones": bones,
         "blade": [[bl[0].x, bl[0].y, bl[0].z], [bl[1].x, bl[1].y, bl[1].z]],
         "rings": rings.map(func(r): return [r[0].x, r[0].z, r[1]]),
-        "events": events, "done": done, "outcome": outcome}
+        "events": events, "done": done, "outcome": outcome, "strike_in": strike_in()}
     return o
+
+func strike_in() -> float:
+    # seconds until the current swing's active frames start (negative once it has started; 99 when not attacking)
+    if b_state != "attack" or not MOVES.has(b_move): return 99.0
+    var mv: Dictionary = MOVES[b_move]; var a0: float = active[mv["anim"]][0]
+    if FAIR and mv.get("jump", false): a0 = maxf(a0, active[mv["anim"]][1] - 0.2)
+    if mv.has("a0min"): a0 = maxf(a0, float(mv["a0min"]))
+    var spdm := 1.15 if phase == 2 else 1.0
+    return (a0 - b_anim_t) / (float(mv["speed"]) * spdm) + float(maxi(b_hold, 0)) * DT
 
 func read_line() -> String:
     var buf := ""
@@ -790,6 +845,23 @@ func handle_command() -> bool:
         r["weapon"] = wp
         r["vp"] = [vr.x, vr.y]
         send(r); return false
+    if msg["cmd"] == "probe":      # hit-coverage probe: the boss does one move at a standing player (no rolls, no reads)
+        reset_fight(int(msg.get("seed", 0)))
+        var dd := float(msg["d"]); var ang := deg_to_rad(float(msg.get("ang", 0.0)))
+        b_pos = Vector3.ZERO; b_yaw = 0.0; p_pos = fwd(ang) * dd; p_yaw = yaw_to(p_pos, b_pos)
+        b_recover = 0; b_queue = []; start_move(String(msg["move"])); b_hold = 0; b_hold_at = -1.0
+        var hp0 := p_hp; var mind := 99.0; var n := 0
+        while b_state == "attack" and n < 400 and not done:
+            p_state = "idle"; p_t = 0; p_pos = b_pos + fwd(yaw_to(b_pos, p_pos)) * maxf((p_pos - b_pos).length(), 0.0)
+            sim_frame(0); n += 1
+            var mv: Dictionary = MOVES[b_move]; var w: Array = active[mv["anim"]]
+            if b_anim_t >= w[0] and b_anim_t <= w[1]:
+                mind = minf(mind, boss_hit_dist())
+            if p_hp < hp0: break
+        var extra := 0
+        while rings.size() > 0 and extra < 40 and p_hp >= hp0:
+            p_state = "idle"; step_rings(); extra += 1
+        send({"hit": p_hp < hp0, "dmg": hp0 - p_hp, "min_dist": mind, "d_end": (p_pos - b_pos).length(), "frames": n}); return false
     if msg["cmd"] == "quit":
         get_tree().quit(); return false
     return false

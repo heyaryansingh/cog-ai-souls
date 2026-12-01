@@ -1,0 +1,23 @@
+{
+ "fights": 8,
+ "wins": 0,
+ "dmg": 0.077,
+ "attacks": 37,
+ "whiff_rate": 0.378,
+ "attack_out_of_range": 0.0,
+ "idle_frac": 0.206,
+ "lateral_frac": 0.225,
+ "roll_frac": 0.082,
+ "punish_rate": 0.278,
+ "dmg_taken_per_min": 417.7,
+ "wall_frac": 0.078,
+ "mean_r": 7.89,
+ "pinned_frac": 0.078,
+ "roll_lead_med": 0.115,
+ "n_rolls_vs_swing": 34,
+ "late_roll_frac": 0.294,
+ "early_roll_frac": 0.294,
+ "close_frac": 0.487,
+ "took_close_share": 0.76,
+ "dodged": 23
+}

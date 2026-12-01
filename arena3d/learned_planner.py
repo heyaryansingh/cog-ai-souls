@@ -363,7 +363,8 @@ class LearnedPlanner:
             a_now = sg["btn"] if k < sg["free"] else NONE
             t_in = j * dt + 1
             # threat
-            vuln = not (a_now == ROLL and 1 <= t_in <= 14) and a_now != GUARD
+            i0_, i1_ = getattr(wm, "ifr", (1, 14))      # H25: my roll's invincible frames (learned per body when LP_LEARN_IFR=1)
+            vuln = not (a_now == ROLL and i0_ <= t_in <= i1_) and a_now != GUARD
             rel = _rot(p - bxy, -byaw)
             ph = wm.p_hit(ba, (int(inst[3][min(tau, len(inst[3]) - 1)]) if (ACLOCK and inst is not None and len(inst) > 3 and len(inst[3])) else tau), rel)
             dm = wm.mdmg.get(ba, wm.gdmg)
@@ -528,6 +529,19 @@ class LearnedPlanner:
             side = float(np.degrees((np.arctan2(rel[1], rel[0]) - o["boss_yaw"] + np.pi) % (2 * np.pi) - np.pi))
             c = (pr.ctx_of if hasattr(pr, "ctx_of") else _ctx)(dnow, side, o.get("boss_loco", False), o.get("boss_anim_t", 0.0))
             for i, a_ in enumerate(acts): vals[i] += lam * pr.logp(c, kind_of_action(a_, N_BUTTONS))
+        co = getattr(self, "coach", None)
+        if co is not None and co.rules:        # H24: coach advice as a soft, trust-weighted prior on action kinds
+            rel = o["player_xy"] - o["boss_xy"]
+            side = float(np.degrees((np.arctan2(rel[1], rel[0]) - o["boss_yaw"] + np.pi) % (2 * np.pi) - np.pi))
+            cc = self.wm.cur; sl = None
+            if cc is not None and cc.get("ta"):
+                s_ = self.wm.strike_ta(cc["a"])
+                if s_ is not None: sl = (s_ - cc["ta"][-1]) * self.wm.dt / 30.0
+            f = dict(d=dnow, move=co.names.get(o["boss_anim"], "?"), attacking=not o.get("boss_loco", False), strike=sl,
+                     hp=o["player_hp"], stamina=o.get("stamina", 100.0), near_wall=float(np.linalg.norm(o["player_xy"])) > 11.0,
+                     behind=abs(side) > 110, boss_hp=o["boss_hp"] / max(getattr(co, "bhp_max", 1500.0), 1.0))
+            bb = co.bias(f, acts, N_BUTTONS)
+            for i in range(len(acts)): vals[i] += bb[i]
         st = float(os.environ.get("LP_STICK", 0))
         if st > 0 and getattr(self, "last_a", None) is not None:     # intent persistence: keep moving the way I was
             for i, a_ in enumerate(acts):

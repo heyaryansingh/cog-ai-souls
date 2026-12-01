@@ -45,7 +45,8 @@ def run(model, seed, fights, boss, port, k0=200):
                              act=(DIRS[a // 6] + "+" if a // 6 else "") + BTN[a % 6] if p["free"] else "-",
                              hp=round(p["player_hp"]), bhp=round(p["boss_hp"]), pr=round(float(np.linalg.norm(pxy)), 2), br=round(float(np.linalg.norm(bxy)), 2),
                              took=round(p["player_hp"] - o["player_hp"]) if o["player_hp"] < p["player_hp"] else 0,
-                             dealt=round(p["boss_hp"] - o["boss_hp"]) if o["boss_hp"] < p["boss_hp"] else 0))
+                             dealt=round(p["boss_hp"] - o["boss_hp"]) if o["boss_hp"] < p["boss_hp"] else 0,
+                             si=round(p.get("strike_in", 99), 2), ev=",".join(k for k in o.get("events", {}))))
         state["o"] = o; return o
     g.step = step
     for k in range(fights):
@@ -80,7 +81,24 @@ def metrics(rows, res):
                 attacks=len(att), whiff_rate=round(whiff / max(1, len(att)), 3), attack_out_of_range=round(far / max(1, len(att)), 3),
                 idle_frac=round(idle / max(1, len(free)), 3), lateral_frac=round(lateral / max(1, len(free)), 3),
                 roll_frac=round(rolls / max(1, len(free)), 3), punish_rate=round(pun / max(1, len(inst)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1),
-                **_arena_use(rows))
+                **_arena_use(rows), **_timing(rows))
+
+
+def _timing(rows):
+    """Roll timing and crowding (Aryan, Dec 1: 'they crowd the boss and roll really late'). si = seconds until the boss's
+    swing becomes active when I pressed. The roll's i-frames cover 0.07-0.47 s after the press, so a press with si < 0.07
+    is late (the blade is already moving), si > 0.47 is early (the i-frames run out first). Pros roll ~0.1-0.3 s before."""
+    R = [r for r in rows if "si" in r]
+    if not R: return {}
+    rl = [r["si"] for r in R if r["act"].endswith("roll") and -0.6 < r["si"] < 2.0]
+    close = [r for r in R if r["d"] < 2.2]
+    took = sum(r["took"] for r in R)
+    return dict(roll_lead_med=round(float(np.median(rl)), 3) if rl else None, n_rolls_vs_swing=len(rl),
+                late_roll_frac=round(sum(x < 0.07 for x in rl) / max(1, len(rl)), 3),
+                early_roll_frac=round(sum(x > 0.47 for x in rl) / max(1, len(rl)), 3),
+                close_frac=round(len(close) / len(R), 3),
+                took_close_share=round(sum(r["took"] for r in close) / max(1, took), 3),
+                dodged=sum("dodged" in r.get("ev", "") for r in R))
 
 
 def _arena_use(rows):

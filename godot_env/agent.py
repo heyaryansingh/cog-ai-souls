@@ -41,6 +41,7 @@ MOVE_IDS = {}
 NAMES = {}                        # id -> move name (for the LLM strategist's debrief)
 GM = None                         # godot_env.gru_mind.GRUMind when LP_GRU is set (H15b)
 PERCEPT = None                    # godot_env.percept.Recogniser when perception is honest
+TRACE = open(os.environ["LP_TRACE"], "a") if os.environ.get("LP_TRACE") else None
 VISION = None                     # godot_env.vision_mind.VisionMind when the agent sees from pixels (H23, LP_VISION)
 LOCO = ("idle", "walk", "strafe", "stunned")
 
@@ -61,7 +62,7 @@ def convert(o):
         u = bxy - pxy; u = u / max(np.linalg.norm(u), 1e-6)        # lock-on: the direction to the boss is known
         bxy = pxy + v["d"] * u; byaw = float(np.arctan2(*(pxy - bxy)[::-1]) - v["side"])
         inst = None
-    if mv not in MOVE_IDS: MOVE_IDS[mv] = len(MOVE_IDS)
+    if mv not in MOVE_IDS: MOVE_IDS[mv] = len(MOVE_IDS); NAMES[MOVE_IDS[mv]] = mv
     return dict(player_xy=pxy, boss_xy=bxy,
                 boss_yaw=byaw, boss_anim=MOVE_IDS[mv], boss_anim_t=anim_t, inst=inst,
                 player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
@@ -84,6 +85,8 @@ ACT_NAME = {NONE: "idle/moving", ROLL: "roll", LIGHT: "light", GUARD: "guard", H
 def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
     max_steps = max_steps or int(os.environ.get("LP_MAXSTEPS", 2400))
     o = g.reset(seed)
+    co = getattr(pl, "coach", None) if not scout else None
+    if co is not None: co.bhp_max = float(o["boss_hp_max"]); co.start_fight()
     if VISION is not None: VISION.reset(); VISION.capture(g)
     oo = convert(o); pl.o_prev = None
     wm.cur = None; wm._press = None; wm.refresh()          # (fixed Dec 1: was only run when LP_GRU was set)
@@ -126,10 +129,33 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
         ob = hist[0] if react else oo          # the mind (world model, boss clock) runs on delayed perception
         wm.observe(ob, pl.o_prev)
         if deb is not None: deb.step(ob, pl.o_prev, NAMES, wm, lambda x: ACT_NAME.get(x, "other"))
+        if co is not None: co.step(p_raw, o, a)
+        if TRACE is not None:                  # per-step telemetry aligned with movie frames (3 frames per step)
+            TRACE.write(json.dumps(dict(seed=seed, step=steps, d=round(float(np.linalg.norm(np.subtract(o["boss_xy"], o["player_xy"]))), 2),
+                                        si=round(p_raw.get("strike_in", 99), 2), boss=p_raw["boss_move"], me=p_raw["player_state"], pt=p_raw["player_t"],
+                                        act=int(a), ev=list(o.get("events", {})), hp=round(o["player_hp"]), bhp=round(o["boss_hp"]),
+                                        pr=round(float(np.linalg.norm(o["player_xy"])), 2))) + "\n")
+        if os.environ.get("LP_LEARN_IFR") == "1" and p_raw["player_state"] == "roll":
+            # H25: learn my own body's i-frames (versatile across embodiments): a swing that passes through me mid-roll
+            # (dodged) or hits me mid-roll marks that roll frame; window = the frames that dodged, trimmed by later hits
+            ev = o.get("events", {}); tt = int(p_raw["player_t"]) + 1
+            if "dodged" in ev or "hit_taken" in ev:
+                L = wm.__dict__.setdefault("ifr_obs", []); L.append((tt, "dodged" in ev)); del L[:-80]
+                dg = [x for x, ok in L if ok]; ht = [x for x, ok in L if not ok]
+                if len(dg) >= 3:
+                    i0, i1 = max(1, min(dg) - 1), max(dg) + 1
+                    late = [x for x in ht if x > np.median(dg)]
+                    if late: i1 = max(int(np.median(dg)), min(i1, min(late) - 1))
+                    wm.ifr = (i0, i1)
         pl.o_prev = ob
     if tilt > 0:                                # restore the base dials (the next fight re-reads them)
         os.environ["LP_RISK"] = str(risk0)
         if lr0 > 0: os.environ["LP_LATEROLL"] = str(lr0)
+    res = dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
+               boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3))
+    if co is not None:
+        co.end_fight(res); co.end_fight_log(res)
+        if len(co.outcomes) >= co.n: co.review(f"to {seed}")
     return dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
                 boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), steps=steps,
                 anims=len(wm.lib), hits=int(sum(h.sum() for h in wm.hh.values())))
@@ -172,6 +198,11 @@ def main():
         # H10: Thompson sampling over the roll cutoff, per boss (this model = this boss). Arms in seconds; 0 = no cutoff.
         # Footage prior: humans roll ~0.3 s before impact -> the 0.3 arm starts with a small optimistic pseudo-observation.
         wm.tscut = {c: [0, 0.0, 0.0] for c in (0.3, 0.4, 0.5, 0.6, 0.0)}      # n, sum r, sum r^2
+    if int(os.environ.get("LP_COACH", 0)):        # H24: LLM coach whose advice is tested as rules (godot_env/llm_coach.py)
+        from godot_env.llm_coach import Coach
+        os.makedirs("results/coach", exist_ok=True)
+        pl.coach = Coach(int(os.environ["LP_COACH"]), NAMES, f"results/coach/{os.path.basename(a.log or 'run').replace('.jsonl', '')}.jsonl")
+        NAMES.update({v: kk for kk, v in MOVE_IDS.items()})
     strat_n = int(os.environ.get("LP_LLMSTRAT", 0)); strat = dict(hist=[], sums=[], outs=[], cur=None, log=None)
     if strat_n:
         from godot_env import llm_strategist as LS

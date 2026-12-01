@@ -1,40 +1,60 @@
-"""H19: visual LLM critic. The text critic (llm_critic.py) only saw per-step numbers (distance, bearing, inputs), so it
-could never notice WHERE in the arena the agent fights; Aryan spotted wall-hugging by eye in one video. This critic
-looks at pictures: contact sheets (12 frames, evenly spaced) of the agent's fight next to sheets of pro players'
-Elden Ring fights, and lists the visible differences a coach would point out, ranked, each with a concrete fix.
-usage: python scripts/llm_visual_critic.py --agent data/critic/agent_*.jpg --pro data/critic/pro_*.jpg --out results/critic/x.json
+"""H19 / H24b: visual LLM coach. v1 compared 12-frame contact sheets of the agent with pro Elden Ring footage and
+listed at most 6 issues as prose. It caught wall-hugging but missed what happens inside an exchange (Aryan, Dec 1:
+bosses not hitting a player standing close, rolls pressed late). v2:
+- also reads exchange sheets (scripts/exchange_sheets.py): 5 telemetry-stamped frames around each swing's strike;
+- is open-ended: every difference from a strong human in any category, plus problems with the GAME itself;
+- returns its advice as executable rules in the coach language (godot_env/llm_coach.py), which the player integrates
+  with learned trust (each rule switched on/off at random, kept only if it helps): LP_COACH_RULES=<out>.
+usage: python scripts/llm_visual_critic.py --agent data/critic/agent_*.jpg --pro data/critic/pro_*.jpg
+         [--exchanges results/exch/x/exchange_*.jpg] --out results/critic/x.json
 """
-import argparse, json, os, re, subprocess
+import argparse, json, os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from godot_env.llm_coach import CONDS, KINDS
 
-PROMPT = """You are an expert Elden Ring coach. Use the Read tool to look at these contact sheets (each is 12 frames
-evenly spaced through one fight, left to right, top to bottom; ignore menus and end screens).
+PROMPT = """You are an expert Elden Ring coach. Use the Read tool to look at every image listed.
 
-PRO players (real Elden Ring, top players fighting Margit / Godrick):
+PRO players (real Elden Ring, top players fighting Margit / Godrick), contact sheets of 12 frames evenly spaced
+through a fight (left to right, top to bottom; ignore menus):
 {pros}
 
-AI player (a simplified souls-like arena: a knight with sword and shield vs a big axe-wielding skeleton boss, round
-walled courtyard 27 m across, lock-on camera behind the player):
+AI player (a souls-like arena: a knight with sword and shield vs a big axe-wielding boss, round walled courtyard
+27 m across, lock-on camera behind the player), whole-fight contact sheets:
 {agent}
+{exch}
+Review it like a coach watching tape. Do NOT limit yourself to a checklist or a fixed number of points: list every way
+the AI plays differently from the pros, in any category (spacing, where it stands relative to the weapon, roll timing
+and direction, greed, punish windows, healing, rhythm, camera, arena use, anything un-human), most costly first, each
+with the frames that show it. Separately list anything that looks wrong with the GAME itself (e.g. a swing visibly
+passing through the player without a hit, a boss that cannot reach a player hugging it, animations that do not match
+the damage).
 
-Compare the AI to the pros on everything you can SEE: where in the arena they fight (open ground vs walls/corners),
-distance to the boss, which side of the boss they stand on, camera framing, how often they are mid-dodge or mid-attack,
-movement and rhythm, use of space, anything that makes the AI look un-human. Judge only behaviour the AI could change
-(not the art style). Answer ONLY with JSON:
-{{"human_score": <1-10, how much the AI plays like the pros>,
-  "issues": [{{"rank": 1, "issue": "<what the AI does>", "pros_instead": "<what the pros do>", "evidence": "<which frames>",
-              "fix": "<a concrete change to the AI's decision rule or cost>"}}],
-  "good": ["<things the AI already does like a pro>"]}}
-At most 6 issues, most important first."""
+Then turn the advice into executable rules for the AI's planner. A rule fires when ALL its conditions hold.
+Condition keys (use only these): {conds}
+Action kinds: {kinds}
+"prefer"/"avoid" raise/lower the planner's value of those actions by w (1 nudge .. 3 strong). The AI tests every rule
+(on/off at random per fight) and keeps it only if it helps, so make rules specific. At most 8 rules.
+
+Answer ONLY with JSON:
+{{"human_score": <1-10>,
+  "issues": [{{"rank": 1, "category": "...", "issue": "...", "pros_instead": "...", "evidence": "<which frames/exchanges>"}}],
+  "game_issues": ["..."],
+  "rules": [{{"why": "...", "when": {{...}}, "prefer": [...], "avoid": [...], "w": 1}}],
+  "good": ["..."]}}"""
 
 
-def ask(agent, pros, timeout=600):
-    p = PROMPT.format(pros="\n".join(f"- {os.path.abspath(x)}" for x in pros), agent="\n".join(f"- {os.path.abspath(x)}" for x in agent))
+def ask(agent, pros, exch=None, timeout=900):
+    L = lambda xs: "\n".join(f"- {os.path.abspath(x)}" for x in xs)
+    ex = ("\nAI exchange sheets: each row is one boss swing, 5 frames from 0.6 s before its strike to 0.4 s after, "
+          "stamped with distance, time to strike, my state, HP and events (hit_taken / dodged / blocked):\n" + L(exch) + "\n") if exch else ""
+    p = PROMPT.format(pros=L(pros), agent=L(agent), exch=ex, conds=json.dumps(CONDS), kinds=KINDS)
     out = subprocess.run(["claude", "-p", p, "--allowedTools", "Read"], capture_output=True, text=True, timeout=timeout).stdout
     try: return json.loads(re.search(r"\{.*\}", out, re.S).group(0))
     except Exception: return dict(error="unparsed", raw=out[-2000:])
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--agent", nargs="+"); ap.add_argument("--pro", nargs="+"); ap.add_argument("--out")
-    a = ap.parse_args(); r = ask(a.agent, a.pro); os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("--agent", nargs="+"); ap.add_argument("--pro", nargs="+")
+    ap.add_argument("--exchanges", nargs="*", default=None); ap.add_argument("--out")
+    a = ap.parse_args(); r = ask(a.agent, a.pro, a.exchanges); os.makedirs(os.path.dirname(a.out), exist_ok=True)
     json.dump(r, open(a.out, "w"), indent=1); print(json.dumps(r, indent=1))
