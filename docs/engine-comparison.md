@@ -697,3 +697,21 @@ by 0.15 s x min(z, 1) x g (panic rolls). LP_JITTER=p: a button press slips by on
 timing variability ~50-100 ms). Protocol: b6lr models, 3 seeds x 10 fresh fights (k0 400) as H8's b6lr_ev, with
 g = 1, p = 0.1. Report damage, wins and the seven human-gap features vs pros and regular players (H16). Success:
 human gap to regular players lower than b6lr_ev without losing more than 0.05 damage.
+
+## H17b first numbers (2 fights train, 2 fights test; small)
+Pixels-to-situation CNN (3 stacked 160x90 frames, 3.7 ms/frame on CPU): threat AUC 0.80 (hit within 0.3 s, 1.2% base
+rate), bearing error 5 degrees, boss move 51% vs 45% majority, distance error 1.14 m vs 1.33 m for the mean, move clock
+no better than the mean. Threat and bearing are readable from pixels already; move identity and its clock need more
+data and a pretrained backbone. More fights are being rendered.
+
+## H19: visual LLM critic (Aryan, Dec 1: "the bot sticks close to the wall all the time, a pro would never do that,
+an LLM should catch that")
+The text critic only ever saw per-step numbers (distance, bearing, inputs), so arena position was invisible to it.
+scripts/llm_visual_critic.py shows Claude 12-frame contact sheets of the agent's fight next to sheets of four pro
+Elden Ring fights and asks for the visible differences, ranked, each with a concrete fix. On the best win (seed 1500)
+it scores the agent 3/10 and ranks: 1 pinned against the wall in 8 of 11 combat frames, 2 glued to the boss (pros
+cycle a 3-6 m neutral range and short bursts), 3 standing in front of the weapon instead of the flank, 4 turtling,
+5 framing (follows from 1-3), 6 healing in melee range (results/critic/win1500.json). Wall-hugging is now measured
+(humanlike.py: wall_frac = time within 2 m of the wall, pinned_frac = cornered with the boss between me and the centre)
+and penalised in imagination (LP_WALL: cost per metre past 9.5 m from the centre). Every behaviour change is now scored
+by this critic against the pros as well as by the numeric human gap.
