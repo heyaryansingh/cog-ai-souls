@@ -791,3 +791,10 @@ distribution, punish rate, damage, wins, and the visual critic score on a fresh 
 | threat AUC (hit within 0.3 s) | 0.80 | **0.88** | 0.5 |
 6.2 ms/frame on CPU (scripts/vision_threat2.py). Seeing the boss's pose at resolution is what matters: move and clock
 are now readable, which is the precondition for the planner acting on pixels.
+
+## H22 result: learning my own reach (arena v2, a2b6 models, 3 seeds x 10 fresh fights)
+The told reach (2.2 m, from the old knight) is wrong for the humanoid sword: 66% of swings started at ~2 m whiffed.
+LP_REACH_LEARN: reach = the farthest 0.25 m bin where at least half of my light attacks landed (>= 6 tries), learned
+during play from the tries log. Whiff rate 0.27 -> **0.055**, wins 15 -> **20**/30, damage 0.75 -> 0.86, punish rate
+0.50 -> 0.59; damage taken unchanged (91 -> 94/min). A body-schema parameter learned from experience instead of told:
+this is the default for new arena-v2 runs from here (the boss 8/9 comparison keeps the old setting for consistency).
