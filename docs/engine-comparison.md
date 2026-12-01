@@ -598,3 +598,15 @@ network is worse than the tables, so the gain comes from **history** (where the 
 reacting), i.e. exactly the latent "boss state" a theory-of-mind model should carry, not from function approximation.
 Caveat: most next-step targets are "same move continues"; transition-only scoring and plugging the GRU into the
 planner's imagination (as the hit model and next-move sampler) are the next steps.
+
+### H14b: rerun without the leak (inputs: only what is known at step t, incl. damage taken on the previous step)
+| model | next-move log-loss | hit log-loss | hit AUC |
+|---|---|---|---|
+| count tables | 0.173 | 0.047 | 0.978 |
+| MLP, no memory | 0.170 | 0.063 | 0.944 |
+| **GRU latent world model** | **0.136** | **0.044** | **0.980** |
+The recurrent model predicts the boss's next move 21% better (log-loss) than the planner's tables on held-out fights;
+for "will I be hit in the next 0.3 s" it is only slightly better (6%, AUC 0.980 vs 0.978): the hit tables are already
+near the ceiling given move, clock and distance. So history matters mostly for **what the boss does next** (its
+string and its reactions), which is the boss-mind part, not for where swings land. Plan: use the GRU as the planner's
+next-move sampler (imagination), keep the tables for hits.
