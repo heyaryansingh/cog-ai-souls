@@ -1,0 +1,86 @@
+{
+ "exchanges": [
+  {
+   "i": 61,
+   "hit": false,
+   "dodged": false,
+   "roll": null,
+   "d": 1.77,
+   "boss": "slice",
+   "score": 1.5
+  },
+  {
+   "i": 83,
+   "hit": false,
+   "dodged": false,
+   "roll": null,
+   "d": 1.73,
+   "boss": "slice",
+   "score": 1.5
+  },
+  {
+   "i": 111,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.71,
+   "boss": "chop",
+   "score": 3.0
+  },
+  {
+   "i": 141,
+   "hit": false,
+   "dodged": true,
+   "roll": 0.73,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 1.5
+  },
+  {
+   "i": 158,
+   "hit": false,
+   "dodged": false,
+   "roll": null,
+   "d": 2.2,
+   "boss": "whirl",
+   "score": 1.5
+  },
+  {
+   "i": 235,
+   "hit": false,
+   "dodged": true,
+   "roll": 1.1,
+   "d": 2.15,
+   "boss": "chop",
+   "score": 1.5
+  },
+  {
+   "i": 596,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 2.52,
+   "boss": "whirl",
+   "score": 3.0
+  },
+  {
+   "i": 754,
+   "hit": false,
+   "dodged": false,
+   "roll": -0.17,
+   "d": 1.6,
+   "boss": "slice",
+   "score": 2.5
+  }
+ ],
+ "sheets": [
+  "results/exch/b9old/exchange_01.jpg",
+  "results/exch/b9old/exchange_02.jpg",
+  "results/exch/b9old/exchange_03.jpg",
+  "results/exch/b9old/exchange_04.jpg",
+  "results/exch/b9old/exchange_05.jpg",
+  "results/exch/b9old/exchange_06.jpg",
+  "results/exch/b9old/exchange_07.jpg",
+  "results/exch/b9old/exchange_08.jpg"
+ ]
+}

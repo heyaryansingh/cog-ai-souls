@@ -169,6 +169,7 @@ func _ready():
     for k in EMBODIMENTS.get(EMB, {}): set(k, EMBODIMENTS[EMB][k])
     if REALHB:      # the uppercut clip swung past a standing player at every range (probe: 0/72 hits); use a wide horizontal sweep
         ALIAS_B["2H_Melee_Attack_Spin"] = "SlashH_R2L"; MOVES["spin"]["speed"] = 0.55
+        MOVES["stomp"]["speed"] = 0.5     # stomp telegraph was 0.19-0.26 s (unreactable; souls stomps show a ~0.5 s crouch)
     if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
     if NOREAD:
         MOVES["slice"]["loops"] = 2; MOVES["chop"]["loops"] = 2

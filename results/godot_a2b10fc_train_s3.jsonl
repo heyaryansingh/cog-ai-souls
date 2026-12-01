@@ -1,0 +1,3 @@
+{"seed": 3000, "scout": true, "outcome": "death", "player_hp": 0, "boss_hp": 1500, "dmg": 0.0, "steps": 202, "anims": 6, "hits": 4}
+{"seed": 3001, "scout": true, "outcome": "death", "player_hp": 0, "boss_hp": 1460, "dmg": 0.027, "steps": 108, "anims": 7, "hits": 8}
+{"seed": 3002, "scout": true, "outcome": "death", "player_hp": 0, "boss_hp": 1500, "dmg": 0.0, "steps": 70, "anims": 9, "hits": 11}

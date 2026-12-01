@@ -209,9 +209,9 @@ class Coach:
             j = json.loads(re.search(r"\{.*\}", out, re.S).group(0))
         except Exception as e:
             j = dict(error=str(e)[:300])
-        for rid in j.get("retire", []) or []:
+        for rid in j.get("retire", []) or []:      # honoured only once the rule has some evidence both ways
             for r in self.rules:
-                if r.id == rid: r.retired = True
+                if r.id == rid and len(r.on_r) >= 3 and len(r.off_r) >= 3: r.retired = True
         for rj in j.get("rules", []) or []:
             if isinstance(rj, dict): self._add(rj)
         rec = dict(fights=fights_label, digest=dg, reply=j, rules_after=[r.summary() for r in self.rules])
@@ -248,7 +248,10 @@ Then turn your advice into executable rules. A rule fires when ALL of its condit
 Action kinds: {kinds}
 A rule raises (prefer) or lowers (avoid) the planner's value of those action kinds by w (1 = nudge, 3 = strong). The
 player tests each rule and keeps it only if it helps, so be specific and give at most 6 new rules. Retire or replace
-rules whose measured effect is negative; keep the ones that help.
+rules whose measured effect is clearly negative; keep the ones that help. Effects are noisy (one fight
+changes them by ~0.05): a rule needs at least 3 fights on and 3 off before its effect means anything, and the player
+ignores retirements before that. If a condition never fires (see fired_steps), fix the condition, e.g. the player's
+strike-time estimate is missing for moves it believes cannot hit it.
 
 Answer ONLY with JSON:
 {{"human_score": <1-10>,

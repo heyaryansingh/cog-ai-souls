@@ -808,3 +808,98 @@ training frames had only 18% under 3 m), so the reach filter (no swings beyond 2
 Control running: same with the reach filter off. The deeper issue is distribution shift: the world model's hit tables
 were learned on exact move labels and clocks, then fed 73%-accurate labels and +-0.5 s clocks. The human-like fix is to
 learn the tables from the perceived stream itself (train with vision from scratch), which is next.
+
+H23 control (reach filter off, LP_REACH=0): damage 0.03, 12/12 deaths. The reach filter was not the cause; the
+planner cannot act on the perceived stream it was not trained on. Next for H23 is training with vision from scratch.
+
+H21 boss 8 vs boss 9 fresh evals (a2b8/a2b9 models, 10 fresh fights per seed; 2 of 6 runs lost to Godot crashes):
+boss 8 dmg 0.46 / 0.61 (1, 3 wins), boss 9 dmg 0.88 / 0.38 (7, 0 wins). Too noisy to separate, and superseded by H24.
+
+## H24: the boss could not hit a player standing close (Aryan, Dec 1), now fixed as boss 10
+Aryan, watching the videos: "the bosses just dont hit the player if its too close, so they just crowd alongside the
+boss and dont get hit somehow. they also roll really late. the llm should catch things like this".
+**Probe** (scripts/hit_probe.py, new `probe` command in the arena): the boss does one move at a standing player placed at
+9 distances x 8 bearings; did it hit? Boss 9 (blade segment = the axe mesh's long axis from 20% of its length to the
+tip, radius 0.6 m):
+| move | hits within 2 m | hits overall (of 72) |
+|---|---|---|
+| slice (in 5 of 7 close strings) | **0/32** | 23 |
+| spin (uppercut clip) | **0/32** | **0** |
+| stomp | 24/32 (missed behind) | 52 |
+| chop, stab, leap, whirl | 32/32 | 71-72 |
+The bodies-don't-overlap rule keeps the player at 1.6 m, which is *inside* the 2x-scale boss's swing arc: the blade
+passes outside the player while the haft and arm, which were not hitboxes, pass through. Point-blank immunity.
+**Measured exploit** (same a2b9 models, 3 seeds x 8 fresh fights, new trace fields: `strike_in` = seconds until the
+swing becomes active, from the engine): on boss 9 the agent spent **58.5%** of its time within 2.2 m, 66% of the damage
+it took was taken there, median roll lead 0.10 s, **39% of rolls late** (pressed after the blade started moving), 17%
+early; 10/24 wins, damage 0.67.
+**Boss 10** = boss 9 + souls hitboxes: a capsule from the elbow through the grip to the axe tip (forearm and haft hit
+too), swept between frames (3 interpolated poses, so a fast swing cannot skip over the body), the stomp's shockwave
+centred on the boss's feet, the uppercut clip replaced by a wide horizontal sweep (SlashH_R2L at 0.55x, ~1.4 s), and
+the boss-8 damage multiplier x1.35 removed (it compensated for misses). Probe: every move hits a standing player at
+every distance up to 5 m and every bearing (504/504 minus 1).
+Same a2b9 agent vs boss 10 (still with x1.35): **0/24 wins, damage 0.05**, damage taken 425/min, 40% of time within
+2.2 m. The old policy was built on the safe pocket. Training on boss 10 (3 seeds x 40 fights from the a2b9 models)
+running, with and without the coach below.
+
+## H24 coach: an LLM critic whose advice the player tests (godot_env/llm_coach.py, LP_COACH=N)
+Aryan: "the llm critic should be more versatile it cant just flag a few things and its comments should be integrated
+intelligently by the player". Earlier critics picked dials from a menu (H12) or wrote prose that I turned into code
+(H19). Now:
+1. Every N fights the coach reads a replay digest: one record per boss swing (where I stood at its start and strike,
+   what I pressed and when relative to the true strike, the result: hit / dodged / blocked / no contact, flagging
+   "no contact although I stood within 2.5 m at the strike"), roll-timing histogram and catch rates, roll directions,
+   time and damage by distance band, wall time, action mix, attack outcomes (landed / whiffed / hit back), heals, and
+   the pros' values. No checklist: it is asked for every difference from a strong human in any category, and for
+   problems with the game itself.
+2. Advice comes back as rules in a small language the planner executes: conditions on what the player perceives
+   (distance, boss move, attacking, the player's own estimate of time to strike, HP, stamina, near wall, behind the
+   boss, boss HP) -> prefer / avoid action kinds (roll toward / side / away, attack, guard, heal, approach, back off,
+   strafe), weight 1-3. The planner adds +-w x 1.5 x trust to the imagined value of matching actions: a soft prior
+   that bends choices without overriding the world model.
+3. Trust is learned: each fight each rule is on with probability P(rule helps) (Thompson sampling; reward = damage
+   dealt + 0.3 x HP left; a Gaussian posterior on reward(on) - reward(off)); rules with P(helps) < 0.1 after >= 4 on
+   and 3 off fights are retired; the coach sees every rule's measured effect at the next review and can retire or
+   replace it. Advice is a hypothesis tested like any other.
+Smoke test (2 fights on boss 10): it found the timing problems unprompted (2 rolls >0.6 s early, 1 late), heals inside
+reach, the 2-3.5 m band where all the damage came from; wrote 6 rules (roll toward/side when the swing is 0.08-0.32 s
+away and within 4 m; no rolls more than 0.45 s early; no heals within 4.5 m; ...), and under game issues questioned
+whether boss 10's damage per hit (28-71) leaves room to learn: that is why the x1.35 multiplier was removed.
+**Visual coach v2** (scripts/exchange_sheets.py + llm_visual_critic.py): exchange sheets with 5 telemetry-stamped
+frames from 0.6 s before a swing's strike to 0.4 s after, chosen by interest (hits taken, swings at < 2.5 m with no
+contact, rolls); same open-ended prompt; the output rules can be loaded into the coach (LP_COACH_RULES) and are tested
+the same way.
+
+## H25: versatile across embodiments (Aryan, Dec 1)
+Player bodies in arena v2 (`emb=`, ARENA_EMB): knight (default), duelist (short blade x0.7, attacks x1.35 faster,
+damage x0.6, longer roll i-frames 2-16, longer roll), greatsword (blade x1.75, attacks x0.72, damage x1.8, i-frames
+3-12, short heavy roll, slow walk, stamina x1.4), giant (body x1.3 so a bigger hurtbox, blade x1.25, i-frames 2-12).
+The planner already learns its body's movement, roll displacement and reach (H22) from experience; the one told
+fact left, the roll's invincible frames (1-14), is now learned too (LP_LEARN_IFR): every swing that passes through me
+mid-roll (dodged) or hits me mid-roll marks that roll frame; window = the dodged frames, trimmed by later hits.
+Test (pending): the same agent across the four bodies, against boss 10, with and without learned i-frames.
+
+### H24 visual coach v2 test: does it catch the safe pocket by itself?
+Input: one whole-fight contact sheet from arena v2, 2 pro sheets, and 8 exchange sheets cut from a 90 s boss-9 fight
+(the old hitboxes). The pocket was not mentioned in the prompt. Result (results/critic/v2_b9old_exch.json, 10 issues,
+7 game issues, 8 rules). Its first game issue: "Exchange 1 (boss slice, 1.8 m) and exchange 2 (slice, 1.7 m) show the
+axe sweeping through or just beside the player model with no contact and no roll ... the sweep reaches the player's
+position visually yet does no damage". Further down: "a player hugging the boss's body is never shown being hit, so
+close range may be a safe zone; the boss has no close-range attack or body push". The player issues include rolls
+0.73 s and 1.10 s early, trading light attacks into the swing, and guarding after the hit. v1 (whole-fight sheets
+only, 6 issues max) had flagged none of these.
+It also found a telemetry bug: after a dodged swing, strike_in shows +99 while the boss is still in its finishing pose.
+This is the attack-to-idle hand-off. The boss is not in "attack" during its recovery, so this is cosmetic.
+
+### H24 transfer pilot: boss-9 models trained 40 more fights on boss 10, coach vs no coach (3 seeds each)
+Both arms: damage 0.09, 0 wins. Fights last ~15 s. The agent still spent 49% of its time within 2 m. The coach
+(results/coach/godot_a2b10c_train_s3.jsonl) found why from the replay digest: "two slices record d_strike null ... the
+estimate of strike time appears unavailable for fast slices, so rules with strike bounds on slice never fire". The
+boss-9 world model learned that the slice never connects, so it has no strike time for it. That is the safe pocket
+inherited as a belief, and 40 fights of count-based evidence do not overturn hundreds of earlier ones.
+The coach also flagged the stomp's telegraph. Measured, it is 0.19-0.26 s from the first frame, which nobody can react
+to (the slice is 0.56-1.0 s, the chop 0.74-1.7 s). The boss-10 stomp is now at 0.5x speed (~0.4 s).
+I fixed two flaws in the coach loop. It retired rules after one fight on, so retirements are now honoured only after
+3 fights on and 3 off. The prompt now says that effects are noisy and that rules which never fire need their
+conditions fixed.
+Next: train from scratch on boss 10 (3 seeds x 60 fights), with the coach vs without.

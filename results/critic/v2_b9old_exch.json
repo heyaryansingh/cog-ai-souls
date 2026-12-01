@@ -1,0 +1,230 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "spacing / weapon geometry",
+   "issue": "The AI stands 1.6-2.5 m from the boss when the swing lands, which is the middle of the axe's reach, and it does not leave that range. Pros either hug the boss's legs and torso, where the head of a big weapon passes over or past them, or they stay well outside the arc. The AI idles or trades at the one distance where every swing connects or has to be dodged.",
+   "pros_instead": "Pros hold tight at 0.5-1.2 m and roll through or under the swing, or they hold more than 4 m away and only step in after a whiff. They do not hover at a middling distance.",
+   "evidence": "Exchanges 1, 2, 3, 4, 6 and 8 all show sd 1.6-2.1 m at the strike. Exchange 7 shows sd 2.5 m with the player idle. In Margit frames 1-7 and Godrick frames 3, 7 and 9 the pro is inside melee range, right on the boss."
+  },
+  {
+   "rank": 2,
+   "category": "greed / trading",
+   "issue": "The AI starts light attacks (light 6-24) as the boss swing begins and keeps swinging through the strike. It trades blows instead of dodging, or it throws attacks at the boss's attack animation with no roll planned. Exchange 3 is a clean example: light attacks at -0.3 s and 0.0 s, then hit_taken (HP 100 to 80). Exchange 8 does the same thing from 41 HP.",
+   "pros_instead": "Pros attack only after the boss's swing has whiffed or committed. They dodge first, then hit once or twice, then reset. They do not attack into a live swing.",
+   "evidence": "Exchange 3 (light at -0.6 s through +0.2 s, HIT), exchange 8 (light at 0.0 s and later, roll pressed 0.17 s late, HP 41), exchange 2 (light spam, escaped with no contact)."
+  },
+  {
+   "rank": 3,
+   "category": "idle / passivity during a telegraph",
+   "issue": "In exchange 7 the AI stands idle (stamina 6, HP 76) at 2.6 m while the boss leaps into a whirl and takes a 27 HP hit, from 76 to 49. It does not roll, guard or back off. This is the most damaging single frame sequence. Stamina was low, which suggests the AI chose to recover stamina instead of rolling.",
+   "pros_instead": "Pros keep stamina in reserve for a roll. If they are low on stamina they leave the boss's reach entirely, or they guard, and they never stand still next to a winding-up boss.",
+   "evidence": "Exchange 7, frames -0.6 s to 0.0 s: idle 6, idle 6, idle 6 with hit_taken. Whole-fight sheet frames 9-12: the stamina bar is almost empty while the AI is still beside the boss."
+  },
+  {
+   "rank": 4,
+   "category": "roll timing",
+   "issue": "Rolls are pressed too early or too late. In exchange 4 the roll was pressed 0.73 s before the strike and exchange 6 had 1.10 s, which is far earlier than the i-frame window needs. The roll is almost over when the swing lands, so it works only by luck of the animation length or because the swing is slow. In exchange 8 the roll was pressed 0.17 s after the strike and did nothing, so the AI has no roll at the actual moment of the strike.",
+   "pros_instead": "Pros roll about 0.2-0.35 s before the strike lands, so the i-frames cover the damage frame. They commit to the roll at the end of the telegraph, not at the start.",
+   "evidence": "Exchange 4 (+0.73 s, dodged), exchange 6 (+1.10 s, dodged), exchange 8 (-0.17 s, late, no contact only because the swing missed)."
+  },
+  {
+   "rank": 5,
+   "category": "roll direction / roll quality",
+   "issue": "The AI's rolls mostly move it a short distance to one side and leave it still within the boss's reach, e.g. exchange 4 with sd 1.6 m after the roll and exchange 6 with 2.0-2.3 m after. A pro roll goes into the boss, through the legs, or to the boss's rear, and puts them in position to punish.",
+   "pros_instead": "Pros roll toward the boss or diagonally past its weapon hand, finish behind or beside it, and punish immediately.",
+   "evidence": "Exchanges 4 and 6, frames +0.2 s and +0.4 s: the boss is still facing the player at 1.6-2.3 m. Godrick frames 3 and 7 show pros ending a roll close to the boss's flank."
+  },
+  {
+   "rank": 6,
+   "category": "punish windows",
+   "issue": "After a dodge the AI keeps rolling (exchanges 4 and 6 show roll 9 to 24 for the whole post-strike window) instead of attacking the boss's recovery. It does not capture the free hit. In exchange 5 it moves and guards after a swing instead of hitting the recovery.",
+   "pros_instead": "Pros get one to two quick hits straight after a dodged swing, while the boss is still recovering.",
+   "evidence": "Exchange 4 frames +0.2 s and +0.4 s (still rolling), exchange 6 frames +0.2 s and +0.4 s (still rolling), exchange 5 frames +0.2 s and +0.4 s (guard, then move)."
+  },
+  {
+   "rank": 7,
+   "category": "healing",
+   "issue": "The AI drops to 41 HP before it heals and it stays close to the boss when it does so. The whole-fight sheet shows HP near 0 in frame 11 with 4 flasks still unused, and one flask used in frame 12 at point-blank range. Pros heal right after a dodged swing from distance.",
+   "pros_instead": "Pros heal at 50-60% HP, only when the boss is far away or has just whiffed, and often after a roll away.",
+   "evidence": "Whole-fight sheet frames 8-12 (HP falls to a sliver with flasks 4, then flasks 3 at frame 12 next to the boss). Exchange 8 shows HP 41 with no heal attempt."
+  },
+  {
+   "rank": 8,
+   "category": "guard use",
+   "issue": "The AI guards only after the swing has already landed, e.g. exchange 5 shows the block at 0.0 s and the guard animation 0.2 s later. It has no pre-emptive guard and no visible use of the shield as a plan. Pros mostly roll in ER, so this matters less, but guarding only after the strike is worthless.",
+   "pros_instead": "If guarding at all, the AI should raise the shield 0.3 s before the strike.",
+   "evidence": "Exchange 5, frames 0.0 s and +0.2 s."
+  },
+  {
+   "rank": 9,
+   "category": "arena use / camera",
+   "issue": "The AI fights along the wall and often has the wall behind or beside it (exchanges 1, 2, 3, 5, 7). In the whole-fight sheet the camera is low and shows the wall and pillars most of the time. A cornered player has fewer roll directions. Pros keep the boss between themselves and open ground and use the camera to see the weapon hand.",
+   "pros_instead": "Pros circle in open space and keep the boss's weapon hand in view.",
+   "evidence": "Exchanges 1, 3, 7 (wall in frame, sd 1.7-2.6 m), whole-fight sheet frames 5-8."
+  },
+  {
+   "rank": 10,
+   "category": "rhythm / un-human behaviour",
+   "issue": "The AI's movement is a constant low-level jitter of move, roll, light, move in short bursts with no pauses. It never stands still to read the boss, and it moves toward the boss as the strike approaches. Pros have visible rhythm: a pause, an approach, one commit, then a reset.",
+   "pros_instead": "Pros watch the boss's wind-up and commit once.",
+   "evidence": "Exchanges 1, 2 and 5 show a different action every frame."
+  }
+ ],
+ "game_issues": [
+  "Exchange 1 (boss slice, sd 1.8 m) and exchange 2 (boss slice, sd 1.7 m) show the axe sweeping through or just beside the player model with no contact and no roll, and exchange 8 (slice at 1.6 m, no roll in time) is the same. The sweep reaches the player's position visually yet does no damage.",
+  "Exchange 5 (whirl at 2.2 m) shows the axe passing the player at body height, and the result is only 'blocked'. Exchange 7 (whirl at 2.5 m) has a hit of 27 HP, so the whirl's reach seems inconsistent between 2.2 m and 2.5 m.",
+  "The boss's weapon is visually at a different place from its damage volume: the axe head swings out beyond the boss's reach in exchange 7 (frames +0.2 and +0.4) while the hit registers at the boss's body-to-player distance. The hit box should match the axe.",
+  "Exchange 3 (chop at 1.7 m): the chop animation points the axe at the ground in front of the boss, and the player takes 20 HP from a visible axe strike that appears to land beside the player.",
+  "A player hugging the boss's body (about 0.5-1 m) is never shown being hit, so close range may be a safe zone; the boss does not seem to have a close-range attack or a body-push. The boss's recovery after a swing is long enough to give free hits, but the player stays out of it.",
+  "The exchange sheets stamp strike_in as +99.00 after a dodged swing and the boss still shows the finishing pose, so the swing-timer state does not reset.",
+  "The boss model is very small in the arena and the camera is very close to the floor, so spacing is hard to judge by eye."
+ ],
+ "rules": [
+  {
+   "why": "Rolls are pressed far too early (0.7-1.1 s before the strike); roll in the i-frame window instead.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.35,
+    "strike_gt": 0.05,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "attack",
+    "idle",
+    "strafe"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Idle or trading during a swing wind-up is the biggest damage source (exchanges 3 and 7).",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.35,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "back_off",
+    "guard"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "A light attack started while a swing lands means a traded hit, as in exchange 3. Do not start attacks inside the last 0.5 s.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.5,
+    "d_lt": 2.8
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "After a roll the AI keeps rolling and does not punish. Hit the recovery once the swing has passed.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.0,
+    "d_lt": 2.5,
+    "stamina_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Low stamina next to a boss makes the AI idle instead of leaving (exchange 7).",
+   "when": {
+    "stamina_lt": 25,
+    "d_lt": 3.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "back_off"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Pros roll toward or past the weapon, not away to the middle reach.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.35,
+    "strike_gt": 0.0,
+    "d_lt": 2.5,
+    "near_wall": false
+   },
+   "prefer": [
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away"
+   ],
+   "w": 1
+  },
+  {
+   "why": "The AI heals late and at point-blank range; heal only when the boss is far away.",
+   "when": {
+    "hp_lt": 50,
+    "boss_attacking": false,
+    "d_gt": 4.0
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "attack",
+    "approach"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Fighting along the wall limits roll directions; leave the wall when the boss is not swinging.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false,
+    "d_lt": 4.0
+   },
+   "prefer": [
+    "strafe",
+    "approach"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  }
+ ],
+ "good": [
+  "Rolls that were pressed in time did dodge (exchanges 4 and 6 show dodged with i-frames), so the i-frame mechanic works and the AI can use it.",
+  "The AI usually closes to melee range and does not hide at long range, so it applies pressure, as the pros do.",
+  "It does land hits on the boss (exchange 8 shows hit_dealt, the boss HP bar is falling through the whole-fight sheet) and it uses light attacks to do so.",
+  "It does use guard (exchange 5, blocked) and healing (flasks 4 to 3), so these tools are in its repertoire.",
+  "Pressure and persistence: it finishes the fight with the boss HP low, which is a win."
+ ]
+}
