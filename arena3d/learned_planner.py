@@ -176,6 +176,9 @@ class WorldModel:
         if tom is not None:                    # H11: score this choice under every boss hypothesis
             tom.obs_trans(c["ctx"], c["a"])
             if tom.n_trans % 10 == 0: self._refresh_tab()
+        elif int(os.environ.get("LP_REFRESH_N", 0)) > 0:   # within-fight learning without ToM (H11c control)
+            self._ncl = getattr(self, "_ncl", 0) + 1
+            if self._ncl % int(os.environ["LP_REFRESH_N"]) == 0: self._refresh_tab()
         t2 = self.trans2.setdefault((c.get("p2", 200),) + c["ctx"], {}); t2[c["a"]] = t2.get(c["a"], 0) + 1
         self.prev2, self.prev = self.prev, c["a"]
 

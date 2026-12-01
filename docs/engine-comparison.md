@@ -715,3 +715,13 @@ cycle a 3-6 m neutral range and short bursts), 3 standing in front of the weapon
 (humanlike.py: wall_frac = time within 2 m of the wall, pinned_frac = cornered with the boss between me and the centre)
 and penalised in imagination (LP_WALL: cost per metre past 9.5 m from the centre). Every behaviour change is now scored
 by this critic against the pros as well as by the numeric human gap.
+
+## Bug found Dec 1 (affects runs since the H15 commit): per-fight refresh skipped
+The H15 change put `wm.cur = None; wm._press = None; wm.refresh()` at fight start under `if GM is not None`, so it only
+ran with LP_GRU. Consequences: (1) from-scratch runs without ToM or GRU crash at the first planner fight (none of the
+queued strategist / Thompson / pro / rule-2 / reaction-delay runs had started, so nothing was lost); (2) H11's ToM arm
+refreshed its tables every 10 boss moves (the ToM hook) while its baseline b6ac/b7ac (run before H15) refreshed once
+per fight, so part of H11's early gain may be within-fight learning, not borrowed knowledge. Control H11c queued:
+scratch agents with LP_REFRESH_N=10 (refresh every 10 boss moves, no library), same seeds; H11's verdict is
+provisional until it is in. (3) The H18/H19 evaluations (loaded models) ran with tables frozen during evaluation;
+they remain comparable with each other but not with the H8 b6lr_ev numbers. Fixed in godot_env/agent.py.
