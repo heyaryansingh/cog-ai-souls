@@ -73,7 +73,8 @@ def acts_for(o):
 ACT_NAME = {NONE: "idle/moving", ROLL: "roll", LIGHT: "light", GUARD: "guard", HEAL: "heal", HEAVY: "heavy"}
 
 
-def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400, deb=None):
+def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
+    max_steps = max_steps or int(os.environ.get("LP_MAXSTEPS", 2400))
     o = g.reset(seed); oo = convert(o); pl.o_prev = None
     if GM is not None: GM.reset(); wm.gru_next = None; wm.cur = None; wm._press = None; wm.refresh()
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0

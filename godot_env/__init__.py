@@ -8,14 +8,18 @@ NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY = range(6)
 
 
 class GodotArena:
-    def __init__(self, port=11008, movie=None, seed=0, launch=True, boss=1, blend=0):
+    def __init__(self, port=11008, movie=None, seed=0, launch=True, boss=1, blend=0, render=False):
         self.port = port; self.proc = None
         if launch:
-            if movie:
+            if render and not movie:      # rendered frames (for vision data via shot()), no movie file
                 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", PROJECT, "--rendering-driver", "opengl3",
-                       "--write-movie", movie, "--fixed-fps", "30", "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}"]
+                       "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}",
+                       f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}"]
+            elif movie:
+                cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", PROJECT, "--rendering-driver", "opengl3",
+                       "--write-movie", movie, "--fixed-fps", "30", "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}", f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}"]
             else:
-                cmd = [GODOT, "--headless", "--path", PROJECT, "--", f"port={port}", "mode=train", f"seed={seed}", f"boss={boss}", f"blend={blend}"]
+                cmd = [GODOT, "--headless", "--path", PROJECT, "--", f"port={port}", "mode=train", f"seed={seed}", f"boss={boss}", f"blend={blend}", f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}"]
             self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(600):
             try:
@@ -28,6 +32,10 @@ class GodotArena:
     def _rpc(self, msg):
         self.sock.sendall((json.dumps(msg) + "\n").encode())
         return json.loads(self.f.readline())
+
+    def shot(self, path, w=320, h=180):
+        """Movie mode only: save the current rendered frame and return projected boxes (boss, player, boss weapon)."""
+        return self._rpc({"cmd": "shot", "path": path, "w": w, "h": h})
 
     def reset(self, seed=0):
         return self._rpc({"cmd": "reset", "seed": seed})

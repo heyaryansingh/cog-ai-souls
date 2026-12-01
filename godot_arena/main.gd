@@ -58,6 +58,7 @@ var BLEND := 0                       # boss animation cross-fade in frames (0 = 
 var b_blend_src := []; var b_blend_t0 := -1000; var b_last_anim := ""
 var DUEL := false                   # boss 4: the Duelist moveset (with v3's fair rules)
 var FAIR := false                   # boss v3 = v2 with fair reads: only early (panic) rolls are read; leap hits on landing only
+var TLIMIT := 240                  # fight time limit in seconds (tlimit=... to change; movies use a longer one)
 var NOREAD := false                # boss 7: never reads rolls, but slice and chop swing twice (late rolls get caught)
 var WHIRL_WIND := false            # boss 6: the whirl gets a 0.3 s wind-up per loop (on boss 5 its first loop lands on frame 1)
 var HIT_R := 0.45                   # axe-to-body distance that counts as a hit (boss 5: 0.6, see docs H2)
@@ -134,6 +135,7 @@ func _ready():
             elif kv[0] == "seed": rng.seed = int(kv[1])
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
+            elif kv[0] == "tlimit": TLIMIT = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
     if DUEL: S = 1.9
@@ -624,7 +626,7 @@ func sim_frame(a: int):
     step_boss()
     player_hit_check()
     t += 1
-    if t >= 30 * 240: done = true; outcome = "timeout"
+    if t >= 30 * TLIMIT: done = true; outcome = "timeout"
     render_actors()
 
 func step_player_dead_or_idle():
@@ -713,9 +715,34 @@ func handle_command() -> bool:
     if msg["cmd"] == "step":
         cur_action = int(msg["a"]); frames_left = int(msg.get("n", 1)); events = {}
         return true
+    if msg["cmd"] == "shot":       # vision data (movie mode): save the rendered frame + projected boxes for labels
+        var img := get_viewport().get_texture().get_image()
+        var W := int(msg.get("w", 320)); var H := int(msg.get("h", 180))
+        var vr := get_viewport().get_visible_rect().size
+        var sx := float(W) / vr.x; var sy := float(H) / vr.y
+        img.resize(W, H, Image.INTERPOLATE_BILINEAR); img.save_png(String(msg["path"]))
+        var r := {"boss_box": skel_box(b_skel, sx, sy), "player_box": skel_box(p_skel, sx, sy)}
+        var bl := blade(b_axe, b_skel, "handslot.r"); var wp := []
+        for q in bl:
+            if cam.is_position_behind(q): wp.append(null)
+            else:
+                var u := cam.unproject_position(q); wp.append([u.x * sx, u.y * sy])
+        r["weapon"] = wp
+        r["vp"] = [vr.x, vr.y]
+        send(r); return false
     if msg["cmd"] == "quit":
         get_tree().quit(); return false
     return false
+
+func skel_box(sk: Skeleton3D, sx: float, sy: float):
+    var x0 := 1e9; var y0 := 1e9; var x1 := -1e9; var y1 := -1e9; var n := 0
+    for i in sk.get_bone_count():
+        var w := sk.global_transform * sk.get_bone_global_pose(i).origin
+        if cam.is_position_behind(w): continue
+        var u := cam.unproject_position(w); n += 1
+        x0 = min(x0, u.x); y0 = min(y0, u.y); x1 = max(x1, u.x); y1 = max(y1, u.y)
+    if n == 0: return null
+    return [x0 * sx, y0 * sy, x1 * sx, y1 * sy]
 
 func send(o: Dictionary):
     peer.put_data((JSON.stringify(o) + "\n").to_utf8_buffer())
