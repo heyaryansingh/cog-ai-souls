@@ -440,7 +440,30 @@ class LearnedPlanner:
         g = float(os.environ.get("LP_GATE", 0)); thr = self._threat_left(o) if g > 0 else 0.0
         # spacing (critic round 3): while the boss's move still threatens, hold LP_SPACE m; step in when it is safe
         sp = float(os.environ.get("LP_SPACE", 0)); self.d_target = sp if (sp > 0 and thr > g) else 1.6
+        bout_noatk = False
+        if os.environ.get("LP_BOUT") == "1" and g > 0:
+            # H20: bout structure (Aryan + visual critic, Dec 1: pros cycle neutral spacing -> short punish -> reset; the
+            # agent hovered in the strike zone). A slow, discrete mode sits above the fast planner (hierarchical control,
+            # options): NEUTRAL hold LP_BOUT_D m, no swings; ENGAGE only in the punish window just after a boss attack
+            # ends (or a stance break); RESET back out after the chain / a hit / 2 s, for at least 1 s.
+            now = o["t"]; fps = 30.0; D = float(os.environ.get("LP_BOUT_D", 4.5))
+            if thr > g: self._hi_t = now
+            took = o["player_hp"] < getattr(self, "_hp_prev", o["player_hp"]) - 0.5; self._hp_prev = o["player_hp"]
+            mode = getattr(self, "_mode", "neutral"); hi = getattr(self, "_hi_t", -1e9)
+            stunned = bool(o.get("boss_stun", 0))
+            if mode == "neutral" and thr <= g and (now - hi < 1.2 * fps or stunned):
+                mode, self._m_t0, self._chain_bout = "engage", now, 0
+            elif mode == "engage" and (took or thr > g or now - self._m_t0 > 2.0 * fps or
+                                       getattr(self, "_chain_bout", 0) >= max(1, int(os.environ.get("LP_MAXCHAIN", 2)))):
+                mode, self._m_t0 = "reset", now
+            elif mode == "reset" and now - self._m_t0 > 1.0 * fps and float(np.linalg.norm(o["boss_xy"] - o["player_xy"])) > D - 0.7:
+                mode = "neutral"
+            self._mode = mode
+            if mode == "engage": self.d_target = 1.6
+            else: self.d_target = D; bout_noatk = True
         reach = float(os.environ.get("LP_REACH", 0))
+        if bout_noatk:
+            acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
         if reach > 0 and float(np.linalg.norm(o["boss_xy"] - o["player_xy"])) > reach:   # no swings at empty air
             acts = [a for a in acts if a % N_BUTTONS not in (LIGHT, HEAVY)] or acts
         dnow = float(np.linalg.norm(o["boss_xy"] - o["player_xy"]))
@@ -501,6 +524,7 @@ class LearnedPlanner:
         a = acts[int(np.argmax(vals))]
         self.last_a = a
         if a % N_BUTTONS in (LIGHT, HEAVY) and int(os.environ.get("LP_MAXCHAIN", 0)) > 0: self._chain += 1
+        if a % N_BUTTONS in (LIGHT, HEAVY): self._chain_bout = getattr(self, "_chain_bout", 0) + 1
         self.wm.note_dir(a)
         return a
 

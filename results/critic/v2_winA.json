@@ -1,0 +1,53 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "issue": "The AI fights almost the whole time at point-blank range, with its body overlapping the boss's feet. In frames 3-12 the knight is a small cluster at the boss's base, often hidden behind or inside the boss model. It trades hits instead of spacing.",
+   "pros_instead": "Pros hold a readable gap of about 2-5 m. They step in only for a punish window, then step or roll back out. The player is clearly visible, separated from the boss, in most frames (Godrick_02 f6, f7, f12; Margit_01 f5-f7).",
+   "evidence": "agent f3-f12 (knight overlapping the boss) vs pro_margit_01 f5-f7 and pro_godrick_02 f6-f7 (clear gap)",
+   "fix": "Add a distance cost with a target band of about 3-5 m while the boss is idle or winding up. Allow distance under 2 m only inside an explicit punish window (boss recovery frames) and force a disengage once the window closes. Penalise time spent under 1.5 m."
+  },
+  {
+   "rank": 2,
+   "issue": "The AI is often down or staggered on the floor next to the boss (f3, f5, f6, f7, f9). It gets hit repeatedly and its HP falls steadily from f5 to f12, so it wins by trading rather than avoiding damage. It also shows no dodge recovery.",
+   "pros_instead": "Pros are almost always upright and moving, either mid-roll or mid-swing. They avoid damage entirely on most attack cycles. The Godrick runs show a fully upright player at nearly every frame, and the Margit runs show a full health bar through the first half of the fight.",
+   "evidence": "agent f3, f5-f7, f9 (player prone or hit) and the HP bar dropping; pro frames show an upright player",
+   "fix": "Add a strong penalty for damage taken and for being in a hit/knockdown state. Make the dodge decision depend on boss attack-phase timing: roll through or away at the telegraph, not during the swing. Add an early-dodge reward for rolling during wind-up."
+  },
+  {
+   "rank": 3,
+   "issue": "The AI hugs the walls. In f1-f4 the fight is against the curved wall, and in f5-f8 the boss and player stand directly in front of the wall. Frames show the wall dominating the background, so the AI has little room to retreat.",
+   "pros_instead": "Pros fight in open ground in the middle of the arena. They circle and keep the boss between them and open space, not walls. Backgrounds show open terrain and sky with the boss moving across it.",
+   "evidence": "agent f1-f4 and f5-f12 (wall behind both fighters) vs pro_godrick_01 f1-f4 and pro_margit_02 f1-f4 (open ground)",
+   "fix": "Add a wall-proximity cost that rises sharply within about 4 m of the wall. Bias movement toward arena centre, and when the boss has its back to the wall, step to open space or orbit around so the boss, not the player, is the one near the wall."
+  },
+  {
+   "rank": 4,
+   "issue": "The AI stays on one side of the boss and does not circle. The camera framing barely changes across f6-f12, with the same wall angle each time. It looks planted in one spot trading blows, with no deliberate orbiting.",
+   "pros_instead": "Pros constantly orbit, mostly towards the boss's weapon-hand-trailing side, and flank behind or to the side of the boss after dodging. The background rotates between frames, showing they keep repositioning (Margit_01 f1-f7, Godrick_02 f1-f8).",
+   "evidence": "agent f6-f12 near-identical framing vs the changing backgrounds in pro frames",
+   "fix": "Add a lateral circling term: strafe at a preferred angular rate around the boss when not attacking. Reward ending a dodge on the boss's flank or rear and choose the dodge direction that moves toward the weapon's off side, not just straight back."
+  },
+  {
+   "rank": 5,
+   "issue": "The AI shows no spacing rhythm. It looks like it commits to attacks in the boss's wind-up or active frames, or stays in melee range through the boss's combo, so it is hit during its own attack (f4, f7, f9, f11).",
+   "pros_instead": "Pros alternate roll, one or two hits, roll. They commit to a hit only when the boss's swing has just finished, and they use the boss's long recovery to get a heavy or charged hit in. Their hits come one at a time and are followed by movement.",
+   "evidence": "agent f4, f7, f9, f11 (player attacking or hit while the boss swings) vs pro_margit_01 f5-f7 and pro_godrick_02 f6-f8",
+   "fix": "Gate attack commitment on boss state: only start a swing if the boss is in recovery with at least the swing's duration remaining. Limit combo length to 1-2 hits unless the boss is staggered, then force a reposition step."
+  },
+  {
+   "rank": 6,
+   "issue": "Camera framing is poor. The boss and the AI both sit in the lower-centre of the screen with a large amount of wall in the background, and the player is partly occluded by the boss. This means the lock-on view is often close to the boss and low.",
+   "pros_instead": "Pros keep the boss framed at a readable distance with the player near the lower-centre and a clear view of the boss's whole body and weapon, including its wind-up. They keep enough distance to see attacks coming.",
+   "evidence": "agent f5-f12 (occluded and cramped) vs pro_godrick_02 f6-f7 and pro_margit_02 f1-f3 (readable framing)",
+   "fix": "Make the policy keep the player at least about 3 m from the boss so the lock-on camera shows the full boss, and use a larger camera pull-back or higher pitch when distance is under 3 m. Include boss-visible-in-frame as a soft constraint."
+  }
+ ],
+ "good": [
+  "It uses lock-on and keeps the boss in the centre of the view the whole time.",
+  "It rolls, hits and heals during the fight, with the flask count dropping from 4 to 3 by the last frame.",
+  "It engages the boss quickly and sustains the fight, with the boss HP falling steadily across the frames.",
+  "It uses a sword and shield with a dodge-and-hit style that resembles a pro's basic loop, even though its spacing and timing are off."
+ ]
+}

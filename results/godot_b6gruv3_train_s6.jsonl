@@ -21,3 +21,5 @@
 {"seed": 6020, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1120, "dmg": 0.067, "steps": 308, "anims": 9, "hits": 86}
 {"seed": 6021, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1040, "dmg": 0.133, "steps": 1021, "anims": 9, "hits": 92}
 {"seed": 6022, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1200, "dmg": 0.0, "steps": 448, "anims": 9, "hits": 96}
+{"seed": 6023, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1000, "dmg": 0.167, "steps": 637, "anims": 9, "hits": 99}
+{"seed": 6024, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 1080, "dmg": 0.1, "steps": 559, "anims": 9, "hits": 104}
