@@ -1,0 +1,4 @@
+{"seed": 1800, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 800, "dmg": 0.333, "steps": 1998, "anims": 10, "hits": 880}
+{"seed": 1801, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 360, "dmg": 0.7, "steps": 2316, "anims": 10, "hits": 886}
+{"seed": 1802, "scout": false, "outcome": "timeout", "player_hp": 44, "boss_hp": 180, "dmg": 0.85, "steps": 2400, "anims": 10, "hits": 890}
+{"seed": 1803, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 320, "dmg": 0.733, "steps": 2360, "anims": 10, "hits": 897}

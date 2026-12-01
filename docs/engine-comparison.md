@@ -798,3 +798,13 @@ LP_REACH_LEARN: reach = the farthest 0.25 m bin where at least half of my light 
 during play from the tries log. Whiff rate 0.27 -> **0.055**, wins 15 -> **20**/30, damage 0.75 -> 0.86, punish rate
 0.50 -> 0.59; damage taken unchanged (91 -> 94/min). A body-schema parameter learned from experience instead of told:
 this is the default for new arena-v2 runs from here (the boss 8/9 comparison keeps the old setting for consistency).
+
+## H23 first result: dropping pixel perception into a planner trained on engine state fails
+b6lr2 models (old arena), 3 seeds x 4 fresh fights, same fight seeds: told state damage 0.55 (0 wins, 4 timeouts close
+to winning), vision (detector + pose net + geometry distance) damage **0.02**. Criterion (>= 75% of told) fails by a
+mile. Diagnosis in progress: in a scripted approach the geometric distance read 2.6-5.0 m when the true distance was
+1.8 m (the lock-on camera pulls back as the knight closes in, so box size barely changes with distance, and the
+training frames had only 18% under 3 m), so the reach filter (no swings beyond 2.2 m) blocked nearly every attack.
+Control running: same with the reach filter off. The deeper issue is distribution shift: the world model's hit tables
+were learned on exact move labels and clocks, then fed 73%-accurate labels and +-0.5 s clocks. The human-like fix is to
+learn the tables from the perceived stream itself (train with vision from scratch), which is next.
