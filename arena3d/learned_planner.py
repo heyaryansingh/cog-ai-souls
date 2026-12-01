@@ -382,6 +382,9 @@ class LearnedPlanner:
         if ks > 0:
             rel_end = _rot(p - bxy, -byaw); ang = abs(np.arctan2(rel_end[1], rel_end[0]))
             v += ks * (1 - np.cos(ang)) / 2 if float(np.hypot(*rel_end)) < 4.0 else 0.0
+        kw = float(os.environ.get("LP_WALL", 0))
+        if kw > 0:   # H19: pros fight in open ground and never back into the wall (Aryan, Dec 1); arena radius 13.5 m
+            v -= kw * max(0.0, float(np.linalg.norm(p)) - (13.5 - float(os.environ.get("LP_WALL_M", 4.0))))
         self._taken, self._dealt = taken, dealt
         d_end = float(np.linalg.norm(p - bxy))
         dt_ = getattr(self, "d_target", 1.6)

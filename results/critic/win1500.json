@@ -1,0 +1,53 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "issue": "The AI fights pinned against the arena wall or in a corner. In nearly every frame (2-12) a wall or pillar fills the background or one side of the screen, and the player is jammed between the boss and the wall.",
+   "pros_instead": "The pros fight in open ground and keep the boss between themselves and open space. In Godrick 01 and 02 and Margit 01 and 02 the background is open courtyard or terrain with plenty of room behind the player. They step back toward open ground and never trap themselves.",
+   "evidence": "Agent frames 2, 3, 4, 5, 6, 9, 10, 11 (wall right behind the player). Pro frames Godrick_02 f6-f8 and Margit_02 f3-f7 (open ground behind).",
+   "fix": "Add a wall-proximity cost to the movement and planning objective. Penalize any position within about 4 m of the wall, scaled by how little retreat room is left along the line away from the boss. Make 'return to the arena centre' the default after each exchange, and forbid dodge or retreat directions that end within 2 m of the wall."
+  },
+  {
+   "rank": 2,
+   "issue": "The AI stays almost glued to the boss. The boss and player overlap or touch in nearly every frame, and the boss weapon sits right next to the player's body. The AI seems to hover in the boss's strike zone all the time, with no neutral phase.",
+   "pros_instead": "The pros cycle between a mid-range neutral spacing of roughly 3-6 m (boss full-body visible, walking or circling) and short committed engagements. They are close only while punishing a recovery.",
+   "evidence": "Agent frames 2-12 (boss and player adjacent in all). Pro Godrick_01 f1, f3, f4, f11 and Margit_01 f6, f7 show gaps with the boss fully in view.",
+   "fix": "Add a spacing term to the cost: prefer a distance band of about 3.5-6 m while the boss is not in recovery. Allow dropping below 2 m only in a punish window (boss attack committed and whiffed), then exit within about 1 s. Use a hysteresis rule so the AI leaves the strike zone as soon as the punish window closes."
+  },
+  {
+   "rank": 3,
+   "issue": "The AI stands on the wrong side of the boss, at its front or the weapon side, and in many frames directly in the path of the axe swing. It is in front of the weapon arc or right beside it instead of behind or beside the boss.",
+   "pros_instead": "The pros hug the boss's flank or rear, usually the side away from the weapon, so they are mostly outside swing arcs. They attack from behind the legs or flank and roll through attacks into the back.",
+   "evidence": "Agent frames 2, 3, 6, 8, 11 (player in front, axe pointing at it). Pro Margit_02 f1-f2 and f7, and Godrick_02 f5-f7 (player at the flank or back).",
+   "fix": "Add a positional reward or cost based on the angle between the boss's forward facing and the vector to the player. Prefer 90-150 degrees from the boss front, on the side opposite the weapon hand. Penalize standing inside the weapon's forward cone during the windup. When dodging, roll through or toward the flank and back instead of straight backward."
+  },
+  {
+   "rank": 4,
+   "issue": "The AI looks passive and stuck. The player pose is nearly identical across frames (crouched with the shield up, tucked beside the boss). There is little visible locomotion, no circling, and no sign of attack animations or dodge rolls in the sampled frames. It reads as turtling with a shield.",
+   "pros_instead": "The pros are visibly active in every frame: mid-roll, mid-swing, sprinting in, circling, healing at safe moments, or recovering from a roll. The pose and camera framing change from frame to frame.",
+   "evidence": "Agent frames 2-12 (same crouched, shield-up stance). Pro frames show varied motion: Godrick_01 f4 and f7 (running), Margit_02 f1 and f5 (mid-roll), Godrick_02 f9 (fire aftermath roll).",
+   "fix": "Make the policy commit to proactive actions. Add an idle or block-holding penalty. Set a minimum attack rate by rewarding hits taken from the damage-window openings (boss recovery or post-swing). Replace passive shield-holding with a dodge-roll or sidestep as the default response to a detected windup. Add circling or strafing as a default locomotion between boss attacks."
+  },
+  {
+   "rank": 5,
+   "issue": "The camera framing is poor. The lock-on view is very close and low, the boss is cropped or half off-screen, and the walls or the boss's body often fill the frame. In frame 1 the boss head is cut off. The player sits in a screen corner (lower right) instead of the centre.",
+   "pros_instead": "The pros keep the boss roughly centred with the player in the lower-centre of the frame. The boss's whole body and its weapon are visible, so they can read the telegraphs, and the horizon and arena are visible.",
+   "evidence": "Agent frames 1, 4, 6, 8, 10, 12 (boss cropped, player at the screen edge). Pro frames (player lower-centre, boss upper-centre) in Godrick_02 f3, f6, f7 and Margit_01 f5, f6.",
+   "fix": "This follows from distance and wall position, so fix those first (issues 1-3). The agent's movement rule should keep the boss-player midpoint near the arena centre. Add a cost for the boss being close to the screen edge, or equivalently a minimum camera distance, so the boss is never cropped."
+  },
+  {
+   "rank": 6,
+   "issue": "The boss's health falls steadily while the agent is flask-limited and takes hits in the same crouched-and-adjacent position. The player appears to trade blows while still in melee range. There is no visible reset, such as backing off to heal safely, and no re-approach.",
+   "pros_instead": "The pros heal only after they have created distance, usually after a roll away. They then re-engage deliberately. Between bursts there is a clear reset phase of a few seconds with the boss in view.",
+   "evidence": "Agent HUD: flasks 4 -> 3 -> 2 across frames while the boss stays adjacent. Pro Godrick_01 f1-f4 and Margit_01 f3 (approach and reset cycles).",
+   "fix": "Gate flask use on a safe-distance condition (distance over 5 m, boss not mid-attack, stamina high). When health is low and the boss is close, run an escape step first (roll away, then sprint), then heal. Add an engage-disengage state machine: engage, then 1-2 hits, then retreat to neutral spacing, then re-approach on the boss's next recovery."
+  }
+ ],
+ "good": [
+  "The AI uses lock-on, so the boss stays in the camera and the player faces it, as the pros do.",
+  "It engages in melee range with sword-and-shield pressure and takes its openings when the boss recovers (the boss health bar falls over the fight), so aggression itself is pro-like.",
+  "It tracks the boss and keeps it on screen the whole fight, with no losing it behind the camera.",
+  "It manages flasks (4 -> 2) and the boss health bar goes down, so the fight is a real trade rather than aimless running."
+ ]
+}

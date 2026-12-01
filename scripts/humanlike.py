@@ -43,7 +43,7 @@ def run(model, seed, fights, boss, port, k0=200):
             rows.append(dict(fight=state["f"], t=p["t"], d=round(d, 2), side=int(round(np.degrees((rel + np.pi) % (2 * np.pi) - np.pi))),
                              boss=p["boss_move"], boss_t=round(p["boss_anim_time"], 2), me=p["player_state"], free=p["free"],
                              act=(DIRS[a // 6] + "+" if a // 6 else "") + BTN[a % 6] if p["free"] else "-",
-                             hp=round(p["player_hp"]), bhp=round(p["boss_hp"]),
+                             hp=round(p["player_hp"]), bhp=round(p["boss_hp"]), pr=round(float(np.linalg.norm(pxy)), 2), br=round(float(np.linalg.norm(bxy)), 2),
                              took=round(p["player_hp"] - o["player_hp"]) if o["player_hp"] < p["player_hp"] else 0,
                              dealt=round(p["boss_hp"] - o["boss_hp"]) if o["boss_hp"] < p["boss_hp"] else 0))
         state["o"] = o; return o
@@ -79,7 +79,18 @@ def metrics(rows, res):
     return dict(fights=len(res), wins=sum(r["outcome"] == "win" for r in res), dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
                 attacks=len(att), whiff_rate=round(whiff / max(1, len(att)), 3), attack_out_of_range=round(far / max(1, len(att)), 3),
                 idle_frac=round(idle / max(1, len(free)), 3), lateral_frac=round(lateral / max(1, len(free)), 3),
-                roll_frac=round(rolls / max(1, len(free)), 3), punish_rate=round(pun / max(1, len(inst)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1))
+                roll_frac=round(rolls / max(1, len(free)), 3), punish_rate=round(pun / max(1, len(inst)), 3), dmg_taken_per_min=round(took / max(1, len(rows)) * 600, 1),
+                **_arena_use(rows))
+
+
+def _arena_use(rows):
+    """H19: where in the arena I fight (radius 13.5 m). Pros fight in open ground: wall_frac = share of time within 2 m of
+    the wall, pinned_frac = share with the boss between me and the centre while I am near the wall (cornered)."""
+    P = [r for r in rows if "pr" in r]
+    if not P: return {}
+    near = [r for r in P if r["pr"] > 11.5]
+    return dict(wall_frac=round(len(near) / len(P), 3), mean_r=round(float(np.mean([r["pr"] for r in P])), 2),
+                pinned_frac=round(sum(r["br"] < r["pr"] for r in near) / len(P), 3))
 
 
 def run_policy(kind, seed, fights, boss, port, k0=200, n=3):
@@ -98,7 +109,7 @@ def run_policy(kind, seed, fights, boss, port, k0=200, n=3):
             rows.append(dict(fight=k, t=p["t"], d=round(d, 2), side=int(round(np.degrees((rel + np.pi) % (2 * np.pi) - np.pi))),
                              boss=p["boss_move"], boss_t=round(p["boss_anim_time"], 2), me=p["player_state"], free=p["free"],
                              act=(DIRS[a // 6] + "+" if a // 6 else "") + BTN[a % 6] if p["free"] else "-",
-                             hp=round(p["player_hp"]), bhp=round(p["boss_hp"]),
+                             hp=round(p["player_hp"]), bhp=round(p["boss_hp"]), pr=round(float(np.linalg.norm(pxy)), 2), br=round(float(np.linalg.norm(bxy)), 2),
                              took=round(p["player_hp"] - o["player_hp"]) if o["player_hp"] < p["player_hp"] else 0,
                              dealt=round(p["boss_hp"] - o["boss_hp"]) if o["boss_hp"] < p["boss_hp"] else 0))
         res.append(dict(outcome=o["outcome"] or "timeout", dmg=1 - o["boss_hp"] / o["boss_hp_max"]))
