@@ -562,3 +562,14 @@ boss 7 with library {v3ac_s1, b6ac_s1} vs H9's animation-clock arm (first 30 fig
 boss 6 with library {v3ac_s1, b7ac_s1} vs H4's b6ac arm (first 30 fights).
 Report: damage in fights 1-15 and 16-30, wins, fight of first win, posterior trajectory. Success: fights 1-15 damage
 higher at seed level (one-sided Mann-Whitney p < 0.05) on both bosses, and no loss in fights 16-30.
+
+## H12 spec (written before any run): LLM strategist in the training loop (godot_env/llm_strategist.py, LP_LLMSTRAT)
+Every 5 fights, Claude (headless) gets a factual debrief computed by the agent (which boss move hit me and what I was
+doing, roll timing buckets vs each move's learned strike time with failure counts, my attacks landed / traded, the
+history of its earlier dial choices with mean damage and wins, the ToM posterior if present), states hypotheses about
+the boss's mind, and sets five planner dials from a fixed menu (roll cutoff, risk weight, attacks per opening, waiting
+distance, roll cost) for the next 5 fights. Defaults before the first consult are the r10 style settings.
+Protocol: boss 6 from scratch, 6 seeds x 60 fights (+3 scout), same fight seeds as H4/H7. Compare last-30 damage and
+wins at seed level with b6ac (fixed defaults, 27.1%), b6lr (fixed 0.4 s cutoff, 40.5%) and H10's Thompson cutoff.
+Success: beats b6ac (one-sided Mann-Whitney p < 0.05); stretch: not worse than b6lr. All prompts and replies are
+logged in results/llmstrat/ for a qualitative read of the hypotheses.

@@ -38,6 +38,7 @@ MIRROR = {0: 0, 1: 1, 2: 8, 3: 7, 4: 6, 5: 5, 6: 4, 7: 3, 8: 2}     # planner di
 STATE2ACT = {"idle": NONE, "move": NONE, "guard": GUARD, "roll": ROLL, "light": LIGHT, "heavy": HEAVY, "heal": HEAL,
              "hitstun": NONE, "guardbreak": NONE, "dead": NONE}
 MOVE_IDS = {}
+NAMES = {}                        # id -> move name (for the LLM strategist's debrief)
 PERCEPT = None                    # godot_env.percept.Recogniser when perception is honest
 
 
@@ -68,7 +69,10 @@ def acts_for(o):
     return A
 
 
-def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400):
+ACT_NAME = {NONE: "idle/moving", ROLL: "roll", LIGHT: "light", GUARD: "guard", HEAL: "heal", HEAVY: "heavy"}
+
+
+def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400, deb=None):
     o = g.reset(seed); oo = convert(o); pl.o_prev = None; wm.cur = None; wm._press = None; wm.refresh()
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0
     steps = 0
@@ -83,7 +87,9 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400):
             a = pl.decide(oo, acts_for(oo)) if oo["free"] else NONE
         wm.note_dir(a)
         o = g.step(to_godot(a), DT); steps += 1
-        oo = convert(o); wm.observe(oo, pl.o_prev); pl.o_prev = oo
+        oo = convert(o); wm.observe(oo, pl.o_prev)
+        if deb is not None: deb.step(oo, pl.o_prev, NAMES, wm, lambda x: ACT_NAME.get(x, "other"))
+        pl.o_prev = oo
     return dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
                 boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), steps=steps,
                 anims=len(wm.lib), hits=int(sum(h.sum() for h in wm.hh.values())))
@@ -118,8 +124,18 @@ def main():
         # H10: Thompson sampling over the roll cutoff, per boss (this model = this boss). Arms in seconds; 0 = no cutoff.
         # Footage prior: humans roll ~0.3 s before impact -> the 0.3 arm starts with a small optimistic pseudo-observation.
         wm.tscut = {c: [0, 0.0, 0.0] for c in (0.3, 0.4, 0.5, 0.6, 0.0)}      # n, sum r, sum r^2
+    strat_n = int(os.environ.get("LP_LLMSTRAT", 0)); strat = dict(hist=[], sums=[], outs=[], cur=None, log=None)
+    if strat_n:
+        from godot_env import llm_strategist as LS
+        strat["cur"] = dict(LS.DEFAULT)
+        for kk, vv in strat["cur"].items(): os.environ[kk] = str(vv)
+        os.makedirs("results/llmstrat", exist_ok=True)
+        strat["log"] = open(f"results/llmstrat/{os.path.basename(a.log or 'run').replace('.jsonl', '')}.jsonl", "a")
     for k in range(a.k0, a.k0 + a.scout + a.fights):
         arm = None
+        deb = None
+        if strat_n and k >= a.scout:
+            NAMES.clear(); NAMES.update({v: kk for kk, v in MOVE_IDS.items()}); deb = LS.Debrief(MOVE_IDS)
         if ts and k >= a.scout:
             def draw(c, v):
                 n0, m0 = (2, 0.15) if c == 0.3 else (2, 0.0)              # prior pseudo-count / mean (reward scale 0..1.3)
@@ -127,7 +143,23 @@ def main():
                 return rng.normal(m, 0.25 / np.sqrt(n))
             arm = max(wm.tscut, key=lambda c: draw(c, wm.tscut[c]))
             os.environ["LP_LATEROLL"] = str(arm)
-        r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng)
+        r = fight(g, wm, pl, 1000 * a.seed + k, scout=k < a.scout, rng=rng, deb=deb)
+        if deb is not None:
+            NAMES.update({v: kk for kk, v in MOVE_IDS.items()})
+            strat["sums"].append(deb.summary()); strat["outs"].append((r["dmg"], r["outcome"], r["player_hp"]))
+            r["dials"] = dict(strat["cur"])
+            if len(strat["sums"]) == strat_n:
+                tom = getattr(wm, "tom", None)
+                outs = [f"dmg {d:.2f} {o} hp_left {h:.0f}" for d, o, h in strat["outs"]]
+                j, prompt = LS.ask(strat_n, strat["hist"], strat["cur"], outs, LS.merge(strat["sums"]),
+                                   tom=tom.hist[-1] if tom is not None and tom.hist else None)
+                strat["hist"].append(dict(fights=f"{k - strat_n + 2}-{k + 1}", dials=dict(strat["cur"]),
+                                          dmg=float(np.mean([d for d, _, _ in strat["outs"]])),
+                                          wins=sum(o == "win" for _, o, _ in strat["outs"])))
+                strat["log"].write(json.dumps(dict(fight=k, debrief=LS.merge(strat["sums"]), reply=j)) + "\n"); strat["log"].flush()
+                strat["cur"] = dict(j["dials"])
+                for kk, vv in strat["cur"].items(): os.environ[kk] = str(int(vv) if kk == "LP_MAXCHAIN" else vv)
+                strat["sums"], strat["outs"] = [], []
         if getattr(wm, "tom", None) is not None:
             wm.tom.end_fight(); r["tom"] = wm.tom.hist[-1]
         if arm is not None:
