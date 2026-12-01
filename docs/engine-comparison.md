@@ -780,3 +780,14 @@ Boss 9 = boss 8 + a stomp shockwave whenever the player has stayed within 2 m fo
 Protocol: from scratch, 3 seeds x 60 fights, compare with boss 8 (same rules minus the stomp). Report the distance
 distribution, punish rate, damage, wins, and the visual critic score on a fresh win. Prediction: time < 2 m falls below
 30% and the critic score rises; damage may fall.
+
+## H17c result: boss-pose crops + box geometry make pixels useful (old arena, same split as H17b)
+| | H17b full frame | H17c + 64x64 boss crops + box geometry | trivial baseline |
+|---|---|---|---|
+| boss move accuracy | 0.51 | **0.73** | 0.45 (majority) |
+| time into move, MAE | 0.95 s | **0.52 s** | 0.87 s (mean) |
+| distance MAE | 1.14 m | **0.64 m** | 1.33 m |
+| bearing MAE | 5.2 deg | **3.2 deg** | |
+| threat AUC (hit within 0.3 s) | 0.80 | **0.88** | 0.5 |
+6.2 ms/frame on CPU (scripts/vision_threat2.py). Seeing the boss's pose at resolution is what matters: move and clock
+are now readable, which is the precondition for the planner acting on pixels.
