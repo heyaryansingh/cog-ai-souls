@@ -646,3 +646,7 @@ Agents, gap to pros vs gap to regular players: r15 0.51 vs 0.36; r17 0.56 vs 0.4
 0.31; scripted expert 0.59 vs 0.62. Every learned agent looks more like a regular player than a pro. The largest pro
 gap is roll timing: agents roll 0.5-0.7 s before impact; pros 0.2 s. Next: a "pro target" arm (roll cutoff 0.2 s and
 an idle penalty) on boss 6, scored against the pro reference.
+### H16b spec (written before any run): pro-timed rolls
+Boss 6, 6 seeds x 60: roll cutoff 0.2 s (the pro median) vs 0.4 s (b6lr, 40.5%). Report last-30 damage and wins
+(seed level) and, from 10 fresh-fight evals per seed, the gap to the pro reference. Hypothesis: closer to pros
+(roll lead), damage not lower than b6lr.
