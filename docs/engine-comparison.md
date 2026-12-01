@@ -581,3 +581,17 @@ stamina, HP, position) is current. k = 2 (200 ms, a typical human visual reactio
 the move is recognised from noisy poses, not told) on top. Protocol: boss 6, 6 seeds x 60, all with the 0.4 s cutoff:
 lr (H7), lr + REACT 2, lr + REACT 2 + honest. Report last-30 damage, wins, and the human gap of fresh-fight evals.
 Hypothesis: damage drops (realism costs), and the human gap shrinks (roll lead and punish delay move toward humans).
+
+## H14: neural world model vs count tables (scripts/wm_neural.py, results/wm_neural.json)
+Data: all boss-3 (v3) per-step traces (0.1 s steps), train seeds 1-2 (388 fights, 273k steps), test seed 3 (194
+fights, 133k steps). Targets: the boss's move at the next step, and "I take damage within the next 0.3 s".
+| model | next-move log-loss | hit log-loss | hit AUC |
+|---|---|---|---|
+| count tables (planner's discretisation: move, 0.2 s clock bin, 0.5 m distance bin, my state; with back-off) | 0.173 | 0.047 | 0.978 |
+| MLP, same current features, no memory | 0.205 | 0.059 | 0.956 |
+| **GRU latent world model (recurrent state over the fight, Dreamer/RSSM-style deterministic path)** | **0.154** | **0.040** | **0.984** |
+The recurrent model beats the tables by 11% (next move) and 15% (hits) in log-loss on held-out fights; the memoryless
+network is worse than the tables, so the gain comes from **history** (where the boss is in its string, how it has been
+reacting), i.e. exactly the latent "boss state" a theory-of-mind model should carry, not from function approximation.
+Caveat: most next-step targets are "same move continues"; transition-only scoring and plugging the GRU into the
+planner's imagination (as the hit model and next-move sampler) are the next steps.
