@@ -184,6 +184,9 @@ def main():
             rew = r["dmg"] + 0.3 * r["player_hp"] / 100.0
             v = wm.tscut[arm]; v[0] += 1; v[1] += rew; v[2] += rew * rew; r["cut"] = arm
         print(json.dumps(r), flush=True)
+        if a.save and os.environ.get("LP_CKPT", "1") == "1":     # checkpoint every fight so a restart can resume
+            wm.move_ids = dict(MOVE_IDS); tom_ = getattr(wm, "tom", None); wm.tom = None
+            pickle.dump(wm, open(a.save + ".tmp", "wb")); os.replace(a.save + ".tmp", a.save); wm.tom = tom_
         if log: log.write(json.dumps(r) + "\n"); log.flush()
     if a.save:
         wm.move_ids = dict(MOVE_IDS); tom = getattr(wm, "tom", None); wm.tom = None
