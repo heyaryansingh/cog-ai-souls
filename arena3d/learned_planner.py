@@ -242,9 +242,13 @@ class WorldModel:
         if d / DB >= ND: return 0.0
         return float(t[min(tau // self.tb, NT - 1), int(d / DB), int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB])
 
-    def sample_next(self, prev, d, uc, prev2=None):
+    def sample_next(self, prev, d, uc, prev2=None, first=False):
         ctx = (prev, int(d > 2.5) + int(d > 5.0), uc)
         c = dict(self.trans.get(ctx, {}))
+        g = getattr(self, "gru_next", None)
+        if first and g:                       # H15b: the recurrent boss-mind's prediction for the move after this one
+            kg = float(os.environ.get("LP_GRU_K", 5.0))
+            for a, pa in g.items(): c[a] = c.get(a, 0) + kg * pa
         tom = getattr(self, "tom", None)
         if tom is not None:
             for a, n in tom.prior_next(ctx).items(): c[a] = c.get(a, 0) + n
@@ -325,6 +329,7 @@ class LearnedPlanner:
         if READ and first["btn"] == ROLL and c.get("ta"):     # the boss may read my roll and hold its swing
             pr_, h_ = (wm.p_read2 if READ2 else wm.p_read)(ba, c["ta"][-1])
             if h_ > 0 and wm.rng.random() < pr_: freeze = h_
+        ntr = 0
         for k in range(max(1, self.H // dt)):
             # boss pose
             if freeze > 0 and k >= 1:
@@ -335,7 +340,8 @@ class LearnedPlanner:
             else:   # the boss decides its next animation from where I am and what I do (H2)
                 bxy = bxy0 + (_rot(inst[0][-1], byaw0) if inst is not None else np.zeros(2))
                 d = float(np.linalg.norm(p - bxy))
-                nxt = wm.sample_next(prev, d, _ucls(sg["btn"] if k < sg["free"] else NONE), prev2)
+                nxt = wm.sample_next(prev, d, _ucls(sg["btn"] if k < sg["free"] else NONE), prev2, first=(ntr == 0))
+                ntr += 1
                 if nxt is None: break
                 prev2, prev = prev, nxt; ba = nxt; inst = wm.sample_inst(ba); tau = 0; hit_inst = 0.0
                 tp = p - bxy; bxy0, byaw0 = bxy, float(np.arctan2(tp[1], tp[0]))

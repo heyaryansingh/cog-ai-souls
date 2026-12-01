@@ -39,6 +39,7 @@ STATE2ACT = {"idle": NONE, "move": NONE, "guard": GUARD, "roll": ROLL, "light": 
              "hitstun": NONE, "guardbreak": NONE, "dead": NONE}
 MOVE_IDS = {}
 NAMES = {}                        # id -> move name (for the LLM strategist's debrief)
+GM = None                         # godot_env.gru_mind.GRUMind when LP_GRU is set (H15b)
 PERCEPT = None                    # godot_env.percept.Recogniser when perception is honest
 
 
@@ -73,7 +74,8 @@ ACT_NAME = {NONE: "idle/moving", ROLL: "roll", LIGHT: "light", GUARD: "guard", H
 
 
 def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400, deb=None):
-    o = g.reset(seed); oo = convert(o); pl.o_prev = None; wm.cur = None; wm._press = None; wm.refresh()
+    o = g.reset(seed); oo = convert(o); pl.o_prev = None
+    if GM is not None: GM.reset(); wm.gru_next = None; wm.cur = None; wm._press = None; wm.refresh()
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0
     steps = 0
     react = int(os.environ.get("LP_REACT", 0)); from collections import deque; hist = deque([oo], maxlen=react + 1)
@@ -92,7 +94,11 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=2400, deb=None):
             else: seen = oo
             a = pl.decide(seen, acts_for(seen)) if oo["free"] else NONE
         wm.note_dir(a)
-        o = g.step(to_godot(a), DT); steps += 1
+        p_raw, ga = o, to_godot(a)
+        o = g.step(ga, DT); steps += 1
+        if GM is not None:                     # H15b: recurrent boss-mind filter, fed the raw step
+            GM.step(p_raw, ga, o); nd = GM.next_dist()
+            wm.gru_next = {MOVE_IDS[k]: v for k, v in nd.items() if k in MOVE_IDS and v > 0.01} if nd else None
         oo = convert(o); hist.append(oo)
         ob = hist[0] if react else oo          # the mind (world model, boss clock) runs on delayed perception
         wm.observe(ob, pl.o_prev)
@@ -117,6 +123,10 @@ def main():
     rng = np.random.default_rng(a.seed)
     wm = pickle.load(open(a.model, "rb")) if a.model else WorldModel(seed=a.seed, dt=DT)
     MOVE_IDS.update(getattr(wm, "move_ids", {}))      # the model's move names -> ids (ids are only meaningful with it)
+    global GM
+    if os.environ.get("LP_GRU"):
+        from godot_env.gru_mind import GRUMind
+        GM = GRUMind(os.environ["LP_GRU"])
     if os.environ.get("LP_TOM"):          # H11: library of other bosses' models as hypotheses about this boss
         from arena3d.boss_tom import BossToM
         wm.tom = BossToM(os.environ["LP_TOM"].split(","), MOVE_IDS, seed=a.seed)

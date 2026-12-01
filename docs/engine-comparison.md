@@ -610,3 +610,16 @@ for "will I be hit in the next 0.3 s" it is only slightly better (6%, AUC 0.980 
 near the ceiling given move, clock and distance. So history matters mostly for **what the boss does next** (its
 string and its reactions), which is the boss-mind part, not for where swings land. Plan: use the GRU as the planner's
 next-move sampler (imagination), keep the tables for hits.
+
+## H15: recurrent boss-mind for the next move (scripts/wm_next.py) + in the planner (godot_env/gru_mind.py, LP_GRU)
+Scored only at the last step of each boss move (when the planner samples the boss's next move), held-out seed 3:
+| boss (traces) | test transitions | count tables (prev move, distance band, my action) | GRU world model |
+|---|---|---|---|
+| v3 (23 trace sets) | 7642 | 1.140 | **0.898** (-21%) |
+| boss 6 (4 trace sets) | 2009 | 1.106 | **0.947** (-14%) |
+### H15b spec (written before any run)
+The GRU filters the live fight (same features as the traces) and its next-move prediction is added as 5 pseudo-counts
+to the planner's transition counts for the first transition of each imagined future. Boss 6, 6 seeds x 60, all with
+the 0.4 s cutoff: (a) GRU trained on boss-6 traces (in-distribution: borrowed experience of this boss, an upper bound);
+(b) GRU trained on v3 traces (transfer from another boss). Baseline: b6lr (40.5%). Report last-30 and first-30 damage
+and wins, seed level. Success: (b) beats b6lr in first-30 damage (one-sided p < 0.05) without a last-30 loss.
