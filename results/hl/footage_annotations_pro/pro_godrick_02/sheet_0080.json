@@ -1,0 +1,16 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 189.6, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 189.8, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 190.0, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 190.2, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 190.4, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 190.6, "dist": "far", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 190.8, "dist": "far", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 191.0, "dist": "far", "player": "menu_or_cutscene", "boss": "unknown"},
+  {"t": 191.2, "dist": "far", "player": "menu_or_cutscene", "boss": "idle_or_walking"},
+  {"t": 191.4, "dist": "far", "player": "menu_or_cutscene", "boss": "idle_or_walking"},
+  {"t": 191.6, "dist": "far", "player": "menu_or_cutscene", "boss": "idle_or_walking"},
+  {"t": 191.8, "dist": "far", "player": "menu_or_cutscene", "boss": "idle_or_walking"}
+ ],
+ "events": []}

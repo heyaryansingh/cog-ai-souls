@@ -1,0 +1,11 @@
+{"boss_visible": false,
+ "frames": [
+  {"t": 158.4, "dist": "unknown", "player": "idle", "boss": "unknown"},
+  {"t": 158.6, "dist": "unknown", "player": "idle", "boss": "unknown"},
+  {"t": 158.8, "dist": "unknown", "player": "idle", "boss": "unknown"},
+  {"t": 159.0, "dist": "unknown", "player": "run", "boss": "unknown"},
+  {"t": 159.2, "dist": "unknown", "player": "run", "boss": "unknown"},
+  {"t": 159.4, "dist": "unknown", "player": "run", "boss": "unknown"},
+  {"t": 159.6, "dist": "unknown", "player": "run", "boss": "unknown"}
+ ],
+ "events": []}

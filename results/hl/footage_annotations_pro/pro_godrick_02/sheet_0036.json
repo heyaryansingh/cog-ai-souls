@@ -1,0 +1,16 @@
+{"boss_visible": true, "frames": [
+{"t": 84.0, "dist": "close", "player": "attack", "boss": "recovery"},
+{"t": 84.2, "dist": "close", "player": "attack", "boss": "recovery"},
+{"t": 84.4, "dist": "close", "player": "attack", "boss": "recovery"},
+{"t": 84.6, "dist": "close", "player": "attack", "boss": "unknown"},
+{"t": 84.8, "dist": "close", "player": "attack", "boss": "unknown"},
+{"t": 85.0, "dist": "close", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 85.2, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 85.4, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 85.6, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 85.8, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 86.0, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"},
+{"t": 86.2, "dist": "unknown", "player": "menu_or_cutscene", "boss": "unknown"}
+], "events": [
+{"t": 84.0, "type": "attack_start"}
+]}

@@ -1,0 +1,19 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 76.8, "dist": "close", "player": "attack", "boss": "recovery"},
+  {"t": 77.0, "dist": "close", "player": "attack", "boss": "recovery"},
+  {"t": 77.2, "dist": "close", "player": "attack", "boss": "recovery"},
+  {"t": 77.4, "dist": "close", "player": "roll", "boss": "recovery"},
+  {"t": 77.6, "dist": "close", "player": "roll", "boss": "recovery"},
+  {"t": 77.8, "dist": "close", "player": "run", "boss": "recovery"},
+  {"t": 78.0, "dist": "close", "player": "run", "boss": "recovery"},
+  {"t": 78.2, "dist": "mid", "player": "walk_away", "boss": "recovery"},
+  {"t": 78.4, "dist": "mid", "player": "walk_away", "boss": "recovery"},
+  {"t": 78.6, "dist": "mid", "player": "idle", "boss": "idle_or_walking"},
+  {"t": 78.8, "dist": "mid", "player": "walk_away", "boss": "idle_or_walking"},
+  {"t": 79.0, "dist": "mid", "player": "walk_away", "boss": "idle_or_walking"}
+ ],
+ "events": [
+  {"t": 76.8, "type": "attack_start"},
+  {"t": 77.4, "type": "roll_start"}
+ ]}

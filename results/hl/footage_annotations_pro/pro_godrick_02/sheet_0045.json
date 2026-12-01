@@ -1,0 +1,22 @@
+{"boss_visible": true, "frames": [
+{"t":105.6,"dist":"close","player":"attack","boss":"windup"},
+{"t":105.8,"dist":"close","player":"attack","boss":"windup"},
+{"t":106.0,"dist":"close","player":"idle","boss":"windup"},
+{"t":106.2,"dist":"close","player":"hit","boss":"strike"},
+{"t":106.4,"dist":"close","player":"hit","boss":"strike"},
+{"t":106.6,"dist":"close","player":"hit","boss":"recovery"},
+{"t":106.8,"dist":"close","player":"roll","boss":"windup"},
+{"t":107.0,"dist":"close","player":"unknown","boss":"strike"},
+{"t":107.2,"dist":"close","player":"hit","boss":"strike"},
+{"t":107.4,"dist":"mid","player":"run","boss":"recovery"},
+{"t":107.6,"dist":"mid","player":"walk_away","boss":"idle_or_walking"},
+{"t":107.8,"dist":"mid","player":"walk_away","boss":"idle_or_walking"}
+],
+"events": [
+{"t":105.6,"type":"attack_start"},
+{"t":106.2,"type":"boss_strike"},
+{"t":106.2,"type":"player_hit"},
+{"t":106.8,"type":"roll_start"},
+{"t":107.0,"type":"boss_strike"},
+{"t":107.2,"type":"player_hit"}
+]}

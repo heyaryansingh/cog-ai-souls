@@ -1,0 +1,19 @@
+{"boss_visible": true,
+"frames": [
+{"t":26.4,"dist":"close","player":"run","boss":"windup"},
+{"t":26.6,"dist":"close","player":"run","boss":"windup"},
+{"t":26.8,"dist":"close","player":"run","boss":"windup"},
+{"t":27.0,"dist":"close","player":"run","boss":"windup"},
+{"t":27.2,"dist":"close","player":"circle","boss":"windup"},
+{"t":27.4,"dist":"close","player":"circle","boss":"windup"},
+{"t":27.6,"dist":"close","player":"run","boss":"strike"},
+{"t":27.8,"dist":"close","player":"run","boss":"strike"},
+{"t":28.0,"dist":"close","player":"unknown","boss":"strike"},
+{"t":28.2,"dist":"close","player":"unknown","boss":"recovery"},
+{"t":28.4,"dist":"unknown","player":"hit","boss":"unknown"},
+{"t":28.6,"dist":"unknown","player":"hit","boss":"unknown"}
+],
+"events": [
+{"t":27.8,"type":"boss_strike"},
+{"t":28.4,"type":"player_hit"}
+]}

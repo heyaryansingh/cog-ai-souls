@@ -1,0 +1,19 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 182.4, "dist": "close", "player": "walk_away", "boss": "unknown"},
+  {"t": 182.6, "dist": "close", "player": "walk_away", "boss": "unknown"},
+  {"t": 182.8, "dist": "close", "player": "roll", "boss": "unknown"},
+  {"t": 183.0, "dist": "close", "player": "roll", "boss": "unknown"},
+  {"t": 183.2, "dist": "close", "player": "roll", "boss": "unknown"},
+  {"t": 183.4, "dist": "close", "player": "attack", "boss": "unknown"},
+  {"t": 183.6, "dist": "close", "player": "attack", "boss": "unknown"},
+  {"t": 183.8, "dist": "close", "player": "attack", "boss": "unknown"},
+  {"t": 184.0, "dist": "close", "player": "attack", "boss": "unknown"},
+  {"t": 184.2, "dist": "close", "player": "attack", "boss": "unknown"},
+  {"t": 184.4, "dist": "close", "player": "attack", "boss": "unknown"},
+  {"t": 184.6, "dist": "close", "player": "attack", "boss": "unknown"}
+ ],
+ "events": [
+  {"t": 182.8, "type": "roll_start"},
+  {"t": 183.4, "type": "attack_start"}
+ ]}

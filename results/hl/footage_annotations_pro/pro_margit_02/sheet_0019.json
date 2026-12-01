@@ -1,0 +1,15 @@
+{"boss_visible": true, "frames": [
+{"t":43.2,"dist":"close","player":"idle","boss":"idle_or_walking"},
+{"t":43.4,"dist":"close","player":"idle","boss":"idle_or_walking"},
+{"t":43.6,"dist":"close","player":"idle","boss":"idle_or_walking"},
+{"t":43.8,"dist":"close","player":"attack","boss":"unknown"},
+{"t":44.0,"dist":"close","player":"attack","boss":"unknown"},
+{"t":44.2,"dist":"close","player":"attack","boss":"recovery"},
+{"t":44.4,"dist":"close","player":"attack","boss":"recovery"},
+{"t":44.6,"dist":"close","player":"attack","boss":"recovery"},
+{"t":44.8,"dist":"close","player":"attack","boss":"recovery"},
+{"t":45.0,"dist":"close","player":"idle","boss":"recovery"},
+{"t":45.2,"dist":"close","player":"idle","boss":"recovery"},
+{"t":45.4,"dist":"close","player":"idle","boss":"recovery"}
+],
+"events": [{"t":43.8,"type":"attack_start"}]}

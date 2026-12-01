@@ -1,0 +1,18 @@
+{"boss_visible": true, "frames": [
+{"t": 62.4, "dist": "close", "player": "heal", "boss": "strike"},
+{"t": 62.6, "dist": "close", "player": "heal", "boss": "recovery"},
+{"t": 62.8, "dist": "close", "player": "heal", "boss": "recovery"},
+{"t": 63.0, "dist": "close", "player": "heal", "boss": "recovery"},
+{"t": 63.2, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 63.4, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 63.6, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 63.8, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 64.0, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 64.2, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 64.4, "dist": "close", "player": "heal", "boss": "unknown"},
+{"t": 64.6, "dist": "close", "player": "heal", "boss": "unknown"}
+],
+"events": [
+{"t": 62.4, "type": "boss_strike"},
+{"t": 62.4, "type": "heal_start"}
+]}

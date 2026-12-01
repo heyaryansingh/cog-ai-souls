@@ -1,0 +1,16 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 175.2, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 175.4, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 175.6, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 175.8, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 176.0, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 176.2, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 176.4, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 176.6, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 176.8, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 177.0, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 177.2, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"},
+  {"t": 177.4, "dist": "far", "player": "walk_toward", "boss": "idle_or_walking"}
+ ],
+ "events": []}

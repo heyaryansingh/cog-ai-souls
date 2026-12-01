@@ -1,0 +1,250 @@
+{
+ "regular": {
+  "rolls_per_strike": 0.4939759036144578,
+  "attacks_per_strike": 0.608433734939759,
+  "roll_lead_s": 0.4,
+  "punish_delay_s": 1.0,
+  "attacks_per_opening": 0.5,
+  "idle_openings": 0.6385542168674698,
+  "idle_frac": 0.32728243459690337
+ },
+ "pro": {
+  "rolls_per_strike": 0.4657039711191336,
+  "attacks_per_strike": 0.5270758122743683,
+  "roll_lead_s": 0.2,
+  "punish_delay_s": 0.8,
+  "attacks_per_opening": 0.4729241877256318,
+  "idle_openings": 0.6534296028880866,
+  "idle_frac": 0.20651747153513939
+ },
+ "pro_ci": {
+  "rolls_per_strike": [
+   0.403,
+   0.528
+  ],
+  "attacks_per_strike": [
+   0.429,
+   0.633
+  ],
+  "roll_lead_s": [
+   0.2,
+   0.4
+  ],
+  "punish_delay_s": [
+   0.8,
+   1.0
+  ],
+  "attacks_per_opening": [
+   0.371,
+   0.576
+  ],
+  "idle_openings": [
+   0.588,
+   0.719
+  ],
+  "idle_frac": [
+   0.175,
+   0.24
+  ]
+ },
+ "gap_pro_vs_regular": 0.23684437472204634,
+ "gap_pro_vs_regular_ci": [
+  0.12,
+  0.395
+ ],
+ "n_blocks": {
+  "regular": 52,
+  "pro": 40
+ },
+ "sims": {
+  "base": {
+   "feats": {
+    "rolls_per_strike": 5.86,
+    "attacks_per_strike": 3.2399999999999998,
+    "roll_lead_s": 0.6,
+    "punish_delay_s": 0.9,
+    "attacks_per_opening": 3.07,
+    "idle_openings": 0.2,
+    "idle_frac": 0.019971469329529243
+   },
+   "gap_pro": 1.565,
+   "gap_pro_ci": [
+    1.446,
+    1.645
+   ],
+   "gap_regular": 1.49,
+   "gap_regular_ci": [
+    1.389,
+    1.652
+   ]
+  },
+  "r6f": {
+   "feats": {
+    "rolls_per_strike": 0.92,
+    "attacks_per_strike": 1.1821705426356588,
+    "roll_lead_s": 0.5,
+    "punish_delay_s": 0.8,
+    "attacks_per_opening": 1.11,
+    "idle_openings": 0.34,
+    "idle_frac": 0.21186142102172636
+   },
+   "gap_pro": 0.562,
+   "gap_pro_ci": [
+    0.467,
+    0.658
+   ],
+   "gap_regular": 0.514,
+   "gap_regular_ci": [
+    0.424,
+    0.665
+   ]
+  },
+  "r10f": {
+   "feats": {
+    "rolls_per_strike": 0.84,
+    "attacks_per_strike": 1.1386861313868613,
+    "roll_lead_s": 0.6,
+    "punish_delay_s": 0.8,
+    "attacks_per_opening": 1.06,
+    "idle_openings": 0.32,
+    "idle_frac": 0.3128834355828221
+   },
+   "gap_pro": 0.628,
+   "gap_pro_ci": [
+    0.524,
+    0.721
+   ],
+   "gap_regular": 0.468,
+   "gap_regular_ci": [
+    0.365,
+    0.619
+   ]
+  },
+  "r12f": {
+   "feats": {
+    "rolls_per_strike": 0.87,
+    "attacks_per_strike": 0.9090909090909091,
+    "roll_lead_s": 0.6,
+    "punish_delay_s": 0.9,
+    "attacks_per_opening": 0.85,
+    "idle_openings": 0.35,
+    "idle_frac": 0.30687963778141114
+   },
+   "gap_pro": 0.57,
+   "gap_pro_ci": [
+    0.458,
+    0.655
+   ],
+   "gap_regular": 0.382,
+   "gap_regular_ci": [
+    0.283,
+    0.544
+   ]
+  },
+  "r15f": {
+   "feats": {
+    "rolls_per_strike": 0.41,
+    "attacks_per_strike": 0.952054794520548,
+    "roll_lead_s": 0.7,
+    "punish_delay_s": 0.8,
+    "attacks_per_opening": 0.89,
+    "idle_openings": 0.38,
+    "idle_frac": 0.3226025536538984
+   },
+   "gap_pro": 0.513,
+   "gap_pro_ci": [
+    0.403,
+    0.609
+   ],
+   "gap_regular": 0.361,
+   "gap_regular_ci": [
+    0.257,
+    0.519
+   ]
+  },
+  "r17f": {
+   "feats": {
+    "rolls_per_strike": 0.6,
+    "attacks_per_strike": 1.1942446043165469,
+    "roll_lead_s": 0.4,
+    "punish_delay_s": 0.8,
+    "attacks_per_opening": 1.1,
+    "idle_openings": 0.26,
+    "idle_frac": 0.3023992002665778
+   },
+   "gap_pro": 0.559,
+   "gap_pro_ci": [
+    0.455,
+    0.652
+   ],
+   "gap_regular": 0.408,
+   "gap_regular_ci": [
+    0.327,
+    0.569
+   ]
+  },
+  "expertfit": {
+   "feats": {
+    "rolls_per_strike": 1.11,
+    "attacks_per_strike": 0.26129032258064516,
+    "roll_lead_s": 0.1,
+    "punish_delay_s": 1.5,
+    "attacks_per_opening": 0.26,
+    "idle_openings": 0.75,
+    "idle_frac": 0.344343233312921
+   },
+   "gap_pro": 0.591,
+   "gap_pro_ci": [
+    0.509,
+    0.703
+   ],
+   "gap_regular": 0.616,
+   "gap_regular_ci": [
+    0.466,
+    0.734
+   ]
+  },
+  "b6lr_ev": {
+   "feats": {
+    "rolls_per_strike": 1.07,
+    "attacks_per_strike": 0.3383838383838384,
+    "roll_lead_s": 0.5,
+    "punish_delay_s": 1.0,
+    "attacks_per_opening": 0.34,
+    "idle_openings": 0.75,
+    "idle_frac": 0.3062531481614737
+   },
+   "gap_pro": 0.468,
+   "gap_pro_ci": [
+    0.329,
+    0.527
+   ],
+   "gap_regular": 0.314,
+   "gap_regular_ci": [
+    0.245,
+    0.48
+   ]
+  },
+  "b6ac_ev": {
+   "feats": {
+    "rolls_per_strike": 1.01,
+    "attacks_per_strike": 0.18633540372670807,
+    "roll_lead_s": 0.5,
+    "punish_delay_s": 0.9,
+    "attacks_per_opening": 0.19,
+    "idle_openings": 0.84,
+    "idle_frac": 0.33341380392535547
+   },
+   "gap_pro": 0.641,
+   "gap_pro_ci": [
+    0.513,
+    0.702
+   ],
+   "gap_regular": 0.498,
+   "gap_regular_ci": [
+    0.424,
+    0.656
+   ]
+  }
+ }
+}

@@ -623,3 +623,26 @@ to the planner's transition counts for the first transition of each imagined fut
 the 0.4 s cutoff: (a) GRU trained on boss-6 traces (in-distribution: borrowed experience of this boss, an upper bound);
 (b) GRU trained on v3 traces (transfer from another boss). Baseline: b6lr (40.5%). Report last-30 and first-30 damage
 and wins, seed level. Success: (b) beats b6lr in first-30 damage (one-sided p < 0.05) without a last-30 loss.
+
+## H16: pro players (RL1 no-hit runs) vs regular players vs agents (scripts/footage_pro.py, results/hl/footage_pro.json)
+Six expert videos (Margit x3, Godrick x3; RL1 = rune level 1, no hit taken; 4 distinct players; sources in
+results/hl/footage_sources.csv), annotated exactly like the regular footage (5 fps sheets, vision LLM, boss-bar filter).
+The bar detector gained a second test (a thin line redder than the rows above and below) because one pro video's colour
+grading desaturates the bar (it had 0.2% bar frames before, 68% after; no false positives on the 12 non-fight
+spot-check sheets).
+| feature | regular players | **pros** (95% CI) |
+|---|---|---|
+| rolls per boss strike | 0.49 | 0.47 (0.40-0.53) |
+| attacks per strike | 0.61 | 0.53 (0.43-0.63) |
+| roll lead before impact | 0.4 s | **0.2 s** (0.2-0.4) |
+| punish delay after a strike | 1.0 s | **0.8 s** (0.8-1.0) |
+| attacks per opening | 0.50 | 0.47 |
+| openings left unused | 64% | 65% |
+| idle share of fight time | 33% | **21%** (18-24%) |
+Pros vs regular players: gap 0.24 (0.12-0.40), about the same size as Margit-vs-Godrick players (0.23). What sets
+pros apart: they **roll later** (closer to impact), **punish sooner**, and **stand around less** (they keep moving),
+while rolling and attacking about as often.
+Agents, gap to pros vs gap to regular players: r15 0.51 vs 0.36; r17 0.56 vs 0.41; boss-6 cutoff agent (b6lr) 0.47 vs
+0.31; scripted expert 0.59 vs 0.62. Every learned agent looks more like a regular player than a pro. The largest pro
+gap is roll timing: agents roll 0.5-0.7 s before impact; pros 0.2 s. Next: a "pro target" arm (roll cutoff 0.2 s and
+an idle penalty) on boss 6, scored against the pro reference.

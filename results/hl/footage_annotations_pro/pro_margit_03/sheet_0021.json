@@ -1,0 +1,20 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 48.0, "dist": "close", "player": "roll", "boss": "strike"},
+  {"t": 48.2, "dist": "close", "player": "roll", "boss": "strike"},
+  {"t": 48.4, "dist": "close", "player": "idle", "boss": "recovery"},
+  {"t": 48.6, "dist": "close", "player": "idle", "boss": "recovery"},
+  {"t": 48.8, "dist": "close", "player": "walk_toward", "boss": "strike"},
+  {"t": 49.0, "dist": "mid", "player": "walk_toward", "boss": "windup"},
+  {"t": 49.2, "dist": "close", "player": "attack", "boss": "windup"},
+  {"t": 49.4, "dist": "close", "player": "attack", "boss": "windup"},
+  {"t": 49.6, "dist": "close", "player": "attack", "boss": "recovery"},
+  {"t": 49.8, "dist": "close", "player": "attack", "boss": "windup"},
+  {"t": 50.0, "dist": "close", "player": "attack", "boss": "windup"},
+  {"t": 50.2, "dist": "close", "player": "attack", "boss": "windup"}
+ ],
+ "events": [
+  {"t": 48.0, "type": "roll_start"},
+  {"t": 48.0, "type": "boss_strike"},
+  {"t": 49.2, "type": "attack_start"}
+ ]}

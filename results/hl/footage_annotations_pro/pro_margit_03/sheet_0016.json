@@ -1,0 +1,18 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 36.0, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 36.2, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 36.4, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 36.6, "dist": "far", "player": "run", "boss": "idle_or_walking"},
+  {"t": 36.8, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 37.0, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 37.2, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 37.4, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 37.6, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 37.8, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 38.0, "dist": "far", "player": "attack", "boss": "idle_or_walking"},
+  {"t": 38.2, "dist": "far", "player": "attack", "boss": "idle_or_walking"}
+ ],
+ "events": [
+  {"t": 36.8, "type": "attack_start"}
+ ]}

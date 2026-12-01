@@ -1,0 +1,17 @@
+{"boss_visible": false, "frames": [
+{"t":96.0,"dist":"unknown","player":"walk_toward","boss":"unknown"},
+{"t":96.2,"dist":"unknown","player":"walk_toward","boss":"unknown"},
+{"t":96.4,"dist":"unknown","player":"walk_toward","boss":"unknown"},
+{"t":96.6,"dist":"unknown","player":"walk_toward","boss":"unknown"},
+{"t":96.8,"dist":"unknown","player":"idle","boss":"unknown"},
+{"t":97.0,"dist":"unknown","player":"idle","boss":"unknown"},
+{"t":97.2,"dist":"unknown","player":"attack","boss":"unknown"},
+{"t":97.4,"dist":"unknown","player":"attack","boss":"unknown"},
+{"t":97.6,"dist":"unknown","player":"attack","boss":"unknown"},
+{"t":97.8,"dist":"unknown","player":"jump","boss":"unknown"},
+{"t":98.0,"dist":"unknown","player":"jump","boss":"unknown"},
+{"t":98.2,"dist":"unknown","player":"attack","boss":"unknown"}
+],
+"events": [
+{"t":97.2,"type":"attack_start"}
+]}

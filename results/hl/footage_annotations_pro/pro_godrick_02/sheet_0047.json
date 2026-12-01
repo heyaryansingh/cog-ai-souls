@@ -1,0 +1,19 @@
+{"boss_visible": true,
+ "frames": [
+  {"t": 110.4, "dist": "close", "player": "run", "boss": "windup"},
+  {"t": 110.6, "dist": "close", "player": "run", "boss": "windup"},
+  {"t": 110.8, "dist": "close", "player": "walk_toward", "boss": "windup"},
+  {"t": 111.0, "dist": "close", "player": "walk_toward", "boss": "windup"},
+  {"t": 111.2, "dist": "close", "player": "idle", "boss": "windup"},
+  {"t": 111.4, "dist": "close", "player": "idle", "boss": "windup"},
+  {"t": 111.6, "dist": "close", "player": "roll", "boss": "strike"},
+  {"t": 111.8, "dist": "close", "player": "roll", "boss": "strike"},
+  {"t": 112.0, "dist": "close", "player": "roll", "boss": "strike"},
+  {"t": 112.2, "dist": "mid", "player": "unknown", "boss": "recovery"},
+  {"t": 112.4, "dist": "mid", "player": "idle", "boss": "recovery"},
+  {"t": 112.6, "dist": "mid", "player": "run", "boss": "unknown"}
+ ],
+ "events": [
+  {"t": 111.6, "type": "roll_start"},
+  {"t": 112.0, "type": "boss_strike"}
+ ]}

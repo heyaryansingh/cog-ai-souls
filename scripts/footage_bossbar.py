@@ -17,6 +17,14 @@ def bar_score(tile):
     return float(red.mean(axis=1).max())
 
 
+def line_contrast(tile):
+    """A thin horizontal line redder than the rows 3 px above and below (catches desaturated / colour-graded bars)."""
+    a = np.asarray(tile.convert("RGB")).astype(int); h, w = a.shape[:2]
+    reg = a[int(h * 0.70):int(h * 0.88), int(w * 0.25):int(w * 0.70)]
+    rg = (reg[..., 0] - np.maximum(reg[..., 1], reg[..., 2])).mean(1)
+    return float(max([rg[y] - max(rg[y - 3], rg[y + 3]) for y in range(3, len(rg) - 3)] + [0]))
+
+
 def run(sheet_dir, annot_dir, thr=0.04):
     meta = json.load(open(os.path.join(annot_dir, "meta.json"))); dt = 1.0 / meta["fps"]
     out = {}
@@ -25,8 +33,9 @@ def run(sheet_dir, annot_dir, thr=0.04):
         im = Image.open(p); W, H = im.size; tw, th = W // 4, H // 3
         for i in range(12):
             t = round(meta.get("start", 0) + (k * 12 + i) * dt, 1)
-            s = bar_score(im.crop(((i % 4) * tw, (i // 4) * th, (i % 4 + 1) * tw, (i // 4 + 1) * th)))
-            out[t] = [int(s > thr), round(s, 3)]
+            tile = im.crop(((i % 4) * tw, (i // 4) * th, (i % 4 + 1) * tw, (i // 4 + 1) * th))
+            s = bar_score(tile); lc = line_contrast(tile)
+            out[t] = [int(s > thr or lc >= 8), round(s, 3), round(lc, 1)]
     json.dump(out, open(os.path.join(annot_dir, "bossbar.json"), "w"))
     return out
 
