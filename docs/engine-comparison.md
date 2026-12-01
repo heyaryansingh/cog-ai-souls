@@ -725,3 +725,17 @@ per fight, so part of H11's early gain may be within-fight learning, not borrowe
 scratch agents with LP_REFRESH_N=10 (refresh every 10 boss moves, no library), same seeds; H11's verdict is
 provisional until it is in. (3) The H18/H19 evaluations (loaded models) ran with tables frozen during evaluation;
 they remain comparable with each other but not with the H8 b6lr_ev numbers. Fixed in godot_env/agent.py.
+
+## H19 result: wall-hugging measured and fixed; H18 result: "tilt" hurts (b6lr models, 3 seeds x 10 fresh fights)
+| | damage | wins | time within 2 m of wall | cornered | mean radius (arena 13.5 m) | dmg taken /min |
+|---|---|---|---|---|---|---|
+| baseline | 0.491 | 0/30 | **64%** | **60%** | 11.5 m | 64.7 |
+| + wall cost (LP_WALL=4) | **0.534** | 2/30 | 27% | 27% | 9.1 m | 68.2 |
+| + tilt + motor jitter (H18) | 0.354 | 2/30 | 63% | 60% | 11.4 m | 81.0 |
+Aryan's eye was right: the agent spent two thirds of every fight against the wall, mostly cornered with the boss between
+it and the centre (it backs off to "wait outside the boss's reach" and the arena edge is where backing off ends). A
+cost on imagined end positions past 9.5 m from the centre halves wall time and also raises damage and gives the first
+wins in this evaluation, so the wall was costing fights, not just style. H18 fails its criterion: scared play after hits
+(higher risk weight, earlier rolls) plus 10% slipped presses loses 0.14 damage and takes more damage, not less, the
+panic-roll part being exactly the early-roll error H7 already measured. Wall cost becomes default for new runs
+(arena v2 training uses it); tilt stays off.
