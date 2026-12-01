@@ -1,0 +1,15 @@
+{
+ "n_train": 2253,
+ "n_test": 2396,
+ "ms_per_frame": 3.65,
+ "move_acc": 0.5141903171953256,
+ "move_acc_majority": 0.4453255425709516,
+ "boss_t_mae_s": 0.9521944522857666,
+ "boss_t_mae_s_mean": 0.8685077428817749,
+ "dist_mae_m": 1.141456127166748,
+ "dist_mae_m_mean": 1.326382040977478,
+ "bearing_mae_deg": 5.2333598136901855,
+ "threat_auc": 0.7953064671814671,
+ "threat_n": 1198,
+ "threat_rate": 0.011686143465340137
+}

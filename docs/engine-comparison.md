@@ -763,3 +763,11 @@ wins in training; fresh evaluation (30 fights): 15 wins, damage 0.75, wall time 
 arena), idle 21% (pros 21%, regular players 33%), punish rate 0.50, whiff rate 0.27 (high: the longer humanoid swings
 miss more). The rule-based expert tuned for the old arena fails here (whiffs 94%), so v2 difficulty is calibrated on
 the trained agent instead: boss 8 = boss 6 rules + 1.35x damage, 1500 HP, a delayed slice. Training on boss 8 started.
+
+## H17a result: fine-tuned YOLOv8n finds boss, player and weapon from pixels (old arena; train seed 1, test seed 2)
+mAP50 0.97 overall (boss 0.99, player 0.99, boss weapon 0.93), mAP50-95 0.71, 45 ms/frame on the loaded 4-core CPU
+(6 epochs, 2.2k frames, labels free from the engine). Distance can be read off the two boxes. Next: the same data from
+arena v2 (humanoids), then the planner acting on detector + threat-net outputs instead of engine state.
+
+Arena v2 videos (fresh fights, boss 6 rules, agent trained 60 fights from scratch): two wins with 60 HP left
+(videos/arena_v2_fresh_win_A.mp4, _B.mp4). Boss 8 training (harder): 38 wins in the first 138 fights over 3 seeds.
