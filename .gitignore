@@ -10,3 +10,5 @@ data/mocap/
 data/*.npz
 data/*.pkl
 results/*.done
+data/vision/
+results/hl/*.err
