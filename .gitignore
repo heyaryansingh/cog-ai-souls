@@ -13,3 +13,4 @@ results/*.done
 data/vision/
 results/hl/*.err
 godot_arena2/.godot/
+data/pose2/

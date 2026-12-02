@@ -1,0 +1,4 @@
+{"boss": 10, "var": 1, "emb": "knight", "episodes": 2, "dmg": 1.0, "wins": 2, "deaths": 0, "pose_err_m_mean": 0.413, "pose_err_m_median": 0.283}
+{"boss": 10, "var": 1, "emb": "knight", "episodes": 2, "dmg": 0.29, "wins": 0, "deaths": 2, "pose_err_m_mean": 0.392, "pose_err_m_median": 0.259}
+{"boss": 10, "var": 1, "emb": "knight", "episodes": 2, "dmg": 0.48, "wins": 0, "deaths": 2, "pose_err_m_mean": 0.473, "pose_err_m_median": 0.281}
+{"boss": 10, "var": 1, "emb": "knight", "episodes": 2, "dmg": 1.0, "wins": 2, "deaths": 0, "pose_err_m_mean": 0.329, "pose_err_m_median": 0.234}

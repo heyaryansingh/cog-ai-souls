@@ -1342,3 +1342,46 @@ out of an uppercut's narrow arc. This is a false alarm, caught because the diges
 dodged. The coach's game-bug claims need the same check as its distance claims (H20).
 
 Remaining human-likeness gaps, in order: last-instant rolls, guard-heavy close defence, little use of the flank.
+
+## H34: a real pose net for arena v2 replaces the guessed noise (review item 6, Dec 2)
+
+Data: `scripts/pose_data2.py`. gen9 fights boss 10 in render mode, and every 2nd step saves the frame plus the 8
+keypoints the generalist reads (6 boss bones + 2 blade points, egocentric) and the distance. 3 seeds x 5 fights =
+6,313 frames. Labels come free from the engine. Net: `scripts/pose_net2.py`, a 5-layer CNN from scratch on 192x108
+frames, 25 epochs on CPU, trained on seeds 1-2 and tested on seed 3 (`results/models/pose2.json`):
+
+| | real pose net | H33 guess (sigma 0.15 x (1 + d/5) per axis) |
+|---|---|---|
+| keypoint 3D error, median / mean | 0.19 / 0.31 m | about 0.3 m at 2 m |
+| per axis (forward depth / side / height) | 0.24 / 0.09 / 0.09 m | equal on all axes |
+| by distance: <2.5 / 2.5-4 / 4-7 / >7 m | 0.23 / 0.42 / 0.55 / 1.27 m | grows 1 + d/5 |
+| worst point | blade tip 0.61 m | not modelled |
+| distance error | 0.18 m | |
+
+The guess was the right size close in. The real errors are mostly in depth (along the camera axis, as expected for a
+single camera), grow faster with distance, and are worst for the thin blade tip. `scripts/pose_err_model.py` turns the
+held-out residuals into a noise model (std and bias per distance band, keypoint and axis; `RL_PMODEL`). Errors are
+drawn i.i.d. per frame, which is harsher on velocities than a real net's correlated errors.
+
+Under the measured pose-net error, 30 fights per cell (`results/rl/eval/pose2_model.jsonl`):
+
+| | v1 dmg / wins | v3 dmg / wins |
+|---|---|---|
+| gen8 (exact-state training) | 0.62 / 8 | 0.64 / 9 |
+| gen9 (noisy-perception training) | **0.91 / 22** | **0.76 / 17** |
+
+So training on noisy perception carries over to the real detector's error: gen9 keeps 79% of its exact-state wins on v1.
+
+**Closed loop** (`--posenet`): every step renders the frame, runs the pose net on it, and gives gen9 the net's
+keypoints. Boss 10 v1, 2 fights per run:
+- The first try lost all 6 fights (damage 0.49). The live keypoint error was 0.92 m mean, three times the test error.
+  Cause: a resize mismatch. Training frames were 320x180 renders resized by PIL; the loop asked Godot for 192x108
+  directly, which looks different enough to break the net.
+- Matching the training pipeline (`PN_RESIZE`, now the default) brought the live error to 0.33-0.47 m mean (0.23-0.28 m
+  median), in line with the test set. Then gen9 won **4 of 8 fights** (damage 0.69), `results/rl/eval/pose2_closed_resize.jsonl`.
+- For comparison: exact bones 28/30, measured-error model 22/30.
+
+The rest of the gap is likely temporally correlated error (a net that misreads one pose misreads the next few frames
+too, which the i.i.d. model does not capture) and a small sample. Next: train gen10 with the measured error model plus
+frame-to-frame correlation, then fine-tune in the closed loop (render mode runs at about 1 step/s, so only short
+fine-tunes are affordable).

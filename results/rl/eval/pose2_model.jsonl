@@ -1,0 +1,4 @@
+gen8 {"boss": 10, "var": 3, "emb": "knight", "episodes": 30, "dmg": 0.637, "wins": 9, "deaths": 21}
+gen8 {"boss": 10, "var": 1, "emb": "knight", "episodes": 30, "dmg": 0.618, "wins": 8, "deaths": 22}
+gen9 {"boss": 10, "var": 3, "emb": "knight", "episodes": 30, "dmg": 0.758, "wins": 17, "deaths": 13}
+gen9 {"boss": 10, "var": 1, "emb": "knight", "episodes": 30, "dmg": 0.913, "wins": 22, "deaths": 8}

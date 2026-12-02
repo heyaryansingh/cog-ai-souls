@@ -71,7 +71,18 @@ TAU = os.environ.get("RL_TAU") == "1"
 # detector fails and the last reading is held.
 PNOISE = float(os.environ.get("RL_PNOISE", 0)); PDROP = float(os.environ.get("RL_PDROP", 0)); _PST = {}
 
+PMODEL = json.load(open(os.environ["RL_PMODEL"])) if os.environ.get("RL_PMODEL") else None   # H34: real pose-net errors
+
 def perceive(o, rng, key=0, new=False):
+    if PMODEL is not None:      # per keypoint, axis (forward, side, height) and distance band, as measured on held-out renders
+        p = np.array(o["player_xy"], float); b = np.array(o["boss_xy"], float); f = b - p; d = float(np.linalg.norm(f)); f /= max(d, 1e-6)
+        sd = np.array([-f[1], f[0]]); k = min(int(np.searchsorted(PMODEL["bands"], d, side="right")) - 1, len(PMODEL["std"]) - 1)
+        S = np.array(PMODEL["std"][k]); Bi = np.array(PMODEL["bias"][k]); pts = list(o["boss_bones"]) + list(o["blade"]); out = []
+        for i, q in enumerate(pts):
+            e = Bi[i] + rng.normal(0, S[i]); xy = np.array([q[0], q[2]]) + e[0] * f + e[1] * sd
+            out.append([float(xy[0]), float(q[1] + e[2]), float(xy[1])])
+        nb = len(o["boss_bones"]); o["boss_bones"], o["blade"] = out[:nb], out[nb:]
+        return o
     if not PNOISE and not PDROP: return o
     st = _PST.setdefault(key, {})
     if new or "bias" not in st: st["bias"] = rng.normal(0, PNOISE, 3); st["last"] = None
@@ -207,14 +218,32 @@ def evaluate(a):
     os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_EMB"] = a.emb; os.environ["ARENA_VAR"] = str(a.var)
     os.environ.pop("ARENA_VARMIX", None)
     from godot_env import GodotArena
-    g = GodotArena(port=a.port, boss=a.boss, movie=a.movie or None); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
+    PN = None; PNERR = []
+    if a.posenet:               # H34 closed loop: render each frame, read the boss's keypoints with the pose net
+        from pose_net2 import PoseNet; from PIL import Image
+        PN = PoseNet(); PN.load_state_dict(torch.load(a.posenet)); PN.eval(); tmp = os.path.abspath(f"results/.pn_{a.port}.png")
+        def see(o):
+            if os.environ.get("PN_RESIZE", "1") == "1":     # match training: 320x180 shot, PIL resize (training frames were made this way)
+                g.shot(tmp, 320, 180); im = Image.open(tmp).convert("RGB").resize((192, 108))
+            else:
+                g.shot(tmp, 192, 108); im = Image.open(tmp).convert("RGB")
+            x = torch.from_numpy(np.array(im, np.uint8)).permute(2, 0, 1)[None]
+            true = list(o["boss_bones"]) + list(o["blade"])
+            with torch.no_grad(): y = PN(x)[0].numpy()
+            p = np.array(o["player_xy"], float); b = np.array(o["boss_xy"], float); f = b - p; f /= max(np.linalg.norm(f), 1e-6)
+            sd = np.array([-f[1], f[0]]); out = []
+            for i in range(8):
+                xy = p + y[3 * i] * 5 * f + y[3 * i + 1] * 5 * sd; out.append([float(xy[0]), float(y[3 * i + 2] * 3), float(xy[1])])
+            PNERR.append(float(np.mean([np.linalg.norm(np.subtract(out[i], true[i])) for i in range(8)])))
+            o["boss_bones"], o["blade"] = out[:6], out[6:]; return o
+    g = GodotArena(port=a.port, boss=a.boss, movie=a.movie or None, render=bool(a.posenet) and not a.movie); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
     rng = np.random.default_rng(a.seed); out = []; tf = open(a.trace, "w") if a.trace else None
     for k in range(a.episodes):
-        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); S = [feats(o, None)] * STACK
+        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); o = see(o) if PN else o; S = [feats(o, None)] * STACK
         while not o["done"]:
             with torch.no_grad(): lg, _ = net(torch.from_numpy(np.concatenate(S))[None])
             act = int(torch.distributions.Categorical(logits=lg[0]).sample())
-            o2 = perceive(g.step(act, 3), rng)
+            o2 = perceive(g.step(act, 3), rng); o2 = see(o2) if PN else o2
             if a.trace:                    # same telemetry as LP_TRACE, so exchange_sheets.py works on the generalist
                 tf.write(json.dumps(dict(seed=1000 * a.seed + k, step=k, d=round(float(np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"]))), 2),
                     si=round(o.get("strike_in", 99), 2), boss=o["boss_move"], me=o["player_state"], pt=o["player_t"], act=act,
@@ -225,6 +254,7 @@ def evaluate(a):
     g.close()
     r = dict(boss=a.boss, var=a.var, emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
              wins=sum(x["outcome"] == "win" for x in out), deaths=sum(x["outcome"] == "death" for x in out))
+    if PNERR: r["pose_err_m_mean"] = round(float(np.mean(PNERR)), 3); r["pose_err_m_median"] = round(float(np.median(PNERR)), 3)
     print(json.dumps(r))
     if a.log: open(a.log, "a").write(json.dumps(r) + "\n")
 
@@ -237,6 +267,6 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=27000); ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", default="results/rl/gen1"); ap.add_argument("--bosses", default="9,10"); ap.add_argument("--init", default="")
     ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=9); ap.add_argument("--var", type=int, default=0)
-    ap.add_argument("--emb", default="knight"); ap.add_argument("--episodes", type=int, default=10); ap.add_argument("--log", default=""); ap.add_argument("--movie", default=""); ap.add_argument("--trace", default="")
+    ap.add_argument("--emb", default="knight"); ap.add_argument("--episodes", type=int, default=10); ap.add_argument("--log", default=""); ap.add_argument("--movie", default=""); ap.add_argument("--trace", default=""); ap.add_argument("--posenet", default="")
     a = ap.parse_args()
     evaluate(a) if a.eval else train(a)
