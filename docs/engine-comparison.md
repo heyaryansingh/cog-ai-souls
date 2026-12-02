@@ -1106,3 +1106,26 @@ robustness.
 Beyond-range variants added for the review's extrapolation test (9001: every swing x1.4 faster; 9002: x0.7 slower;
 9003: the boss's strings rebuilt from random moves). Planner runs on these and on the giant body are underway.
 gen2 at 1.4M steps: 0.55 damage, 22 wins in the last 60 episodes, across mixed variants and three bodies.
+
+## H31 result: the generalist is robust where the planner breaks
+gen2: PPO with the fixed reward, 6M steps (19.5k episodes, ~2 h on 4 cores), on random variants of bosses 6, 8 and 9,
+knight / duelist / greatsword. Training damage went 0.13 -> 0.82, with 45 of the last 60 episodes won. Held-out test:
+frozen policy, 10 episodes x 3 seeds per cell. The planner (a2b9 + guard fix) keeps learning during its test fights.
+| test (none seen in training) | generalist (gen2) | planner |
+|---|---|---|
+| boss 9, original | 0.62 (14/30) | 0.60 (7/30) |
+| boss 9, variant 1 | **0.71 (15/30)** | 0.20 (0/30) |
+| boss 9, variant 2 | **0.65 (6/30)** | 0.46 (1/30) |
+| boss 9, variant 3 (slow multi-hit whirl) | **0.47 (5/30)** | 0.29 (0/30) |
+| boss 9, all swings x1.4 faster (beyond training range) | **0.66 (6/30)** | 0.38 (0/30) |
+| boss 9, all swings x0.7 slower (beyond range) | 0.53 (5/30) | 0.53 (6/30) |
+| boss 9, strings rebuilt from random moves | **0.52 (7/30)** | 0.36 (0/30) |
+| boss 9, giant body (held out) | **0.73 (14/30)** | 0.36 (1/30) |
+| boss 10 (unseen boss, souls hitboxes) | 0.18 (0/30) | 0.11 (0/120) |
+The planner loses up to 70% of its damage when the boss changes. The generalist loses at most ~25%, and an untrained
+body costs it nothing. The architecture change Aryan asked for did what the patches could not: perceive the swing,
+not its label, and learn from outcomes across many bosses.
+Caveats. (1) Data: the generalist used ~20k fights, against a few hundred for the planner. The planner is far more
+sample-efficient, and a human needs a handful of attempts, so neither is human-like in that respect. (2) Boss 10 is
+still not won by anyone: 0.18 is the best result so far. gen3 continues from gen2 with boss 10 in the mix (4M steps).
+(3) Human-likeness of the generalist is not yet measured: videos, footage metrics and the coach come next.
