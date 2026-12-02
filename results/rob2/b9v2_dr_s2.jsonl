@@ -1,0 +1,10 @@
+{"seed": 5000, "scout": false, "outcome": "win", "player_hp": 2.5, "boss_hp": 0, "dmg": 1.0, "steps": 2180, "anims": 11, "hits": 449}
+{"seed": 5001, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 160, "dmg": 0.893, "steps": 799, "anims": 11, "hits": 453}
+{"seed": 5002, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 140, "dmg": 0.907, "steps": 742, "anims": 11, "hits": 457}
+{"seed": 5003, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 20, "dmg": 0.987, "steps": 849, "anims": 11, "hits": 463}
+{"seed": 5004, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 260, "dmg": 0.827, "steps": 1152, "anims": 11, "hits": 472}
+{"seed": 5005, "scout": false, "outcome": "win", "player_hp": 18.6, "boss_hp": 0, "dmg": 1.0, "steps": 1668, "anims": 11, "hits": 478}
+{"seed": 5006, "scout": false, "outcome": "win", "player_hp": 10.8, "boss_hp": 0, "dmg": 1.0, "steps": 1081, "anims": 11, "hits": 481}
+{"seed": 5007, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 420, "dmg": 0.72, "steps": 1183, "anims": 11, "hits": 488}
+{"seed": 5008, "scout": false, "outcome": "win", "player_hp": 33.3, "boss_hp": 0, "dmg": 1.0, "steps": 1173, "anims": 11, "hits": 492}
+{"seed": 5009, "scout": false, "outcome": "death", "player_hp": 0, "boss_hp": 40, "dmg": 0.973, "steps": 1356, "anims": 11, "hits": 498}
