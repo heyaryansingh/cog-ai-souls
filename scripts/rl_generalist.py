@@ -26,6 +26,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STATES = ["idle", "move", "guard", "roll", "light", "heavy", "heal", "hitstun", "guardbreak"]
 NA, STACK = 54, 4
 KD = float(os.environ.get("RL_KD", 20)); KT = float(os.environ.get("RL_KT", 3))   # gen2: dealing pays more; timeouts cost (gen1 learned to run away)
+# gen3h: a human weighs its own HP and dying far more than gen2's reward did (taken 6, death -2 < timeout -3, so it traded
+# heavies into swings). RL_KH = cost of losing a full HP bar, RL_KDEATH = cost of dying.
+KH = float(os.environ.get("RL_KH", 6)); KDEATH = float(os.environ.get("RL_KDEATH", 2))
 
 
 def feats(o, prev):
@@ -82,10 +85,10 @@ def worker(conn, wid, boss, port, embs, seed):
         try: o2 = g.step(int(a), 3)
         except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
             o, st = reset(); conn.send((np.concatenate(st), 0.0, True, None)); continue
-        r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - 6 * (o["player_hp"] - o2["player_hp"]) / 100
+        r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - KH * (o["player_hp"] - o2["player_hp"]) / 100
         info = None
         if o2["done"]:
-            r += 5.0 if o2["outcome"] == "win" else (-2.0 if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too
+            r += 5.0 if o2["outcome"] == "win" else (-KDEATH if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too
             info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss)
             o, st = reset()
         else:
@@ -159,14 +162,20 @@ def evaluate(a):
     os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_EMB"] = a.emb; os.environ["ARENA_VAR"] = str(a.var)
     os.environ.pop("ARENA_VARMIX", None)
     from godot_env import GodotArena
-    g = GodotArena(port=a.port, boss=a.boss); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
-    rng = np.random.default_rng(a.seed); out = []
+    g = GodotArena(port=a.port, boss=a.boss, movie=a.movie or None); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
+    rng = np.random.default_rng(a.seed); out = []; tf = open(a.trace, "w") if a.trace else None
     for k in range(a.episodes):
         o = g.reset(1000 * a.seed + 3000 + k); S = [feats(o, None)] * STACK
         while not o["done"]:
             with torch.no_grad(): lg, _ = net(torch.from_numpy(np.concatenate(S))[None])
             act = int(torch.distributions.Categorical(logits=lg[0]).sample())
-            o2 = g.step(act, 3); S = S[1:] + [feats(o2, o)]; o = o2
+            o2 = g.step(act, 3)
+            if a.trace:                    # same telemetry as LP_TRACE, so exchange_sheets.py works on the generalist
+                tf.write(json.dumps(dict(seed=a.seed, step=k, d=round(float(np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"]))), 2),
+                    si=round(o.get("strike_in", 99), 2), boss=o["boss_move"], me=o["player_state"], pt=o["player_t"], act=act,
+                    ev=list(o2.get("events", {})), hp=round(o2["player_hp"]), bhp=round(o2["boss_hp"]),
+                    pr=round(float(np.linalg.norm(o2["player_xy"])), 2))) + "\n")
+            S = S[1:] + [feats(o2, o)]; o = o2
         out.append(dict(outcome=o["outcome"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), hp=o["player_hp"]))
     g.close()
     r = dict(boss=a.boss, var=a.var, emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
@@ -183,6 +192,6 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=27000); ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", default="results/rl/gen1"); ap.add_argument("--bosses", default="9,10"); ap.add_argument("--init", default="")
     ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=9); ap.add_argument("--var", type=int, default=0)
-    ap.add_argument("--emb", default="knight"); ap.add_argument("--episodes", type=int, default=10); ap.add_argument("--log", default="")
+    ap.add_argument("--emb", default="knight"); ap.add_argument("--episodes", type=int, default=10); ap.add_argument("--log", default=""); ap.add_argument("--movie", default=""); ap.add_argument("--trace", default="")
     a = ap.parse_args()
     evaluate(a) if a.eval else train(a)

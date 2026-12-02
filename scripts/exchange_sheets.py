@@ -17,7 +17,7 @@ ex = []
 for i in range(1, len(R)):
     a, b = R[i - 1], R[i]
     if a["si"] > 0 >= b["si"] or (a["si"] < 50 and b["si"] < a["si"] - 5):
-        w = R[i:i + 8]; hit = any("hit_taken" in x["ev"] for x in w); dod = any("dodged" in x["ev"] for x in w)
+        w = R[i - 1:i + 8]; hit = any("hit_taken" in x["ev"] for x in w); dod = any("dodged" in x["ev"] for x in w)
         roll = next((x["si"] for x in R[max(0, i - 15):i + 3] if x["me"] == "roll" and x["pt"] <= 3 and x["si"] < 50), None)
         score = 3 * hit + 1.5 * (b["d"] < 2.5 and not hit and not dod) + 1 * (roll is not None) + 0.5 * dod
         ex.append(dict(i=i, hit=hit, dodged=dod, roll=roll, d=b["d"], boss=b["boss"], score=score))

@@ -1129,3 +1129,30 @@ Caveats. (1) Data: the generalist used ~20k fights, against a few hundred for th
 sample-efficient, and a human needs a handful of attempts, so neither is human-like in that respect. (2) Boss 10 is
 still not won by anyone: 0.18 is the best result so far. gen3 continues from gen2 with boss 10 in the mix (4M steps).
 (3) Human-likeness of the generalist is not yet measured: videos, footage metrics and the coach come next.
+
+## H31b: is the generalist human-like? No: it trades, and boss 9 let it (Dec 2)
+
+Visual coach v2 on a gen2 fight (boss 9 variant 1, `results/critic/gen2_v1.json`): **human score 3/10**. Top issues: it
+stands at point-blank range through wind-ups, rolls late or not at all, heals in range, attacks into swings, no change
+of tempo. Game issues it raised: body overlap, a floor debug arc, the sheet mixing two resets.
+
+Telemetry check (`rl_generalist.py --eval ... --trace`, new `scripts/style_metrics.py`, 20 fights per cell, near swing =
+boss strike with me within 3 m):
+
+| agent / boss (var 1) | dmg | wins | trade (attacking or healing <0.6 s before strike) | hit | dodged | roll lead (s) | heals in range |
+|---|---|---|---|---|---|---|---|
+| gen2 / boss 9 | 0.68 | 11/20 | 0.79 | 0.27 | 0.15 | 0.04 | 0.58 |
+| gen2 / boss 10 (souls hitboxes) | 0.16 | 0/20 | 0.74 | **0.75** | 0.16 | 0.10 | 0.78 |
+| planner a2b9dr / boss 9 v0 | | | 0.59 | 0.12 | 0.23 | 0.06 | 0.60 |
+| pros (footage) | | | low: punish after strings | | | 0.10-0.30 | at range |
+
+Reading: gen2 trades about 3 of 4 near swings. On boss 9 that pays, because only 27% of those swings connect (the lax
+hitboxes Aryan saw: the H25 probe found slice 0/32 within 2 m). On boss 10, with real hitboxes, the same habit is hit
+75% of the time and never wins. So gen2's "held-out" lead on boss 9 is partly an exploit of the training boss, not skill.
+The reward made it worse: losing a full HP bar cost 6, dying cost 2, timing out cost 3, so a death was cheaper than a
+timeout and trading heavies was nearly free.
+
+Changes: (1) train only on realistic hitboxes (boss 10, with variant mixing); boss 9 and 8 are now out of training.
+(2) a human-like risk weighting, `RL_KH=14` (full HP bar) and `RL_KDEATH=6` (death worse than timeout). Run gen4 = gen2
+init, boss 10 only, 4M steps. Also fixed `exchange_sheets.py` missing a hit on the strike step (window started one step
+late). gen3 (boss 9/10/8 mix, old reward) stopped at 0.41M steps (`results/rl/gen3_partial.*`).

@@ -1,0 +1,197 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "spacing / position relative to the weapon",
+   "issue": "From frame 2 on, the agent is almost always inside the boss's body, with the player model overlapping the boss model. It is at point-blank range during wind-ups and swings (frames 3, 5, 7, 8, 9, 11, 12). It never resets to a neutral gap. Over the whole sheet the agent never visibly leaves hit range.",
+   "pros_instead": "Pros take short, deliberate steps in and out. They stand at the boss's flank or hip, just outside the arc of the swing, or at the legs and behind when the boss turns away (Margit frames 2, 5, 6, 7; Godrick frames 5, 7). They hold about 2-4 m between exchanges and close only when a window opens.",
+   "evidence": "Agent frames 3, 5, 7, 8, 9, 11, 12 (agent stacked on the boss); pro Margit frames 1-7 (clear body gap and side offset)."
+  },
+  {
+   "category": "roll timing and direction",
+   "rank": 2,
+   "issue": "The agent has no visible dodge geometry. In frames 4, 6 and 8 the swing lands or finishes with the player directly under it. This looks like a late roll, or a roll that stays inside the hitbox instead of getting out of the arc. Several frames show the player low or knocked down beside the boss. Nothing shows a clean exit to the side or behind.",
+   "pros_instead": "Pros roll at the last moment of the wind-up. They roll into or past the boss (toward and behind, or sideways at the weapon's flank) so the swing misses and they end up in a punish position. They do not roll straight away from the boss.",
+   "evidence": "Agent frames 4, 6, 8, 9 (player under or at the axe); pro Margit frames 2, 4, 6 and Godrick frames 3, 7, 8 (rolls into the flank)."
+  },
+  {
+   "category": "health management / healing",
+   "rank": 3,
+   "issue": "The flask count runs 4, 4, 3, 3, 3, 2, 2, 1, 1, 0 and the HP bar stays low through frames 5-10. The agent spends flasks steadily while still crowding the boss, so it heals in range and wastes them. Frame 11 shows green heal activity with flasks at 4, which is another episode, so healing is not coordinated with safe moments.",
+   "pros_instead": "Pros heal only after a roll or a gap, when the boss is far away or just finished a long combo and is turned. They finish drinking before the next attack, rarely drink twice in a row, and do not heal at under 1 m.",
+   "evidence": "Agent frames 1-10 (flask counter dropping while still adjacent); pro Margit frame 1 and Godrick frames 3, 7."
+  },
+  {
+   "category": "greed / punish windows",
+   "rank": 4,
+   "issue": "The agent attacks or stays in melee during the boss's attack animations instead of picking real punish windows. Boss HP does fall about 30% through the early frames, which shows some exchanges work, but the agent keeps swinging in the recovery tail and the next wind-up. It does not commit to a clean one-hit punish and disengage.",
+   "pros_instead": "Pros land one or two hits right after a whiff, with the boss recovering or turned. They roll or step away at the first sign of the next wind-up. They take the full-combo window only on slow, telegraphed finishers.",
+   "evidence": "Agent frames 3, 5, 7, 9, 12; pro Margit frames 5-7."
+  },
+  {
+   "category": "arena and camera use",
+   "rank": 5,
+   "issue": "The fight stays in the middle of the courtyard. The agent never uses the walls or the open space to reset. The camera sits low and close behind the player, so the view is often blocked by the boss's body (frames 3, 5, 7, 9). The agent does not appear to read the boss at a distance.",
+   "pros_instead": "Pros keep the camera pulled back, with the boss, its weapon and their own position all visible. They circle the boss and reposition across the arena. They rarely let the boss pin them against a wall.",
+   "evidence": "Agent frames 1-12 (the player always fills the lower center); pro Godrick frames 1-3 and 10."
+  },
+  {
+   "category": "rhythm / tempo",
+   "rank": 6,
+   "issue": "The agent has no visible variation in tempo. Whenever the boss is near, it is in contact, and in the stills it never appears to wait, back off or walk around the boss. The behavior looks uniform and continuously aggressive, with no moments of reading the boss.",
+   "pros_instead": "Pros alternate: a brief approach, a punish, a retreat and a pause, then repeat. They often walk or strafe while the boss decides what to do, which gives the boss a target to commit to.",
+   "evidence": "Agent frames 5-12 versus pro Margit frames 2-7."
+  }
+ ],
+ "game_issues": [
+  "Frame 3: the boss's axe sits above and through the player's position, with the player directly under or behind the swing, and the sheet shows no visible hit reaction. Frames 5 and 7 show the boss head and body overlapping the player's with no contact response. This is consistent with the known crowding bug, where the boss cannot hit a player inside its body, and it lets the agent learn to hug the boss.",
+  "Frame 4: the weapon, a flat black slab, is drawn on the ground next to the player at the moment of 'STANCE BROKEN'. The animation and the damage state do not appear to match. In frames 8-9 the boss is crouched with the axe on the ground for a long stretch, which looks like an overlong recovery, or a visual that does not match a real attack.",
+  "The whole-fight sheet shows episode discontinuities. In frame 10, flasks are at 0 and HP is low. In frame 11, flasks are back at 4 with a heal bar showing, and the boss HP bar is nearly full again. So the sheet mixes several resets (or the boss resets while the player persists) instead of one continuous fight.",
+  "The boss model and the player model interpenetrate freely (frames 5, 7, 9, 12). There is no pushback or body collision, which is not how a real souls game behaves.",
+  "Frame 9: a white arc is drawn on the floor. It is a debug marker and not a real telegraph, and the player has no readable ground or audio cue for the attack.",
+  "The boss's attack animations are slow and poorly telegraphed compared with the pros' fights, where wind-ups are visibly distinct (Margit frame 4 and Godrick frame 7). The player cannot read the move class, so the timing is a guess."
+ ],
+ "rules": [
+  {
+   "why": "The agent hugs the boss between attacks (issue 1). Force a gap while the boss is idle or between moves.",
+   "when": {
+    "d_lt": 2.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "attack",
+    "heal"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Late rolls under the swing (issue 2). Roll into or past the boss at the last moment of the wind-up.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.45,
+    "strike_gt": 0.1,
+    "d_lt": 4.0
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "roll_away",
+    "attack",
+    "guard",
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Rolling straight away from the boss when close leaves the player inside the weapon arc. Prefer sideways when the swing is imminent and the player is close.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.6,
+    "d_lt": 2.5,
+    "near_wall": false
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "roll_away"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Healing in range wastes flasks (issue 3). Heal only with a real gap and no active swing.",
+   "when": {
+    "hp_lt": 55,
+    "d_gt": 5.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Heal attempts at point-blank range or during a swing get punished. Suppress them.",
+   "when": {
+    "hp_lt": 55,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "back_off",
+    "roll_side"
+   ],
+   "avoid": [
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Punish only in real windows (issue 4): attack when the boss is not attacking, and only from a flank or from behind.",
+   "when": {
+    "boss_attacking": false,
+    "behind": true,
+    "d_lt": 3.0,
+    "stamina_lt": 100
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Greed while the boss is mid-attack and the swing is not yet landing. Stop attacking and disengage so the agent is not caught in the follow-up.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.45,
+    "d_lt": 2.5
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Wall-pinned positions (issue 5). Leave the wall by rolling sideways or toward the boss, not by backing into it.",
+   "when": {
+    "near_wall": true,
+    "d_lt": 5.0
+   },
+   "prefer": [
+    "strafe",
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away",
+    "back_off"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "The agent engages and gets damage in: boss HP falls steadily to about 30-40% over the early frames, so some exchanges are working.",
+  "It uses flasks, with a visible heal animation (frame 11), so the heal action works.",
+  "It stagger-breaks the boss once (frame 4, 'STANCE BROKEN'), which shows it can find an opening and exploit it.",
+  "The player stays facing the boss with a lock-on style camera, similar to the pros' framing.",
+  "It keeps moving and does not stand idle, so it is not passive or frozen."
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "exchanges": [
+  {
+   "i": 27,
+   "hit": false,
+   "dodged": false,
+   "roll": null,
+   "d": 2.32,
+   "boss": "slice",
+   "score": 1.5
+  },
+  {
+   "i": 46,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.64,
+   "boss": "stab",
+   "score": 3.0
+  },
+  {
+   "i": 108,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 3.0
+  },
+  {
+   "i": 139,
+   "hit": false,
+   "dodged": false,
+   "roll": 0.55,
+   "d": 1.6,
+   "boss": "slice",
+   "score": 2.5
+  },
+  {
+   "i": 208,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 3.0
+  },
+  {
+   "i": 221,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 3.0
+  }
+ ],
+ "sheets": [
+  "results/exch/gen2_v1/exchange_01.jpg",
+  "results/exch/gen2_v1/exchange_02.jpg",
+  "results/exch/gen2_v1/exchange_03.jpg",
+  "results/exch/gen2_v1/exchange_04.jpg",
+  "results/exch/gen2_v1/exchange_05.jpg",
+  "results/exch/gen2_v1/exchange_06.jpg"
+ ]
+}
