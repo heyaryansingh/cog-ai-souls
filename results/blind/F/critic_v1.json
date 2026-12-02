@@ -1,0 +1,222 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "spacing / weapon range",
+   "issue": "The AI stands at 1.6-1.9 m, inside the boss's axe reach, at every swing. Pros fight either hugging the boss's flank or far outside the arc, and they commit to a roll before the weapon enters that range. The AI idles or walks in the strike zone with no plan.",
+   "pros_instead": "Before a big swing, either be tucked in tight at the boss's side or back out past its reach. Never idle at mid-range. Fight on the flank, not in front.",
+   "evidence": "All 6 exchanges: d=1.6, 1.7, 2.9, 1.6, 1.6, 3.5 at strike. Exchange 1 frame 2 shows 'idle' at 1.7 m with 0.29 s left."
+  },
+  {
+   "rank": 2,
+   "category": "roll timing",
+   "issue": "Rolls are pressed far too late or while the strike is already landing. A roll pressed 0.5-0.6 s before the strike still gets hit, so the invulnerability window is either missing or mistimed. The AI also keeps rolling in a long chain after the hit. In exchange 6 it is mid-roll (roll 24) while the axe lands, and the roll never finishes cleanly.",
+   "pros_instead": "Pros start the roll about 0.2-0.3 s before the impact, so the i-frames cover the hit. They roll once, then recover and punish. They don't spam rolls.",
+   "evidence": "Exchange 1 (roll at +0.59 s, hit anyway), exchange 3 (roll at +0.54 and +0.24 s, hit), exchange 4 (rolls at +0.51 and +0.21 s, hit at -0.09 s), exchange 6 (roll at +0.51 s, hit at -0.09 s with HP 0)."
+  },
+  {
+   "rank": 3,
+   "category": "greed / punish windows",
+   "issue": "The AI attacks into an incoming swing. It throws a light attack with 0.3 s left on the boss's chop and takes the hit during its own recovery. The same happens twice, in exchanges 2 and 5, and each time it loses 30+ HP.",
+   "pros_instead": "Pros attack only after the boss's swing has finished, or when it has just whiffed. They use one or two hits and then leave. They never start an attack with a swing about to land.",
+   "evidence": "Exchange 2: light attack at strike_in +0.30 s, HP 74 to 42 to 22. Exchange 5: light attack at -0.6 s and +0.0 s, HP 74 to 42 to 22."
+  },
+  {
+   "rank": 4,
+   "category": "health management",
+   "issue": "The AI never heals. It goes from 100 to 74 to 42 to 22 to 0 in a few swings and keeps fighting at 22 HP. It stays at 'flasks 4' in the whole-fight sheet. Pros heal early in a safe window and never fight a two-hit-kill situation.",
+   "pros_instead": "Heal when the boss is far away or recovering and HP is below about 50. At 22 HP, back off and drink before re-engaging.",
+   "evidence": "Sheet frames 5-7 and 11-12 show a falling HP bar and flasks 4 throughout. Exchanges 2, 3, 5 and 6 show the AI at 22 HP still in melee."
+  },
+  {
+   "rank": 5,
+   "category": "arena use / wall",
+   "issue": "The AI fights with its back to the wall or sits next to it. Rolls that go into the wall are blocked, and the camera is jammed against the wall. The boss then hits it with no room to dodge. Pros keep the fight in the open and circle.",
+   "pros_instead": "Circle away from the wall and move the fight to open space. Keep at least 4 m of space behind you.",
+   "evidence": "Sheet frames 3-7 and 11. Exchanges 1-5 all have the wall next to the player."
+  },
+  {
+   "rank": 6,
+   "category": "roll direction",
+   "issue": "The AI rolls away from the boss, or in a way that keeps it in the arc, rather than rolling in toward the boss or to the side. A roll away leaves it in range for the next swing, as in exchange 3. Pros roll through or past the weapon, to the side or behind, and end up on the flank.",
+   "pros_instead": "Roll toward the boss or sideways around its weapon hand, so you end up behind it and can punish. Roll away only when far.",
+   "evidence": "Exchanges 3, 4 and 6 show the roll finishing with the boss still facing the AI and the hit landing."
+  },
+  {
+   "rank": 7,
+   "category": "rhythm",
+   "issue": "The AI shows no rhythm. It idles, moves, attacks and rolls with no pattern. The swing-to-swing cadence is not exploited. Pros attack in the gaps after each swing and wait out the rest.",
+   "pros_instead": "One roll, one or two hits, reset to a safe distance, repeat.",
+   "evidence": "Sheet frames 2, 5, 6, 9 and 12 show the AI close to the boss with no clear rhythm."
+  },
+  {
+   "rank": 8,
+   "category": "camera / lock-on",
+   "issue": "The camera is jammed into the wall and the boss is partly hidden by its own weapon or off-screen, as in sheet frames 4 and 9. Pros keep the boss framed and the camera pulled back.",
+   "pros_instead": "Keep the boss in the middle of the screen with space around.",
+   "evidence": "Sheet frames 4, 5, 9."
+  },
+  {
+   "rank": 9,
+   "category": "un-human",
+   "issue": "The AI resets to full HP after dying (exchange 3 HP 0 to 100) and the distance jumps from 2.9 to 11.2 m. That is a respawn, not a behavior, but it shows the AI makes no attempt to retreat with the boss near.",
+   "pros_instead": "Pros would have healed or backed off long before 22 HP.",
+   "evidence": "Exchange 3, frames 3-5."
+  }
+ ],
+ "game_issues": [
+  "The boss's strike estimate reads about 0.5-0.6 s from the start of each swing, and several rolls started 0.5 s early still got hit. The i-frame window or the roll's startup delay looks wrong, or the hitbox arrives much earlier than the telegraph suggests.",
+  "In exchange 6 the roll animation stays at 'roll 24' for the whole 0.4 s after the hit and HP is 0. The state is stuck, or the player keeps rolling while dead.",
+  "Hits land at a 3.5 m distance (exchange 6) and 2.9 m (exchange 3). The axe reach looks too long for the visible swing.",
+  "The boss's swing can hit a player at full speed during a roll (exchange 4: roll 21, hit taken). Rolls may carry no invulnerability.",
+  "The camera clips into the wall and gives a poor view in the arena corner (sheet frames 4-7).",
+  "Damage is very large per hit (26-32 HP), so four hits kill. That is harsher than Margit or Godrick light hits, and it leaves no room for mistakes.",
+  "The boss's HP bar barely moves in the whole fight, so the AI deals little damage."
+ ],
+ "rules": [
+  {
+   "why": "Don't idle or walk in the strike zone as the swing nears; commit to a roll at about 0.3 s, not 0.6 s.",
+   "when": {
+    "boss_attacking": true,
+    "d_lt": 3.8,
+    "strike_lt": 0.38,
+    "strike_gt": 0.1
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "approach",
+    "strafe"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Never start a light attack with the swing about to land; both attacks in exchanges 2 and 5 cost 30+ HP.",
+   "when": {
+    "boss_attacking": true,
+    "d_lt": 3.0,
+    "strike_lt": 0.7,
+    "strike_gt": 0.0
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heal when HP is low and the boss is far or recovering.",
+   "when": {
+    "hp_lt": 50,
+    "boss_attacking": false,
+    "d_gt": 4.0
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "At low HP in close range, retreat out of reach and do not trade.",
+   "when": {
+    "hp_lt": 45,
+    "d_lt": 3.5,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "back_off",
+    "roll_away"
+   ],
+   "avoid": [
+    "attack",
+    "approach",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Get off the wall; the fight keeps ending with the player pinned and unable to dodge.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "strafe",
+    "back_off"
+   ],
+   "avoid": [
+    "attack",
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Roll through the swing to the flank instead of away, so you end up behind and can punish.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.35,
+    "strike_gt": 0.05,
+    "d_lt": 2.5,
+    "near_wall": false
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "roll_away"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Punish only after the swing is over, with one or two hits, then leave.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.8,
+    "hp_gt_placeholder_removed": true,
+    "stamina_lt": 100
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  },
+  {
+   "why": "Don't sit at mid-range doing nothing; either close in to a flank or hold far outside reach.",
+   "when": {
+    "boss_attacking": false,
+    "d_gt": 3.5,
+    "d_lt": 6.0
+   },
+   "prefer": [
+    "approach",
+    "strafe"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  }
+ ],
+ "good": [
+  "The AI reads the boss's telegraph and starts rolls before the swing (it does attempt to dodge).",
+  "The AI uses lock-on and keeps the boss in frame for most of the fight.",
+  "The AI lands light hits when it does attack, so it does deal damage.",
+  "The AI uses a shield-less knight silhouette in the arena with a clear read on the boss's position."
+ ]
+}

@@ -1,0 +1,211 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "Rolls are pressed too early, so the 13 invincible frames (2-14) are over before the swing lands. The strike hits on roll frames 21-24, when the knight is vulnerable again. Rolls began 0.5 to 1.1 s before impact. Pros press about 0.2-0.3 s before the hit, so the invincible window covers the contact frame.",
+   "pros_instead": "Wait for the wind-up to peak, then roll with about 0.2-0.3 s left. Fire the roll only inside strike_in 0.1-0.35 s. Never commit the roll early on a reaction.",
+   "evidence": "Exchange 1 (roll pressed +1.09 s, roll 18 at -0.6 s, idle at -0.3 s, hit at 0.0). Exchange 3 (roll 15 and roll 24 before the stomp, then idle at impact). Exchange 4 (roll 21 at impact, hit_taken). Telemetry: rolls overlapping a strike land on frames 21-23 and 24-26, hit 2 of 2, dodged 0."
+  },
+  {
+   "rank": 2,
+   "category": "greed / spacing",
+   "issue": "The AI throws light attacks inside the boss's reach (1.6-1.8 m) while a chop is 0.3-0.6 s from landing. It is committed to the swing and eats the hit. 4 of 6 swings at 1.5-2.2 m hit. This is the standing 'one more hit' greed pros avoid.",
+   "pros_instead": "Hit once right after a boss swing recovers, then roll or step out before the next wind-up. Do not start a light attack when strike_in is under about 0.7 s.",
+   "evidence": "Exchanges 2 and 5: 'light 9/18' at -0.3 s, then hit_taken at 0.0 s. HP goes 74 to 42 to 22. Telemetry: 1.5-2.2 m, 6 swings, 4 hit, 0 dodged."
+  },
+  {
+   "rank": 3,
+   "category": "healing / risk management",
+   "issue": "The AI never drinks a flask, even at HP 22 and 0. It keeps fighting at 22 HP and dies on the next swing. There were 4 flasks available and none were used. Pros disengage and heal after a roll when the boss is recovering.",
+   "pros_instead": "Below about 40 HP, roll out to distance 5 m or more while the boss is not attacking, then heal. Do not re-engage at low HP.",
+   "evidence": "Exchanges 3, 5 and 6 show hp22 or hp0 with no heal. Sheet frames 11-12 show a low HP bar with 'flasks 4'. Telemetry: heals_without_interruption is 'none in this footage'."
+  },
+  {
+   "rank": 4,
+   "category": "arena use / positioning",
+   "issue": "The fight happens pinned against the wall at 1.6 m. The AI trades blows with its back to the curved wall, which cuts off roll-away directions and bends the camera into the brick. Pros stay in open ground and circle around the boss, ending up at its flank or behind it.",
+   "pros_instead": "Pull the fight to the middle of the arena. When near the wall, strafe or roll sideways toward the open side, not into the wall.",
+   "evidence": "Sheet frames 3-7 and 10-12 (wall right behind the knight). Exchanges 1, 2, 4 and 5 (wall right behind the knight). Compare the open-field pro frames."
+  },
+  {
+   "rank": 5,
+   "category": "roll direction / defence choice",
+   "issue": "At 1.6 m the AI picks 'roll away'-like rolls straight back along the boss's swing axis, and it blocked only 2 of 6 swings. A spin or chop at this range still reaches a knight that rolls back. Pros roll sideways or through the boss's flank to get behind it, and use the shield only on short, safe swings.",
+   "pros_instead": "At d < 2.5 m against a whirl or spin, roll sideways or toward the boss at the right time. Guard if the roll window is missed.",
+   "evidence": "Exchanges 1 and 4 (spin at 1.6 m, rolled straight back, hit). Telemetry: dodged 0 across all 9 near swings."
+  },
+  {
+   "rank": 6,
+   "category": "stamina",
+   "issue": "Stamina is run to near-empty during exchanges. Attacks are spammed, and the knight is left unable to roll when the boss swings. Pros keep a roll's worth of stamina in reserve.",
+   "pros_instead": "Do not attack when stamina is under about 25. Back off and recover instead.",
+   "evidence": "Sheet frames 5, 6, 7 and 12 show the green bar nearly empty. In exchange 6 the roll is stuck on frame 24."
+  },
+  {
+   "rank": 7,
+   "category": "punish windows / rhythm",
+   "issue": "There are no clean punish cycles (dodge, then one or two hits, then reset). The AI trades hits at point-blank range and rarely goes behind the boss. Pros use the recovery after a dodged swing and flank to the back.",
+   "pros_instead": "After a dodged or blocked swing, step to the boss's side or behind it and attack once, then reset the distance.",
+   "evidence": "The sheet shows the knight in front of the boss in almost every frame. Only 1 hit_dealt appears across the exchange sheets."
+  },
+  {
+   "rank": 8,
+   "category": "camera",
+   "issue": "The lock-on camera sits so close behind the knight that the boss's weapon fills the screen, and the wall blocks the view. A human can see the wind-up. The camera here makes it hard to read the swing.",
+   "pros_instead": "Pros keep a wider mid-range view, with the whole boss visible while circling.",
+   "evidence": "Sheet frame 4 (axe fills the view). Frames 5-7 (wall fills the view)."
+  }
+ ],
+ "game_issues": [
+  "A single boss chop appears to land twice in a row, 32 HP then 20 HP, with the second hit during hit-stun. Exchanges 2 and 5 are identical (74 to 42 to 22). Hit-stun should give brief protection or at least not allow a second full hit from one swing.",
+  "In exchange 6 the player state is frozen on 'roll 24, hp0, hit_taken' for 0.4 s and strike_in is stuck at -0.09. That is a stuck state after death. The reset to HP 100 only appears in exchange 3, at 11.2 m distance.",
+  "The roll's invincible frames (2-14) were never confirmed to work. In this footage every roll that overlapped a strike hit on frames 21-26, so the rule is consistent but untested at the contact frame. A roll with its frames 2-14 aligned to the strike should be tested.",
+  "A boss 'stomp' hit at 2.9 m and a 'spin' hit at 3.5 m. These are long reach for the weapon or body, though the boss may be lunging. Check that the lunge distance matches the animation.",
+  "The flask rule (45 HP) was never exercised, so it is untested.",
+  "The camera clips into the curved wall near the boundary. Boss and player can be pinned against the wall with a view of brick only (sheet frames 5-7)."
+ ],
+ "rules": [
+  {
+   "why": "Roll presses come 0.5-1.1 s early, so the invincible frames expire before impact. Fire the roll only when the swing is 0.1-0.35 s away.",
+   "when": {
+    "boss_attacking": true,
+    "d_lt": 3.5,
+    "strike_lt": 0.35,
+    "strike_gt": 0.08
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "attack",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Rolling more than about 0.5 s before the strike wastes the roll. Hold until the window opens.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.5,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "guard",
+    "back_off"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Attacking at close range with a swing about to land gets the AI hit. No light or heavy attacks inside reach when strike_in is under 0.7 s.",
+   "when": {
+    "boss_attacking": true,
+    "d_lt": 2.5,
+    "strike_lt": 0.7
+   },
+   "prefer": [
+    "guard",
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The AI never heals and dies at 22 HP. At low HP, disengage and drink a flask while the boss is not attacking.",
+   "when": {
+    "hp_lt": 40,
+    "boss_attacking": false,
+    "d_gt": 4.5
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "At low HP with the boss in range, do not trade blows. Dodge or block, and create distance for a heal.",
+   "when": {
+    "hp_lt": 40,
+    "d_lt": 4.5
+   },
+   "prefer": [
+    "roll_side",
+    "back_off",
+    "guard"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The AI fights pinned against the wall. Near the wall, strafe or roll sideways to get back into open ground.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "strafe",
+    "roll_side"
+   ],
+   "avoid": [
+    "back_off",
+    "roll_away"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Stamina is run empty, so there is no roll available when the boss swings. Do not attack at low stamina.",
+   "when": {
+    "stamina_lt": 25,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "back_off",
+    "guard"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Punish from behind the boss when it is not attacking. One safe attack in the recovery window is the pro pattern.",
+   "when": {
+    "behind": true,
+    "boss_attacking": false,
+    "d_lt": 2.5,
+    "stamina_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "The AI does react to the wind-up and tries to roll on most swings. It does not simply stand still.",
+  "It uses the shield and blocked 2 of 6 near swings.",
+  "It keeps the boss locked on and closes distance with purpose, as pros do.",
+  "It lands a hit before the boss's swing in some exchanges (hit_dealt in exchange 2), so it can find openings."
+ ]
+}

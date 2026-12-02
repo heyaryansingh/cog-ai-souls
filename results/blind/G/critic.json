@@ -1,0 +1,217 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "It presses roll far too early, about 0.5 to 1.1 s before the strike. The 24-frame roll, with i-frames on frames 2-14, is over or almost over when the axe lands. The AI is then standing idle or moving at the moment of the hit, or is on roll frames 21-24 with no invincibility left. Dodged is 0 across all 8 near swings. Pros wait until the swing is nearly committed and roll about 0.15-0.3 s before contact, so the i-frames cover the hit.",
+   "pros_instead": "Pros see the wind-up, hold, then roll so frames 2-14 cover the impact. They roll once per swing, and late rather than early.",
+   "evidence": "Exchange 1: roll pressed +1.09 s early, roll is at frame 18 at -0.6 s and the AI is idle at strike, HIT. Exchange 3: pressed +0.94 s early, roll is finished by -0.3 s, idle at strike, HIT. Exchange 4: pressed +0.51 s early, roll frame 21 at strike, HIT (telemetry: roll frames 21-23 hit 1). Exchange 6: pressed +0.61 s early, roll frame 24 at strike, HIT (telemetry: roll frames 24-26 hit 1)."
+  },
+  {
+   "category": "greed / punish window",
+   "rank": 2,
+   "issue": "It attacks inside the boss's strike window instead of after the swing. It starts a light attack about 0.3 s before the strike, then eats the chop and a follow-up hit. It trades hits at 74 and then 42 HP, which turns a 100 HP bar into 22 HP in two exchanges. It does not use the recovery after a swing.",
+   "pros_instead": "Pros dodge or block the swing first, then hit once during the boss's recovery, one or two hits, and reset. They do not start an attack when a swing is under about 0.5 s from landing.",
+   "evidence": "Exchange 2: light attack at -0.3 s, hit_taken at 0.0 s, HP 74 to 42 to 22. Exchange 5: the same pattern with light 18, then light 9, then hit_taken twice, HP 74 to 42 to 22."
+  },
+  {
+   "category": "healing",
+   "rank": 3,
+   "issue": "It never heals. It stays in the fight at 22 HP with 4 flasks unused. It dies once at HP 0, and the next exchange starts with a reset. The telemetry confirms no heals in this footage.",
+   "pros_instead": "Pros back out to 5 m or more after a boss recovery or a roll and drink at roughly 40-50% HP. They never stay in melee range at 22%.",
+   "evidence": "Exchanges 2, 3, 5 and 6 show HP at 22 or 0 with 'flasks 4' still shown. Sheet frames 7 and 12 show the HP bar almost empty and flasks still at 4."
+  },
+  {
+   "category": "spacing",
+   "rank": 4,
+   "issue": "It stands at 1.5-2.2 m, the worst distance. It is inside the axe's full reach but too far to attack the boss's legs. 6 of 8 near swings happened there: 4 hit and 2 were blocked. Pros either stay tight at the boss's side or feet, where the swing misses or is easy to roll through, or stay clearly out of range.",
+   "pros_instead": "Pros close to around 1 m beside or behind the boss and circle, or stay beyond 4.5 m. They do not idle at medium reach.",
+   "evidence": "Exchanges 1, 2, 4 and 5 show distance 1.6-1.7 m at strike. Telemetry bucket 1.5-2.2 m: 6 swings, 4 hit, 0 dodged."
+  },
+  {
+   "category": "arena use",
+   "rank": 5,
+   "issue": "It fights with its back to or beside the wall. It is pinned for several consecutive frames, which removes its roll-away options and the boss's swings come in with no space to move. Pros keep the open floor behind them and circle the boss.",
+   "pros_instead": "Pros keep the boss between themselves and the wall, circle around the boss to move away from walls, and fight in open space.",
+   "evidence": "Sheet frames 4-7 and 9-12 show the player at the wall. Exchanges 1, 2, 3 and 5 show the wall directly behind the player."
+  },
+  {
+   "category": "roll direction",
+   "rank": 6,
+   "issue": "Rolls do not appear to put it out of the swing's arc. Several end with the player directly in front of the boss at the same distance, and the 2.2-4.5 m swings all landed. It does not roll through or around the boss, which is how pros avoid the long arc of a spin or whirl.",
+   "pros_instead": "Pros roll toward or past the boss, or sideways across the arc, so the roll ends behind or beside it and the swing misses completely.",
+   "evidence": "Exchanges 4 and 6 show the player in line with the boss at the end of the roll. Telemetry: 2.2-3.0 m and 3.0-4.5 m both 1 swing, 1 hit."
+  },
+  {
+   "category": "guard / blocking",
+   "rank": 7,
+   "issue": "It rarely guards on purpose. Only 2 of 8 swings were blocked, and the blocks seem accidental. Its shield is never raised on the wind-up of a chop or spin that it could simply block.",
+   "pros_instead": "Pros use guard or a roll for the jab and chop, and save rolls for the big spins.",
+   "evidence": "Telemetry: 2 blocked of 8. None of the 6 exchange rows shows a guard state."
+  },
+  {
+   "category": "rhythm / engagement",
+   "rank": 8,
+   "issue": "Only 8 swings were recorded in the whole fight, and the boss HP ended around 85-90%. The AI idles, wanders and reacts late, and does very little damage. Pros trade many cycles of dodge-then-hit and drain the boss bar steadily.",
+   "pros_instead": "Pros take one low-risk hit after each boss swing and keep a steady cycle.",
+   "evidence": "Sheet frames 1-12: the boss bar drops only slightly. Exchange 3 shows a long gap after the reset."
+  }
+ ],
+ "game_issues": [
+  "At HP 0 the player is not removed or killed cleanly. In exchange 6 the HP is 0, the roll state is stuck on frame 24, hit_taken repeats at 0.0, +0.2 and +0.4 s, and strike_in is frozen at -0.09 for 0.6 s. In exchange 3 the HP goes 22 to 0 and then to 100, and the distance jumps from 2.9 m to 11.2 m with the arena view changed. That is a reset in the middle of the exchange, and the stats around it should be excluded.",
+  "Roll i-frame rule: telemetry shows hits on roll frames 21-23 and 24-26, which are outside the 2-14 i-frame window, so those are valid hits and not bugs. But a roll that started at frame 3 and is at frame 21 when the strike lands (exchange 4) means the press was about 0.5 s early. That is a planner issue, and the rule 'roll is invincible on frames 2-14' was never tested inside the window in this footage: no roll hit with its strike on frames 2-14.",
+  "Reach: the boss hits at 2.9 m (stomp) and 3.5 m (spin) while the weapon seems to extend about that far, so those are plausible. Whether a 3.5 m spin is a lunge or reach is unclear from the frames. Still, a 3.5 m hit with the axe at the player's feet looks generous, so the hitbox for the spin should be checked against the animation.",
+  "The flask rule (45 HP) was never tested: there are no heals in this footage.",
+  "The boss does not push the player or deal damage in the frames shown after the AI is at HP 0, and the boss keeps swinging at the dead character."
+ ],
+ "rules": [
+  {
+   "why": "Roll too early (0.5-1.1 s before strike) means the i-frames are gone at impact. Hold the roll until the strike is within about 0.3 s.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.38,
+    "d_lt": 4.5
+   },
+   "prefer": [
+    "strafe",
+    "back_off"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward",
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Roll in the late window so i-frames 2-14 (about 0.07-0.47 s after press) cover the strike. Roll sideways across the arc at mid range.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.3,
+    "strike_gt": 0.06,
+    "d_gt": 2.2,
+    "d_lt": 4.5
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Close to the boss, roll toward or through it so the roll ends behind or beside the swing, at the right time.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.3,
+    "strike_gt": 0.06,
+    "d_lt": 2.2
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "heavy",
+    "roll_away"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Do not start an attack into a swing that is about to land. Exchanges 2 and 5 cost 52 HP this way.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.5,
+    "d_lt": 2.5
+   },
+   "prefer": [
+    "guard",
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heal when the boss is not attacking and there is room. Never stay at 22 HP with 4 flasks.",
+   "when": {
+    "hp_lt": 50,
+    "boss_attacking": false,
+    "d_gt": 3.5
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "attack",
+    "approach"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Low HP and close to the boss: get out to a safe distance to heal, rather than trading hits.",
+   "when": {
+    "hp_lt": 40,
+    "boss_attacking": false,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "back_off",
+    "roll_away"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Punish after the swing: one hit while the boss recovers, then reset. Do not hit on low stamina, which is needed for the next roll.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.4,
+    "stamina_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  },
+  {
+   "why": "At the wall the back_off option disappears and swings come in with no space. Circle off the wall around the boss.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "strafe",
+    "roll_side"
+   ],
+   "avoid": [
+    "back_off",
+    "idle"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "It does react and tries to roll on every large swing, so it has the right instinct, only the timing is off.",
+  "Its sword light attack connects (hit_dealt in exchange 2) and it uses the shield for 2 blocks.",
+  "It recovers distance after the reset and approaches the boss without wandering (sheet frames 8-9).",
+  "It uses the full arena and does not hide in a corner."
+ ]
+}

@@ -1,0 +1,225 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "The roll is pressed about 0.22-0.29 s before the strike. The roll state counter is at 3 at -0.3 s and 12 (finished) at 0.0 s, so the roll ends just as the weapon lands. The invulnerable part of the roll is spent before the hit. Pros roll late, so the i-frames cover the instant of contact.",
+   "pros_instead": "Wait until the swing is nearly on you (about 0.10-0.18 s before contact), then roll, so the roll's early frames overlap the strike. Pros often roll just as the weapon visibly starts to come down.",
+   "evidence": "Exchanges 1, 3, 4 and 5 all show roll 3 at -0.3 s, roll 12 at 0.0 s and hitstun at +0.2 s. Four straight hits with the same timing means a systematic bias, not bad luck."
+  },
+  {
+   "rank": 2,
+   "category": "spacing / roll direction",
+   "issue": "The AI stands at 1.6 m at wind-up, which is inside the whirl and chop reach. It rolls away, so it ends at 2.2-2.6 m, still inside the whirl's long axe sweep. Rolling backward in a straight line does not escape a wide horizontal sweep.",
+   "pros_instead": "Pros either roll in and through or beside the boss, going under or behind the swing. Against Margit and Godrick they stand mid-range and move to the boss's flank or legs. They do not stand at 1.6 m and retreat in a line.",
+   "evidence": "Exchanges 3, 4 and 5 show the axe tip reaching the player at 2.2-2.6 m after a backward roll. In pro Margit frames 2, 3 and 6 the player is at the boss's side or hip, not in front of it."
+  },
+  {
+   "rank": 3,
+   "category": "greed / no reaction",
+   "issue": "In exchange 2 the AI throws light attacks (light 9, then 18) while the chop winds up. It never rolls or guards, takes a hit of about 32 HP and then another hit, going from 80 to 48 to 28 HP. Pros attack only after a swing has been dodged or has whiffed.",
+   "pros_instead": "Attack only in a clear opening, after the boss's attack finishes or just after a dodge. One hit, then reset. If a wind-up is visible, cancel the attack and roll or guard.",
+   "evidence": "Exchange 2: 'me: light' at -0.6 s and -0.3 s, no roll, hit_taken at 0.0 s and again at +0.2 s."
+  },
+  {
+   "rank": 4,
+   "category": "healing / risk management",
+   "issue": "The AI keeps fighting at 60, 40 and 16 HP and never heals. All four flasks stay unused in the whole-fight sheet. Pros heal in safe windows, for example after a roll when the boss is far away or recovering, and they back off to do it.",
+   "pros_instead": "Below about 45 HP, retreat to over 6 m or wait until the boss is committed to a long recovery, then drink. Never fight on at under 25 HP.",
+   "evidence": "Exchanges 4, 5 and 6 start at HP 80, 60 and 40, and flasks stay at 4 in every frame of the whole-fight sheet. Frames 5, 6, 10, 11 and 12 show a nearly empty HP bar."
+  },
+  {
+   "rank": 5,
+   "category": "roll timing (second exchange type)",
+   "issue": "Against the slice the roll was pressed 0.74 s early. The roll was at state 18, effectively over, by -0.3 s, and the AI was standing in the swing when it landed. Early-roll panic is as bad as late rolls.",
+   "pros_instead": "Do not roll on the first sign of wind-up. Wait for the boss's strike timing before committing, and use stamina on rolls that matter.",
+   "evidence": "Exchange 6: 'roll pressed +0.74 s before strike', roll 9 at -0.6 s, roll 18 at -0.3 s, hitstun at 0.0 s, HP 40 to 16."
+  },
+  {
+   "rank": 6,
+   "category": "arena use / camera",
+   "issue": "The AI fights with its back near the wall or pillars, and the camera is jammed against brick. Rolling is blocked or truncated and visibility is poor. Pros keep to open ground and circle the boss, and they never let themselves be pinned.",
+   "pros_instead": "Keep 4 m or more from the wall, circle toward open space, and fight in the middle of the arena. Use the wall only as a lock-on guide.",
+   "evidence": "Whole-fight sheet frames 3, 5, 6, 9 and 10, where the player is against or near the wall. Exchanges 2, 3, 4 and 5 are all filmed with a wall in the frame."
+  },
+  {
+   "rank": 7,
+   "category": "punish windows / damage",
+   "issue": "The boss HP bar barely moves in the whole-fight sheet, so the AI converts almost no dodges into hits. It has few successful dodges, so there are few openings. The openings it does get seem to be wasted. Pros trade 1-2 safe hits after each dodge and keep stamina in reserve.",
+   "pros_instead": "After a clean dodge, step in for a 1-2 hit punish while the boss recovers, then disengage before its next move.",
+   "evidence": "Boss bar stays nearly full in frames 1-12 of the whole-fight sheet. No exchange 1-6 shows a dodged result."
+  },
+  {
+   "rank": 8,
+   "category": "rhythm / human-ness",
+   "issue": "The pre-strike timing is identical across fights: roll 0.29 s before the strike, 12-tick roll, same distance. It looks like a fixed reflex script. Pros vary their timing and mix in guarding, sidesteps and bait-and-punish.",
+   "pros_instead": "Vary the response by move: a roll for whirls and chops, a guard for quick pokes, a sidestep for thrusts. Use timing that depends on the move's speed.",
+   "evidence": "Exchanges 3, 4 and 5 show a near-identical sequence (0.29 s, 12 ticks, 2.2-2.4 m)."
+  },
+  {
+   "rank": 9,
+   "category": "guarding",
+   "issue": "The AI carries a shield but never raises it, and takes full damage every time. Pros mix in guard or guard-counter against short, low-commitment attacks, particularly when stamina allows.",
+   "pros_instead": "Use guard against short chops from range 2 m or less when a roll is not available or stamina is low.",
+   "evidence": "No exchange 1-6 shows a blocked result. Frame 7 of the whole-fight sheet shows the shield held out of combat only."
+  }
+ ],
+ "game_issues": [
+  "The boss whirl reaches 2.4-2.6 m, visibly further than the model's body radius, and the axe tip hits at the end of the sweep. This looks harsher than real Elden Ring, where a backward roll at that range usually escapes.",
+  "Rolls appear to give no invulnerability, or the i-frames end before the roll finishes. The AI is hit in states 'roll 12' at 0.0 s in four exchanges. Check the i-frame window against the 12-tick roll. Real Elden Ring gives roughly the first 60% of the roll.",
+  "Long hitstun (hitstun up to 13 ticks) allows chained hits. In exchange 2 two hits land back to back (80 to 48 to 28). Real Elden Ring mostly lets a player recover from a single hit.",
+  "The camera clips into walls and pillars, so the player is often hidden or the view is of brick. The lock-on camera does not adjust. Pillars and wall segments in the courtyard cut off the arena and make rolling space tight.",
+  "Boss HP bar hardly drops. Check player damage output and whether hits register on the boss.",
+  "Boss and player models are very small relative to the arena, and the boss axe looks oversized and floats. The boss leaps in whirls with no visible grounding or landing, which differs from Margit's or Godrick's grounded animations.",
+  "The same strike-timing readout (strike_in) looks the same for every move, so the boss telegraphs identically each time. Real bosses have delayed or fake-out swings."
+ ],
+ "rules": [
+  {
+   "why": "Rolls are pressed about 0.29 s early and finish at the strike. Delay the roll so i-frames overlap contact.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.2,
+    "strike_gt": 0.05,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Too-early rolls (0.5 s or more before strike) end before the hit. Do not roll yet; hold or back off.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.3,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "back_off",
+    "strafe",
+    "guard"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward"
+   ],
+   "w": 2
+  },
+  {
+   "why": "A backward roll from a wide whirl or chop at 1.6 m still ends inside reach. Roll through or beside the boss instead.",
+   "when": {
+    "boss_attacking": true,
+    "moves": [
+     "whirl",
+     "chop"
+    ],
+    "strike_lt": 0.25,
+    "d_lt": 2.8
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "roll_away"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Attacking into a visible wind-up gets hit for 30+ HP (exchange 2). Do not attack while the swing is coming.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.7,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "guard",
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The AI never heals and fights at 16 HP. Heal when the boss is far or not attacking.",
+   "when": {
+    "hp_lt": 45,
+    "boss_attacking": false,
+    "d_gt": 5.0
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "At low HP, disengage and open distance before drinking instead of staying in reach.",
+   "when": {
+    "hp_lt": 40,
+    "boss_attacking": false,
+    "d_lt": 5.0
+   },
+   "prefer": [
+    "back_off",
+    "roll_away"
+   ],
+   "avoid": [
+    "attack",
+    "approach"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Pinned at the wall, rolls are truncated and the camera is blocked. Move toward open ground when the boss is not striking.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "strafe",
+    "roll_side"
+   ],
+   "avoid": [
+    "idle",
+    "attack"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Punish after a boss swing finishes, while it recovers, rather than during it. One or two hits, then reset.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.5,
+    "stamina_lt": 100,
+    "hp_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "heavy"
+   ],
+   "w": 1
+  }
+ ],
+ "good": [
+  "The AI does react to boss wind-ups and starts a roll in most exchanges instead of standing still, which is more than a naive agent.",
+  "It keeps the boss locked on and faces it during the dodge, as pros do.",
+  "It closes distance and engages the boss rather than running away for the whole fight.",
+  "It uses a roll-and-recover loop with sensible stamina management, and the roll animation looks natural."
+ ]
+}

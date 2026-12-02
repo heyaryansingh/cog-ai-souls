@@ -1,0 +1,220 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "spacing / weapon range",
+   "issue": "The AI stands at 1.6-1.9 m from the boss at the moment of the strike in nearly every exchange. That is inside the axe's reach. The pros fight at mid range and either stay at the boss's hip or flank, or retreat out of range. Every swing then lands on a character that is idling, walking or attacking in range. The two 3.5 m and 2.9 m hits come after a bad roll or a wall trap, not from correct spacing.",
+   "pros_instead": "Before a swing starts, reset to about 4-6 m, or hold tight to the boss's flank or underside where the weapon doesn't connect. Never stand 1.5-2 m in front of the boss's face while it winds up.",
+   "evidence": "Exchanges 1-5 all show d=1.6-1.9 at strike. Sheet frames 3, 4, 5, 6, 7, 11 and 12 show the knight within arm's reach of the axe."
+  },
+  {
+   "category": "roll timing",
+   "issue": "The roll comes too early or too late and its i-frames miss the hit. Exchange 1: the roll was pressed 1.09 s before the strike, so it finished while the swing was still coming. By +0.0 s the AI is in 'move', not rolling, and takes 20 damage. Exchange 4: the roll was pressed 0.51 s before the strike but the AI was still in roll frame 21 at impact and was hit anyway, so the roll was too short, too slow or went in the wrong direction. Exchange 6: it was in roll 24 (the end of the roll) at the strike and was hit three times in a row (hp 0), so it rolled too late and with no distance.",
+   "pros_instead": "Pros press the roll about 0.15-0.3 s before the weapon contacts, so the i-frames cover the contact. They roll through or past the attack and don't spam rolls from far away.",
+   "evidence": "Exchange 1 (rolled +1.09 s early, then hit), exchange 3 (+0.94 s early, then hit), exchange 4 (+0.51 s, hit at roll 21), exchange 6 (+0.61 s, rolling at roll 24, hit 3 times)."
+  },
+  {
+   "category": "greed / punish discipline",
+   "issue": "The AI attacks (light) while the boss's strike is 0.3-0.6 s away. It takes the swing and gets hit mid-attack. The commitment ends with HP going 74 to 42 to 22 on a single exchange, because it cannot cancel and it is in a stagger loop.",
+   "pros_instead": "Pros hit only after a swing has passed, in the recovery window. They throw one or two hits and get out. They never start a swing with the next boss attack less than 0.8 s away.",
+   "evidence": "Exchanges 2 and 5: 'light 9/18' with strike_in +0.30 and then hit_taken, hp 74 to 42 to 22. Exchange 2 frame 2 shows the attack going out at 0.3 s before the axe lands."
+  },
+  {
+   "category": "stun lock / chain damage",
+   "issue": "After the first hit the AI sits in hitstun and is hit again in the same chain (74 to 42 to 22 and 22 to 0). It takes 2-3 hits per exchange. Pros very rarely eat a second hit, because they keep stamina and distance to escape and use the heal window.",
+   "pros_instead": "Keep a flask or an escape roll available. Avoid standing in a position where hitstun leads straight into the next swing. Quickly leave the boss's range after any hit.",
+   "evidence": "Exchanges 2, 5, 6: hp 74 to 42 to 22, then hit_taken at +0.2 and +0.4 s."
+  },
+  {
+   "category": "healing",
+   "issue": "The AI never heals while it is damaged and exposed. It reaches hp 22 and then 0 with flasks 4 shown (flasks unused in the sheet). In exchange 3 it is at hp 22 and rolls twice then dies at the start of a swing (it appears to be reset to hp 100 after the death in frame 3, a respawn). The pros drink at long distance or after a roll-out, and they do it early (at about 50% HP).",
+   "pros_instead": "Back off 6+ m or roll out after a swing, then drink once. Heal when hp is below about 50 and the boss is far or in recovery.",
+   "evidence": "Sheet frames 5, 6, 7, 11, 12 show a shrinking HP bar with 'flasks 4' unchanged. Exchanges 2-6 begin at hp 22-74 with no heal."
+  },
+  {
+   "category": "arena use / wall",
+   "issue": "The fight takes place on the wall. The AI is pinned within a few metres of it in almost every exchange. Many rolls are blocked by the wall, so it cannot create distance. The pros keep the fight in open ground and circle.",
+   "pros_instead": "Keep the boss between you and the open arena. Move toward the centre and circle, never retreat into the wall. If cornered, roll sideways along the wall rather than back into it.",
+   "evidence": "Sheet frames 3-7 and 9-12: the wall fills one side. Exchanges 1-6 show the wall adjacent in every frame. Exchange 3 ends only because of a respawn."
+  },
+  {
+   "category": "roll direction",
+   "issue": "The roll goes back or in a direction that keeps the AI in the swing arc, especially against spin and whirl moves. The AI is still within 1.6 m after the roll. A sideways roll or a roll toward and through the boss would clear the arc.",
+   "pros_instead": "Roll sideways or into the boss, past the weapon, for horizontal and spin swings. Roll back only for overhead or thrust moves with a long arc.",
+   "evidence": "Exchange 1 (whirl): d stays 1.6-1.9 m through the swing. Exchange 4 (spin): d is 1.6 m at strike while rolling. Exchange 6 (spin): hit at 3.5 m while rolling."
+  },
+  {
+   "category": "rhythm / idle behaviour",
+   "issue": "The AI idles or stands still ('idle 2-3') right before the strike lands, with no defensive action at all. A human would never stand still in the swing zone. It just stands inside the weapon radius without rolling, blocking or leaving.",
+   "pros_instead": "Always have a defence ready: roll, block or move out of range once the telegraph starts.",
+   "evidence": "Exchange 2 frame 1 ('idle 2' at 0.6 s), exchange 3 frame 3 ('idle 3' at strike), exchange 5 frame 2 ('idle 2' at 0.3 s)."
+  },
+  {
+   "category": "guard",
+   "issue": "The knight has a shield but never raises it. It is not blocking in any frame, though blocking would reduce the damage of a chop considerably. Pros also barely block against Margit and Godrick (they roll), but a sword-and-shield build would use the shield when a roll is not possible.",
+   "pros_instead": "When cornered or with low stamina, guard and take reduced damage instead of idling.",
+   "evidence": "No exchange shows a guard state. Exchanges 2 and 5: it takes full chop damage (32 and 20)."
+  },
+  {
+   "category": "stamina",
+   "issue": "The stamina bar (green) is often low or visibly depleted when the AI attacks or rolls near the boss, so it has little left for the next roll. Pros keep a reserve to roll.",
+   "pros_instead": "Stop attacking when stamina is below about 30 and leave the range to recover.",
+   "evidence": "Sheet frames 4-7 and 10-12 show the green bar shortened. Exchange 6 shows a roll chain with no stamina left to escape."
+  }
+ ],
+ "game_issues": [
+  "The boss's axe is drawn as a large flat black shape that fills the screen at close range (sheet frame 4, exchange 6 frames 3-5). It hides the player and makes it hard to read the hitbox.",
+  "In exchange 6 the player is hit three times (strike_in stays at -0.09) while in roll 24 with hp 0 and the exchange continues; the player appears to keep being hit at hp 0 and then respawns at hp 100 with the boss 11 m away (exchange 3). Death and respawn are instant, with no death animation or reset delay.",
+  "The boss's reach and the player's roll distance look mismatched: the player is hit while at 3.5 m in exchange 6 and still hit at the end of a roll in exchange 4. Either the hitbox radius is larger than the visual axe or i-frames do not cover the full roll.",
+  "The boss's wind-up is short (about 0.6 s from the first telegraph to the strike) compared with Margit, who gives 1 s or more, so the roll window is very tight.",
+  "The arena is a plain round brick courtyard with a flat, repetitive wall and no landmarks, and the camera is often pressed against the wall so the player cannot see the boss. In several frames the boss is a tiny figure at the far side.",
+  "The boss's strike_in estimate in the HUD jumps to +99.00 when the boss is far away, and exchange 3 shows hp jumping from 0 to 100 within one frame.",
+  "The boss seems to hit the player a long way off in the stomp (2.9 m), which looks like an area attack with no visual indicator.",
+  "The player model is small and sits low in the frame (often a small figure in the corner), which makes the spacing hard for the camera to read."
+ ],
+ "rules": [
+  {
+   "why": "The AI stands inside the axe's reach when the swing lands. When a swing is winding up and the AI is close, it should leave the range, not idle.",
+   "when": {
+    "d_lt": 3.0,
+    "boss_attacking": true,
+    "strike_gt": 0.35
+   },
+   "prefer": [
+    "roll_away",
+    "back_off"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The roll should be pressed in the last 0.15-0.35 s before contact so the i-frames cover the hit, not a second early.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.35,
+    "strike_gt": 0.0,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "idle",
+    "attack",
+    "approach"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Greedy light attacks inside the strike window cause the 74 to 42 to 22 chains. Attack only when the boss is not attacking.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.7,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heal at low HP when the boss is far and not attacking.",
+   "when": {
+    "hp_lt": 50,
+    "d_gt": 5.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Pinned on the wall, rolls back into the wall fail. Roll sideways along the wall and run to open ground.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": true,
+    "strike_lt": 0.5
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "After a swing is dodged the boss is in recovery. A short punish is safe only if far from the next swing and stamina is fine.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 3.0,
+    "stamina_lt": 30
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "When not attacking and close at low HP, get out of range rather than idle.",
+   "when": {
+    "boss_attacking": false,
+    "hp_lt": 40,
+    "d_lt": 4.0
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "idle",
+    "approach"
+   ],
+   "w": 2
+  },
+  {
+   "why": "When the boss is behind-facing away or the player is behind it, use the window to hit.",
+   "when": {
+    "behind": true,
+    "boss_attacking": false,
+    "stamina_lt": 100,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  }
+ ],
+ "good": [
+  "The AI engages the boss and reads the telegraph at least roughly. It rolls in response to a swing in most exchanges and doesn't just stand still.",
+  "It manages to land hits on the boss (the hit_dealt events in exchange 2) and the boss HP bar goes down across the fight.",
+  "It keeps the lock-on camera on the boss and moves around the arena rather than staying in one corner.",
+  "The game has a working HUD with the boss name, HP, stamina and flask count, and the timeline events are stamped cleanly, so the fight can be analysed frame by frame."
+ ]
+}

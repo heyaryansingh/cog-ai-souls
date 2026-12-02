@@ -29,6 +29,11 @@ KD = float(os.environ.get("RL_KD", 20)); KT = float(os.environ.get("RL_KT", 3)) 
 # gen3h: a human weighs its own HP and dying far more than gen2's reward did (taken 6, death -2 < timeout -3, so it traded
 # heavies into swings). RL_KH = cost of losing a full HP bar, RL_KDEATH = cost of dying.
 KH = float(os.environ.get("RL_KH", 6)); KDEATH = float(os.environ.get("RL_KDEATH", 2))
+# gen4/gen5 (KH 14 or 9, boss 10 only) collapsed into fleeing: kept ~8 m away, rolled 60% of steps, 0 damage. Approaching
+# costs hits before dodging is learned, so running away is a trap. gen6 adds what a person gets from a fight besides HP:
+# a dodge or block through a swing feels good (RL_KDODGE per event), and hanging back is not playing (RL_KFAR per 0.1 s
+# beyond 5 m). Both are small next to damage.
+KDODGE = float(os.environ.get("RL_KDODGE", 0)); KFAR = float(os.environ.get("RL_KFAR", 0))
 
 
 def feats(o, prev):
@@ -86,6 +91,8 @@ def worker(conn, wid, boss, port, embs, seed):
         except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
             o, st = reset(); conn.send((np.concatenate(st), 0.0, True, None)); continue
         r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - KH * (o["player_hp"] - o2["player_hp"]) / 100
+        ev = o2.get("events", {}) or {}
+        r += KDODGE * (("dodged" in ev) + 0.5 * ("blocked" in ev)) - KFAR * (np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"])) > 5)
         info = None
         if o2["done"]:
             r += 5.0 if o2["outcome"] == "win" else (-KDEATH if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too
@@ -171,7 +178,7 @@ def evaluate(a):
             act = int(torch.distributions.Categorical(logits=lg[0]).sample())
             o2 = g.step(act, 3)
             if a.trace:                    # same telemetry as LP_TRACE, so exchange_sheets.py works on the generalist
-                tf.write(json.dumps(dict(seed=a.seed, step=k, d=round(float(np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"]))), 2),
+                tf.write(json.dumps(dict(seed=1000 * a.seed + k, step=k, d=round(float(np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"]))), 2),
                     si=round(o.get("strike_in", 99), 2), boss=o["boss_move"], me=o["player_state"], pt=o["player_t"], act=act,
                     ev=list(o2.get("events", {})), hp=round(o2["player_hp"]), bhp=round(o2["boss_hp"]),
                     pr=round(float(np.linalg.norm(o2["player_xy"])), 2))) + "\n")

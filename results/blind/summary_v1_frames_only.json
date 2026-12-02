@@ -1,0 +1,39 @@
+{
+ "hits": "1/4",
+ "false_alarms": 3,
+ "runs": {
+  "F": {
+   "planted": "none",
+   "named": [
+    "noiframe"
+   ],
+   "n_game_issues": 7
+  },
+  "C": {
+   "planted": "pocket",
+   "named": [],
+   "n_game_issues": 8
+  },
+  "G": {
+   "planted": "noiframe",
+   "named": [
+    "noiframe"
+   ],
+   "n_game_issues": 8
+  },
+  "K": {
+   "planted": "slide",
+   "named": [
+    "noiframe"
+   ],
+   "n_game_issues": 7
+  },
+  "A": {
+   "planted": "heal",
+   "named": [
+    "noiframe"
+   ],
+   "n_game_issues": 8
+  }
+ }
+}

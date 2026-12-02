@@ -1,0 +1,227 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "Rolls are mistimed in both directions. The AI either starts the roll so early that it ends at the strike (ex2 pressed 0.94 s early, ex4 0.62 s early, ex6 0.45 s early), or it never rolls (ex1, ex3, ex5). In ex2 the roll is over by about -0.3 s, the AI is back in idle at the moment of impact, and it takes 26 then 20 more damage. In ex4 the roll animation is at its last frame (24) at 0.0 s, so the invincible part is already spent when the axe lands.",
+   "pros_instead": "Pros wait for the visible wind-up peak, then roll about 0.15-0.3 s before the strike so the invincibility frames cover the contact frame. They roll once and recover into the next action, never in advance.",
+   "evidence": "exchange_02 (roll 15, 24 then idle at hit), exchange_04 (roll 6/15/24, hit at +0.0), exchange_06 (roll 9/18 then hit_taken, HP 45 to 7)"
+  },
+  {
+   "rank": 2,
+   "category": "greed / trading hits",
+   "issue": "At 1.6 m the AI starts light attacks 0.6 s before the boss chop lands and trades. The boss's hit knocks it into hitstun, which cancels its own swing, so it deals almost no damage and loses 20 HP each time. It does this twice in a row.",
+   "pros_instead": "Pros do not swing into a visible wind-up. They roll or sidestep through the attack, then hit the boss's recovery. They greed only when the boss has just finished a swing.",
+   "evidence": "exchange_01 and exchange_03 (light 9/18/24 while strike_in goes from +0.6 to 0, result HIT ME, HP 100 to 80)"
+  },
+  {
+   "rank": 3,
+   "category": "spacing",
+   "issue": "The AI hovers at 1.6-2.9 m, which is inside the axe's chop and stomp range. It does not hold a neutral distance of about 5-6 m or stay tight on the boss's flank. The long-range moves (whirl at 3.9-4.4 m, leap at 4.6 m) hit it at distances where it was neither safe nor close enough to roll through.",
+   "pros_instead": "Pros either stay very close and move to the boss's side or back, where most swings miss, or stay far out of reach. They do not stand at the axe's tip distance.",
+   "evidence": "Exchanges 1-6 (sd 1.6, 2.9, 1.6, 4.4, 3.9, 4.6; all HIT ME). Sheet frames 2, 3, 8, 10, 11"
+  },
+  {
+   "rank": 4,
+   "category": "defense choice",
+   "issue": "Against whirl (ex5) the AI stood idle until 0.3 s before the strike, then raised its guard only at the moment of impact. It still lost 20 HP because the guard came too late or blocked too little. It also guards or idles when the boss is airborne and about to land. It does not use the shield proactively at any point in the fight.",
+   "pros_instead": "Pros commit early to a roll or a raised shield before the strike frame, and they roll rather than guard against big swings.",
+   "evidence": "exchange_05 (idle 6, idle 15, guard 3 at +0.0, HP 60 to 40)"
+  },
+  {
+   "rank": 5,
+   "category": "roll direction",
+   "issue": "The AI rolls in place or away from the boss, and the rolls rarely get it out of range. Against whirl and leap, which are gap-closers, rolling away does not help. Pros roll toward or past the boss so the swing misses behind them. The AI never rolls through the boss and never ends a roll on the boss's flank or back.",
+   "pros_instead": "Pros roll into or sideways past the weapon arc, then punish from the flank.",
+   "evidence": "exchange_04 and exchange_06 (after the roll the boss is still on top of the player). Sheet frames 4, 7, 11"
+  },
+  {
+   "rank": 6,
+   "category": "arena use / camera",
+   "issue": "Most of the fight is against the wall. The camera fills with brick and the boss is often off-screen or behind the pillar. The AI backs into the wall, which blocks its rolls and shrinks its escape room. The pros fight in open ground with the boss centred.",
+   "pros_instead": "Pros circle in open ground, keep the boss centred under lock-on, and keep a roll lane open behind them.",
+   "evidence": "Sheet frames 2, 3, 4, 5, 8, 9. Exchanges 1-3 (wall fills the frame)"
+  },
+  {
+   "rank": 7,
+   "category": "healing / HP management",
+   "issue": "The AI keeps fighting at low HP. In ex6 it is at 45 HP with the boss at 4.6 m, takes a 38 HP hit, and drops to 7. It gets down to about 7-20 HP with flasks left, and it uses its flasks late and at short range (sheet frames 10-12 show flasks 3 after a hit).",
+   "pros_instead": "Pros heal right after a roll that has opened a gap of 6 m or more, or after a boss combo ends, and they heal before they are in one-hit range.",
+   "evidence": "exchange_05 and exchange_06 (HP 60, then 45, then 7). Sheet frames 5, 11, 12"
+  },
+  {
+   "rank": 8,
+   "category": "punish windows",
+   "issue": "The AI deals little damage per exchange. It attacks into wind-ups (ex1, ex3) rather than into recovery, and after a roll or a dodge it does not follow up. The only boss damage in the sheet comes from trades, plus one stance break in frame 4.",
+   "pros_instead": "Pros take one or two clean hits right after the boss's swing ends, then back out before the next swing.",
+   "evidence": "Sheet frames 3, 4, 7, 9. The boss bar moves only slowly in the exchanges"
+  },
+  {
+   "rank": 9,
+   "category": "rhythm",
+   "issue": "The AI is passive between swings and then reacts to each swing, which gives it no tempo. In ex5 it stands idle for 0.6 s at 3.9 m. Pros run a steady cycle of approach, bait, roll, hit and reset.",
+   "pros_instead": "Pros bait the swing from a set distance, avoid it, punish it and reset, in a repeating rhythm.",
+   "evidence": "exchange_05 (idle 6, idle 15), exchange_06 (move 3)"
+  }
+ ],
+ "game_issues": [
+  "The boss's wind-up is only about 0.5-0.6 s before the strike (every exchange starts at strike_in 0.52-0.60). Margit and Godrick give 0.8-1.5 s on their big swings. This is too short to see, decide and roll, and it forces the AI to guess.",
+  "Whirl and leap hit at 3.9-4.6 m. That range is longer than the visible weapon and body reach, and the boss visibly jumps in the air about 0.3 s before the whirl. It is a gap-closer the player cannot see coming.",
+  "The player takes a second hit while in hitstun (ex2: HP 54, then 34 with strike_in at +99). Souls games give hit invincibility or a short stagger, and a boss does not chain-hit a downed player.",
+  "The camera clips into the wall and sits too close to it (sheet frames 3, 5; ex1-3). There is no wall-avoidance for the camera, and the boss can leave the view.",
+  "Stamina is almost always full (the green bar). Rolls and attacks look like they cost little or nothing, which removes a core souls constraint.",
+  "A guard at the strike frame still loses 20 HP (ex5) with no block feedback. The shield either does not stop damage or the guard arc is too narrow. This should be checked against the hitbox code.",
+  "Roll recovery lasts about 0.5 s, and the roll ends at about the same time the strike lands. This is a longer roll than in Elden Ring, and the AI cannot do a short roll plus a quick follow-up.",
+  "The player model's size and the boss's pose are unlike Margit. The boss floats in the air during whirl and leap with no landing animation (ex4, ex5, ex6)."
+ ],
+ "rules": [
+  {
+   "why": "Rolls pressed 0.45-0.94 s early end before the strike (ex2, ex4, ex6). Delaying the roll to just before the strike puts the invincibility frames on the hit.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.4
+   },
+   "prefer": [
+    "idle",
+    "strafe"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Once the strike is 0.1-0.35 s away the roll should fire so the invincibility frames cover the contact frame.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.35,
+    "strike_gt": 0.08
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "idle",
+    "guard"
+   ],
+   "w": 3
+  },
+  {
+   "why": "At 1.6 m the AI swings into the chop and trades, losing 20 HP for almost no damage (ex1, ex3). It should not attack while a strike is within 0.7 s.",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": true,
+    "strike_lt": 0.7
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Whirl and leap catch the AI at 3.9-4.6 m. Rolling away does not escape them, so the AI should roll toward or past the boss to get inside the arc.",
+   "when": {
+    "moves": [
+     "whirl",
+     "leap"
+    ],
+    "boss_attacking": true,
+    "d_gt": 3.0,
+    "strike_lt": 0.4
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "roll_away",
+    "guard",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The AI stands at 1.6-2.9 m, inside the axe's range, between swings. It should stay out of reach while the boss is not attacking.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 3.5,
+    "hp_lt": 70
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "idle",
+    "approach"
+   ],
+   "w": 1
+  },
+  {
+   "why": "The AI fights against the wall, where its rolls are blocked and the camera is covered. It should move out into open ground.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "strafe",
+    "approach"
+   ],
+   "avoid": [
+    "idle",
+    "back_off"
+   ],
+   "w": 2
+  },
+  {
+   "why": "At 7-45 HP the AI keeps fighting and gets one-shot (ex6). It should heal only when the boss is not attacking and is far enough away, and it should not guard-heal in range.",
+   "when": {
+    "hp_lt": 45,
+    "boss_attacking": false,
+    "d_gt": 5.0
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "attack",
+    "approach"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The only clean damage is right after a swing ends. When the boss has just attacked and the AI is behind it or on its flank, the AI should take one or two hits and then back out.",
+   "when": {
+    "boss_attacking": false,
+    "behind": true,
+    "d_lt": 3.0,
+    "stamina_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle",
+    "guard"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "The AI reaches the boss and gets one stance break (sheet frame 4), so it does find punish windows sometimes.",
+  "It uses lock-on movement and strafing around the boss in most frames. The pros do the same.",
+  "It does dodge some attacks. The boss bar is at about 60-70% by the end, and the AI uses flasks (4 down to 3).",
+  "Its roll animation and attack animation read clearly in the exchange frames."
+ ]
+}

@@ -1,0 +1,215 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "The AI rolls too early. It presses roll 0.22-0.29 s before the swing lands. The 12-14 frame invincible window then ends about 2-3 frames before contact, so the strike lands on the roll's recovery. Every one of the 5 rolls near a strike got hit, and 4 of them land at roll frames 15-17, just after invincibility ends. Pros wait for the axe to be almost on them and then roll late. The roll's invincible frames 2-14 then sit right over the strike.",
+   "pros_instead": "Pros commit to the roll at about 0.05-0.2 s before contact, so the strike lands around roll frame 6-10. They read the wind-up and hold the button until that moment.",
+   "evidence": "Exchanges 1, 3, 4 and 5: roll pressed +0.22 to +0.29 s before the strike, 'roll 3' at -0.3 s, then hit with hitstun right after. Telemetry: roll frames 15-17 were hit 4 times and dodged 0 times, while the two rolls that overlapped the strike at frames 03-05 and 12-14 both dodged."
+  },
+  {
+   "category": "greed / attacking into a swing",
+   "issue": "The AI keeps swinging light attacks while the boss is already in its chop wind-up. It does not roll at all, takes 20 HP, then a second 20-ish hit in hitstun, and ends at 28 HP. The pros attack only after the boss's swing has finished.",
+   "pros_instead": "A pro watches the boss wind-up, rolls or backs off, and punishes the recovery with one or two hits. They never start a light combo when the boss is already winding up.",
+   "evidence": "Exchange 2: 'light 9' and 'light 18' at -0.6 s and -0.3 s, no roll, HP 80\u219248\u219228."
+  },
+  {
+   "category": "spacing / position relative to the weapon",
+   "issue": "The AI stands at 1.6-2.4 m in front of the boss almost all the time, which is inside the axe's reach. All 8 near swings were at 1.5-3.0 m and none at 0-1.5 m or beyond 3 m. The AI never uses true out-of-reach spacing, and it never rolls through or behind the boss. Whirls and chops reach it from exactly where it stands, so it takes 6 of 8 swings.",
+   "pros_instead": "Pros wait at about 4-6 m and let the boss walk in. They fight right at the boss's flank or back, where most swings miss. They never idle in front within one weapon length.",
+   "evidence": "Exchanges 1-6 all show d=1.6-2.4 at strike. Telemetry shows 7 of 8 swings at 1.5-2.2 m (5 hit, 2 dodged). The pro sheets show the player diagonal to or beside the boss."
+  },
+  {
+   "category": "roll direction",
+   "issue": "The roll path does not leave the swing arc. Against the whirl, the AI rolls at 1.6 m and is still at 2.2-2.6 m afterwards, inside the whirl's sweep. It never rolls into the boss's side or back, where the swing does not reach. Rolling straight away only extends the AI's distance by about 0.6-0.8 m, which is not enough.",
+   "pros_instead": "Pros roll sideways or into the boss, past the swing. They end up at the boss's side or back and take a free hit.",
+   "evidence": "Exchanges 3, 4 and 5: d grows from 1.6 to 2.2-2.4 m, the axe still reaches the AI, and it takes 20 HP each time."
+  },
+  {
+   "category": "no learning across a fight",
+   "issue": "The AI gives the same wrong answer to the same whirl 4 times in a row (exchanges 1, 3, 4 and 5). It uses the same early roll at the same timing and gets hit each time. It never changes anything between attempts. The pros adapt after one hit.",
+   "pros_instead": "After being hit once, a pro shifts the roll later, changes direction, or backs off further.",
+   "evidence": "Exchanges 3, 4 and 5 are nearly identical: roll 3 at -0.3 s, roll 12 at the strike, hitstun, HP 100\u219280\u219260\u219240."
+  },
+  {
+   "category": "healing",
+   "issue": "The AI never heals. It goes 100\u219280\u219248\u219228 and then to 16 HP with 4 flasks unused and keeps fighting. Pros heal as soon as the boss is out of range or has just finished a swing, well before HP is critical.",
+   "pros_instead": "Pros heal at about 40-50% HP, at 5 m or more from the boss, right after a roll or at the end of the boss's combo. They don't wait until one hit kills them.",
+   "evidence": "Fight sheet frames 10-12: the HP bar is nearly empty and flasks still show 4. Telemetry: 'heals_without_interruption: none in this footage'. Exchange 6 starts at 40 HP, ends at 16."
+  },
+  {
+   "category": "arena use / camera",
+   "issue": "The AI spends much of the fight pinned against the curved wall, where the camera is blocked by pillars and walls and the boss is hard to see. A roll toward the wall gets cut short, so it is stuck in the corner. Pros keep the whole boss in view in open space.",
+   "pros_instead": "Pros keep their back to open ground, circle the boss, and use the arena to give themselves room to roll. They never stay against a wall.",
+   "evidence": "Fight sheet frames 3, 5, 6, 9, 10 and 12 all show a wall at the camera or beside the player. Exchanges 2, 3 and 4 show a wall right next to the player."
+  },
+  {
+   "category": "rhythm / reaction",
+   "issue": "In exchange 6 the AI starts a roll 0.74 s before the strike, long before the roll can matter. It finishes rolling, stands in the swing, and takes 24 HP. This is a panic roll at first sight of the boss, rather than a timed one. In the other exchanges it is already idle or moving when the wind-up starts, then rolls in a single hurried press.",
+   "pros_instead": "Pros wait for the wind-up cue and roll once, with the timing set by the specific move. They don't spam rolls at the first sign of an attack.",
+   "evidence": "Exchange 6: roll pressed 0.74 s before the strike, 'roll 9' at -0.6 s and 'roll 18' at -0.3 s, then 'hitstun' at 0.0 s. Telemetry: roll frames 24-26 got hit."
+  },
+  {
+   "category": "stamina / commitment",
+   "issue": "The AI is committed to light-attack animations or in hitstun for most of each exchange: 'light 9', 'light 18', 'hitstun 2-13'. It does not guard or dodge when it should, and the stamina bar gets drained. A pro keeps stamina for a roll.",
+   "pros_instead": "Pros keep enough stamina for two rolls and do not start an attack that cannot be cancelled.",
+   "evidence": "Exchange 2 and the green stamina bar in the HUD of fight sheet frames 3-6 and 10-12, which is low or depleted."
+  }
+ ],
+ "game_issues": [
+  "Exchanges 1, 3, 4 and 5 show the roll at frame 12 at the instant the strike lands, yet the player is hit. The design says frames 2-14 are invincible. The telemetry bins put those hits at frames 15-17, which would make it legal. The sheet's 'roll 12' stamp and the telemetry disagree by about 3 frames. Check what clock the stamps use, or whether the hit check runs before the roll's invincibility is applied.",
+  "Exchange 2 shows hit_taken on two consecutive frames (HP 80\u219248\u219228) from a single chop, during hitstun. Either one swing is registering two hits or a hit lands during hitstun. A single swing should hit once and give some recovery.",
+  "A whirl hit the player at 2.4-2.6 m (exchanges 3-5), and it hit at 2.2 m with the axe visibly short of the player in the frames. Check that the whirl's hit zone matches the animation, since the telemetry shows hits out to 3.0 m with a weapon about 2.5 m long.",
+  "Every roll in the footage was hit or sat outside the strike, apart from 2 dodges that came at the invincible frames. No flask was drunk, so 'a flask restores 45 HP' was never tested in this footage. Rolls at frames 03-05 and 12-14 dodge as designed.",
+  "The camera is blocked by walls and pillars next to the arena edge (fight sheet frames 3, 5, 6, 10, 12). The lock-on camera should pull back or clip through walls, since the player cannot see the boss. This is a game issue as well as a player issue."
+ ],
+ "rules": [
+  {
+   "why": "The roll is pressed 0.22-0.29 s before the strike, so the strike lands after the invincible frames end. Delaying the roll puts the strike inside roll frames 2-14.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.22,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Roll late. At 0.05-0.2 s before contact, the strike lands in the invincible window. Rolling beside or into the boss leaves the swing arc (the AI at 1.6 m is hit even after rolling away).",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.2,
+    "strike_gt": 0.03,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away",
+    "attack",
+    "heavy",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "In exchange 2 the AI attacked into the boss's chop wind-up and lost 52 HP. Never start an attack while the boss is mid-swing and within reach.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.7,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "No flask was drunk, and HP went to 16 with 4 flasks left. Heal as soon as the boss is out of range and not swinging.",
+   "when": {
+    "hp_lt": 50,
+    "boss_attacking": false,
+    "d_gt": 3.5
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Low HP and the boss is close: break away to a heal-safe distance instead of staying in front within a weapon length.",
+   "when": {
+    "hp_lt": 45,
+    "d_lt": 3.5,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "back_off",
+    "roll_away"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "The AI spends its time against the wall. A roll toward the wall is blocked, and the camera is obstructed. Leave the wall in neutral and roll along it when swung at.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "strafe",
+    "approach"
+   ],
+   "avoid": [
+    "idle",
+    "guard"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Standing at 1.6-2.4 m in front of the boss while it is not attacking is the hit zone of every swing in this footage. Stand outside reach and wait for the boss to commit.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.5,
+    "behind": false
+   },
+   "prefer": [
+    "back_off",
+    "strafe"
+   ],
+   "avoid": [
+    "idle",
+    "attack"
+   ],
+   "w": 2
+  },
+  {
+   "why": "After a dodge, punish from behind or the flank where swings miss. Don't stand in front. Low stamina means no punish.",
+   "when": {
+    "boss_attacking": false,
+    "behind": true,
+    "d_lt": 2.5,
+    "stamina_lt": 100
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  }
+ ],
+ "good": [
+  "The AI does notice the boss's whirl and attempts to roll in response (6 of 8 swings had a roll attempt).",
+  "It does dodge when the timing is right: 2 dodges at roll frames 03-05 and 12-14.",
+  "It does not stand still. It moves, circles and returns to the boss, unlike a passive bot.",
+  "It starts to move away from the boss after being hit (the 'move 6' and 'move 3' stamps in exchanges 3 and 4), which is human-like, but too late.",
+  "The boss's hit reach is believable: swings hit a player standing within weapon length and miss beyond it.",
+  "It fights close and attacks the boss (the boss HP bar goes down), so it is not entirely passive like some bots."
+ ]
+}

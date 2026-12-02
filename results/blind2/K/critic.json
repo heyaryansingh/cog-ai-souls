@@ -1,0 +1,216 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "spacing / weapon reach",
+   "issue": "The AI stands inside the boss's strike zone for almost every swing. 33 of 35 near swings landed at 1.5-2.2 m, and the distance was a constant 1.6 m in all six exchanges. It never fights at the edge of the weapon or tucked tight against the boss's body. It trades toe-to-toe and takes 29 hits from 33 swings.",
+   "pros_instead": "Pros take a step or two of room before a big swing and read the windup from outside it. They then commit to a roll or sidestep, or they stand at a spot the swing arc doesn't cover, such as the boss's flank or hind leg. They never idle in the sweet spot of the weapon.",
+   "evidence": "Exchanges 1-6 all read sd=1.6 m. Telemetry: 29 hits out of 33 swings in the 1.5-2.2 m band. Whole-fight sheet frames 1-12: player always glued to the boss, never in the open arena."
+  },
+  {
+   "rank": 2,
+   "category": "greed / punish windows",
+   "issue": "The AI presses heavy attacks while the boss's whirl is already coming. It is mid-heavy at strike -0.3 s and +0.0 s, and takes 20 damage twice in a row. It treats the boss's attack as its own opening.",
+   "pros_instead": "Pros attack only after the swing has whiffed, or on a clear recovery. They don't start a long animation with a swing 0.6 s away. They hit once or twice, then reset.",
+   "evidence": "Exchange 1: heavy 6 \u2192 heavy 15 \u2192 hitstun, HP 100\u219280. Exchange 2: heavy 33 \u2192 heavy \u2192 hitstun, HP 80\u219260."
+  },
+  {
+   "rank": 3,
+   "category": "roll timing and decision switching",
+   "issue": "On the stomp, the AI guards first, then switches to a roll only 0.07-0.17 s before the hit. That is too late, and the guard was dropped. It waits until the strike is nearly there and then flips plans. A stomp does about 45 damage, so guarding is never enough, and the late roll puts the hit at the very start of the roll.",
+   "pros_instead": "Pros decide on the first read of the windup and roll early, usually 0.3-0.4 s before contact. They don't hold the shield against a heavy attack that guard can't absorb.",
+   "evidence": "Exchanges 3, 4 and 5: guard at -0.6/-0.3, roll pressed +0.17, +0.07 and +0.17 s before the strike, then hit_taken. Exchange 6: guard, roll +0.14 s, hit_taken and death."
+  },
+  {
+   "rank": 4,
+   "category": "HP discipline / survival",
+   "issue": "The AI keeps fighting at 44-62 HP against a move that takes 45 or more. It stays in range at 44 HP, 45 HP and 10 HP instead of retreating to heal. Three of the six exchanges end in a one-shot-style loss of the whole HP bar or death. Whole-fight flasks run out (4, 3, 1, 0) and then repeat across deaths, so it plays flasks as a pool to burn rather than as a resource to manage.",
+   "pros_instead": "Pros retreat or roll away at about 50% HP. They heal in the recovery after a swing or at long range, and they never fight on at one-stomp HP.",
+   "evidence": "Exchange 3: HP 45\u21920. Exchange 4: HP 62\u219216. Exchange 5: HP 44\u21920. Exchange 6: HP 10\u21920. Whole-fight sheet: flasks fall 4\u21923\u21921\u21920 within the sampled frames."
+  },
+  {
+   "rank": 5,
+   "category": "healing",
+   "issue": "Some heals are wasted or badly placed. The AI healed from 72 HP (+24 and probably capped), when it should heal near 40-50. All three heals were reported uninterrupted, yet they happen close to the boss and at random HP values (48, 22, 72). Healing at 22 HP with the boss in range is a coin flip.",
+   "pros_instead": "Pros back off to 5+ m, or wait for a long recovery, then drink once with plenty of margin. They don't heal above about 60%.",
+   "evidence": "Heals: 48\u219293, 22\u219262, 72\u219296 (telemetry)."
+  },
+  {
+   "rank": 6,
+   "category": "arena use / camera / movement",
+   "issue": "The AI plays in one small patch. The boss is in the middle of the frame and nothing is used: no circling, no pillars, no wall, no depth. After a hit, the roll goes straight away and the camera shows the boss far off in a huge empty courtyard. The 27 m arena is only used to be knocked back across.",
+   "pros_instead": "Pros circle the boss, keep it moving across the screen, use space to reset spacing, and angle the camera to see the weapon arm. They treat the arena as a tool for tempo.",
+   "evidence": "Whole-fight sheet frames 1-12 (boss and player always the same size and distance). Exchanges 3 and 5, frames +0.2/+0.4: boss far away after the knockback."
+  },
+  {
+   "rank": 7,
+   "category": "rhythm / tempo",
+   "issue": "The AI has no visible rhythm of attack, reset, attack. It reacts only once the boss is already swinging, and its activity (heavy, guard, roll) is nearly the same at every swing. There is no baiting and no variety in the answer to whirl versus stomp.",
+   "pros_instead": "Pros mix their answers and bait the swing. They roll toward or through whirls, and they sidestep stomps then punish. Tempo is a pattern of one or two hits and then breathing room.",
+   "evidence": "Exchanges 1-2 (identical heavy response to whirl) and 3-6 (identical guard then late-roll response to stomp)."
+  },
+  {
+   "rank": 8,
+   "category": "stance break exploitation",
+   "issue": "Stance breaks do happen, but the AI doesn't seem to plan around them. One of the sampled frames shows the ring and 'STANCE BROKEN', but there is no consistent follow-up pattern or reset afterwards.",
+   "pros_instead": "Pros count their poise damage and go for the critical hit as soon as the boss staggers.",
+   "evidence": "Whole-fight sheet frame 4 (STANCE BROKEN) and frame 5 (ring)."
+  }
+ ],
+ "game_issues": [
+  "Roll i-frames are not respected. The design rule says frames 2-14 are invincible, yet strikes landed during roll frames 09-11 (2 hit, 1 dodged) and 12-14 (2 hit, 2 dodged). Exchange 3/5 shows 'roll 9' at strike with hit_taken. Every strike inside frames 2-14 should be a dodge.",
+  "Exchange 6 shows the state stuck at 'roll 9' for +0.0, +0.2 and +0.4 s while HP is 0 (strike_in -0.06 and not changing). Either the roll counter or the death/respawn state freezes at frame 9.",
+  "The boss hit rate is 29 of 33 at 1.5-2.2 m, while nothing was recorded at 0-1.5 m (0 swings). The boss never swings against a player who is closer than 1.5 m, so the 'inside the body' space is untested. Boss swings that need a player at a very specific range (1.6 m) create an unrealistic habit. Real bosses also hit inside that band.",
+  "Stomp telegraph: the estimator reports strike_in=99 (no usable timing) at -0.6 s, and the usable timing only appears about 0.27 s before the strike. That is under or at human reaction time, so the stomp is nearly unreadable. The 45-46 damage per stomp (HP 45\u21920, 62\u219216, 44\u21920) is also very high for a move with such a short, flat telegraph.",
+  "Flask heal values are inconsistent with the design rule (45 HP). Heals measured +45, +40 and +24. The +24 may be a cap at 96 (a max HP below 100, or damage in between), and +40 may be damage taken mid-drink, but it should be checked.",
+  "The boss never moves its body in the exchange frames (distance fixed at 1.6 m at -0.6, 0 and +0.4 s), so the lunge rule ('boss lunges move the boss as far as the animation shows') was not exercised and may be broken: the whirl visibly jumps and sweeps, but the logged distance doesn't change.",
+  "Rolling away after the hit can send the player across a very long distance (boss shrinks into the far wall in exchanges 3 and 5). Knockback or roll distance on a hit looks far too large for a 24-frame roll.",
+  "A 'roll pressed +0.07 s before strike' (exchange 4) should still produce an i-frame start at frame 2 (about 0.03 s), so even this very late roll should have dodged. This is the same i-frame problem as the first game issue."
+ ],
+ "rules": [
+  {
+   "why": "Stomp does about 45 and guard doesn't save you; roll early on the first read instead of guarding then rolling at the last moment.",
+   "when": {
+    "moves": [
+     "stomp"
+    ],
+    "boss_attacking": true,
+    "strike_lt": 0.5,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side",
+    "roll_away"
+   ],
+   "avoid": [
+    "guard",
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Never start a heavy or any slow attack with the boss's swing about to land (exchanges 1-2).",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.7,
+    "strike_gt": -0.1,
+    "d_lt": 2.6
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "heavy",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Whirl answer: roll through or beside it at the right moment rather than trading with a heavy.",
+   "when": {
+    "moves": [
+     "whirl"
+    ],
+    "boss_attacking": true,
+    "strike_lt": 0.45,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "heavy",
+    "guard"
+   ],
+   "w": 2
+  },
+  {
+   "why": "At one-stomp HP, stop trading and get out of range.",
+   "when": {
+    "hp_lt": 50,
+    "d_lt": 3.0,
+    "boss_attacking": true
+   },
+   "prefer": [
+    "roll_away",
+    "back_off"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "approach"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heal only with space and no active swing; never at close range and not at high HP.",
+   "when": {
+    "hp_lt": 55,
+    "d_gt": 4.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Don't drink in the boss's face, which is how the low-HP heals get interrupted.",
+   "when": {
+    "d_lt": 3.0,
+    "boss_attacking": true
+   },
+   "prefer": [],
+   "avoid": [
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Punish only after the swing has whiffed: one light hit, then reset, instead of standing in reach.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.5,
+    "hp_lt": 80
+   },
+   "prefer": [
+    "attack",
+    "back_off"
+   ],
+   "avoid": [
+    "heavy",
+    "guard"
+   ],
+   "w": 1
+  },
+  {
+   "why": "Idle between swings inside the 1.6 m strike band is what gets hit; strafe out of the reach instead of standing still.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.2,
+    "stamina_lt": 60
+   },
+   "prefer": [
+    "strafe",
+    "back_off"
+   ],
+   "avoid": [
+    "idle",
+    "approach"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "The AI does roll away after a hit in several exchanges rather than standing in hitstun, and it clearly tries to recover distance afterwards.",
+  "It uses flasks and heals three times without being interrupted, and it manages to refill HP back to 93-96.",
+  "It does read the stomp windup enough to switch from guard to roll, and it responds to different boss moves with different actions (heavy vs guard/roll), so the planner is not purely random.",
+  "It reached a stance break on the boss and drove the boss HP down over the fight, so it does deal consistent damage."
+ ]
+}

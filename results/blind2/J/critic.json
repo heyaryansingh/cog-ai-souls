@@ -1,0 +1,197 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "The AI starts its roll at or after the moment of impact. Exchange 2 shows the roll key pressed 0.03 s before the strike, and exchange 6 shows it pressed 0.04 s after the strike. The roll's invincible window is frames 2-14, about 0.03-0.23 s after the press. A roll has to start about 0.1-0.25 s before the swing lands, so the AI's rolls never reach their invincible frames. When the AI does roll early, it rolls too soon: exchange 2 at -0.6 s shows roll frame 21, which has already ended, and the AI then switches to guard and move. The roll that does exist is wasted, and the AI is back in a vulnerable state at 0.0.",
+   "pros_instead": "Pros commit the roll on the visual wind-up and leave about 0.15-0.25 s of lead time, so the invincible frames cover the strike. They roll once and finish the roll. They never swap roll, guard and move inside one 0.6 s window.",
+   "evidence": "Exchange 2 (roll -0.03 s, then hp 97 to 77), exchange 6 (roll +0.04 s, hp 74 to 54), exchanges 1, 3, 4 and 5 (no roll at all, hit). Telemetry: every roll that overlapped a strike dodged it (7 of 7, frames 6-14), so well-timed rolls work. Late and absent rolls are the problem."
+  },
+  {
+   "rank": 2,
+   "category": "spacing / position",
+   "issue": "Every one of the 62 near swings happens at 1.5-2.2 m, and all six exchanges are at 1.6 m, which is inside the weapon's reach. The AI stands in front of the boss, in its hitbox, for the whole fight. There is no variation in distance and no use of the boss's flank or back. Only 31 of 62 swings were hit, dodged or blocked, and 13 hits is a lot. The AI also crowds the boss before the swing: exchange 3 shows the distance going from 1.9 m to 1.6 m just before the strike.",
+   "pros_instead": "Pros circle to the boss's flank or back. Against Margit and Godrick they stay beside or behind the legs, or step out of range and come back in after the swing. They are rarely square in front at striking distance when a swing starts.",
+   "evidence": "Telemetry (62 swings, all at 1.5-2.2 m). Exchanges 1-6 (every one at sd=1.6). Pro sheets: Margit frames 5-7 and Godrick frames 5, 7 and 9 show the player to the side of the boss, not in front of it."
+  },
+  {
+   "rank": 3,
+   "category": "greed / commitment",
+   "issue": "The AI starts heavy attacks while the boss's swing is about to land, and a heavy attack has a long commitment. Exchange 4 shows heavy 12, 21, 30 and 36 across the strike, and the AI takes 20 HP. Exchange 5 shows heavy at -0.3 and 0.0, hit again. Exchange 6 shows a heavy at the strike moment. The AI trades blows it cannot win.",
+   "pros_instead": "Pros attack only in the recovery after a swing, or throw one light attack and roll out of the next swing. They never start a long attack with a swing about to land.",
+   "evidence": "Exchanges 4, 5 and 6 (state heavy at strike_in +0.21 to -0.09, followed by hit_taken or hitstun). The memory note about the HEAVY=5 / forward-walk alias bug may be related, so check that the planner's heavy attack is not bound to the same key as moving forward."
+  },
+  {
+   "rank": 4,
+   "category": "defence / hit chain",
+   "issue": "Once hit, the AI stays in range and takes the next swing. Across exchanges 2-4 the HP goes 97, 77, 57, 37, so one combo cost 60 HP. The AI is in hitstun at the start of exchange 3. It makes no attempt to escape between swings, and it does not roll away or back off even at low HP.",
+   "pros_instead": "After any hit, a pro takes distance (roll away or sprint) and heals or resets. They never stay at 1.6 m while at 37 HP.",
+   "evidence": "Exchanges 2-5 in sequence: hp 97, 77, 57, 37, then 79 after a heal. The same distance of 1.6 m is held throughout."
+  },
+  {
+   "rank": 5,
+   "category": "defence / guard",
+   "issue": "The AI has no coherent defensive choice. In exchange 2 it guards at -0.3 s and then switches to move at 0.0, so the guard is dropped before the strike and the AI is hit. Only 11 of 62 swings were blocked and 7 dodged, against 13 hits.",
+   "pros_instead": "Pros pick one defence (roll or hold block through the strike) and keep it for the whole window.",
+   "evidence": "Exchange 2 frames 2-3 (guard 3 then move 9, then hit). Telemetry 13 / 7 / 11."
+  },
+  {
+   "rank": 6,
+   "category": "healing",
+   "issue": "The AI heals inside the boss's reach and at high HP. Several flasks are partly wasted: 77 to 100, 84 to 100, 57 to 100 and 74 to 100 hit the HP cap and waste 15-30 HP each. In the whole-fight sheet the flasks go 4, 3, 2, 0, so the AI spends all of its flasks.",
+   "pros_instead": "Pros heal when the boss is far away or in a long recovery, and usually below 60% HP. They do not drink at 77 or 84 HP.",
+   "evidence": "Telemetry heals_without_interruption (8 heals, 4 of them capped at 100). Whole-fight sheet frames 1-4 and 9-12 (flask counts)."
+  },
+  {
+   "rank": 7,
+   "category": "rhythm / camera / arena",
+   "issue": "The AI stays in a small patch of the arena, close to the boss, with the camera right on the boss's chest. It never uses the arena's width, and it appears to have no wall awareness. The frames show the AI near walls in several exchanges.",
+   "pros_instead": "Pros use space to reset and keep the boss in the middle of the screen.",
+   "evidence": "Whole-fight sheet frames 1-8 and 10-12 (close, same position). Exchange 5 (wall behind the AI)."
+  }
+ ],
+ "game_issues": [
+  "Hitstun lock: the AI is hit by a swing, then is in hitstun at the start of the next swing (exchange 3, hitstun 9 and 18 at -0.6 s and -0.3 s), then hit again. Three stomps or chops in a row from a single opening (hp 97, 77, 57, 37) means the stun outlasts the swing interval, with no way to escape. Pros are never combo-locked like this, and the roll cancel does not seem to work out of hitstun. Check the hitstun length against the swing interval.",
+  "The boss swing always starts at the same distance. Every exchange reads strike_in +0.27 to -0.03 at sd=1.6 m, so the telegraph is the same every time (stomp at 0.27 s at -0.3 s). That is easy to learn but un-Elden-Ring-like. Pro bosses vary their timing and delay swings.",
+  "Boss reach: all 13 hits are at 1.5-2.2 m, and no swings at 0-1.5 m, 2.2-3.0 m or 3.0-4.5 m exist in the footage. The rule that a swing hits a player inside weapon or body reach is only tested at 1.6 m. The rules for hits at other distances, for lunges and for the boss closing in were never tested in this footage.",
+  "Roll invincibility was only tested for rolls overlapping a strike at frames 6-14 (7 of 7 dodged). Frames 2-5 and 15-24 were never tested, so the full invincible window of frames 2-14 is unverified. The late rolls (exchange 2 at -0.03 s, exchange 6 at +0.04 s) hit as expected.",
+  "The flask's 45 HP was confirmed (37 to 82, 39 to 84, 51 to 96, 54 to 99), and capped at 100 as intended. Nothing else is wrong with healing in this footage. Healing during the boss's swings (interrupted heals) was not tested.",
+  "Exchange 1 shows the first swing at sd=1.6 m and the AI in light attack 20 / 4 / 13 / 19, taking the hit at full HP. The AI's attack and the boss swing overlap with no trade resolution; check that player light attacks have the right recovery frames."
+ ],
+ "rules": [
+  {
+   "why": "Rolls pressed at the strike or after it never reach the invincible frames (exchanges 2 and 6). Press the roll about 0.08-0.28 s before the swing lands.",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": true,
+    "strike_lt": 0.28,
+    "strike_gt": 0.08
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heavy attacks started as the swing lands (exchanges 4, 5 and 6) cost 20 HP each. Never start a long attack with a swing about to land.",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": true,
+    "strike_lt": 0.7,
+    "strike_gt": 0.0
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "After a hit, the AI stays at 1.6 m and takes the next swing (97, 77, 57, 37). Escape at low HP.",
+   "when": {
+    "d_lt": 2.5,
+    "hp_lt": 60,
+    "boss_attacking": true,
+    "strike_lt": 0.5
+   },
+   "prefer": [
+    "roll_away"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heals inside reach and at high HP waste flasks (77 to 100, 84 to 100, 74 to 100). Heal only when far from the boss and below 60 HP.",
+   "when": {
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "back_off"
+   ],
+   "avoid": [
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Heal at a safe distance when HP is low, so the heals are 45 HP and not capped.",
+   "when": {
+    "d_gt": 4.0,
+    "hp_lt": 60,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach"
+   ],
+   "w": 2
+  },
+  {
+   "why": "The AI stands in front of the boss at 1.6 m in all 62 swings. Pros take the flank or back. Strafe round the boss when it is not attacking.",
+   "when": {
+    "d_lt": 3.0,
+    "boss_attacking": false,
+    "behind": false
+   },
+   "prefer": [
+    "strafe"
+   ],
+   "avoid": [
+    "idle"
+   ],
+   "w": 1
+  },
+  {
+   "why": "Attacking at low stamina leaves the AI without a roll when the swing comes. Reset first.",
+   "when": {
+    "d_lt": 2.5,
+    "stamina_lt": 25
+   },
+   "prefer": [
+    "back_off",
+    "guard"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Near a wall a roll away has nowhere to go. Roll to the side instead.",
+   "when": {
+    "near_wall": true,
+    "d_lt": 3.0,
+    "boss_attacking": true
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "roll_away"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "Rolls that overlap a strike at frames 6-14 dodged every time (7 of 7), so the AI can dodge when it gets the timing right.",
+  "It blocks some swings (11 of 62) and dodges some (7 of 62), so guard and roll both work as tools.",
+  "It heals up the full 45 HP when it drinks and uses the flasks (4 down to 0 across the fight).",
+  "It takes the fight to the boss and finishes the fight with the boss HP going down, with no stalling or running away.",
+  "It stays on the boss with lock-on and the camera behind the player, so the framing is close to the pro sheets."
+ ]
+}

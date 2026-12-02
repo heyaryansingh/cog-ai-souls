@@ -1,0 +1,206 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "spacing",
+   "issue": "The AI stands at about 1.6 m, the boss's most dangerous strike distance, for essentially every swing. Telemetry shows 34 of 37 swings at 1.5-2.2 m and none at 0-1.5 m or 2.2-4.5 m. It crowds the boss and never uses distance. It took 24 hits on 34 near swings, a 70% hit rate, so HP and all four flasks were gone quickly.",
+   "pros_instead": "Pros move between close and mid range. They keep the boss's weapon at the edge of its reach, back off or circle after an attack, and step in only on a recovery window. Their Margit and Godrick frames show a visible gap that closes only when they attack.",
+   "evidence": "Every exchange sheet (1-6) reads sd=1.6 at the strike. Telemetry row 1.5-2.2 m: 34 swings, 24 hit. Whole-fight sheet frames 1, 5, 7, 9, 11 and 12 show the knight touching the boss."
+  },
+  {
+   "category": "greed",
+   "rank": 2,
+   "issue": "The AI starts a heavy attack while the boss swing is about to land (heavy at 0.3 s before, then hit) instead of dodging. Exchanges 1, 2 and 3 are all 'heavy' during the boss strike. Exchange 1 shows a roll at -0.6 s that has already finished before the strike, followed by a heavy that gets trapped in hitstun. Each heavy costs 20 HP.",
+   "pros_instead": "Pros attack only after the boss's swing has whiffed or ended. They hit once or twice, then re-read the boss. They do not commit to long animations while a strike is imminent.",
+   "evidence": "Exchange 1: me=heavy 3, then 12, hitstun, HP 100\u219280. Exchange 2: heavy 9 then 18, HP 80\u219260. Exchange 3: heavy 7 then 16, HP 60\u219240."
+  },
+  {
+   "category": "roll timing",
+   "rank": 3,
+   "issue": "Rolls are mistimed. In exchange 6 the roll is pressed 0.67 s early and is at frame 24, the end of the roll, when the strike lands, so the 2-14 invincibility has expired and the AI is hit. In exchange 5 the roll is pressed 0.10 s late. When the roll overlaps the strike on frames 9-14 it works every time (12 of 12 dodged, 0 hits). That points to timing, not the roll, as the problem.",
+   "pros_instead": "Pros press roll roughly 0.15-0.35 s before contact, so the invincible frames sit on the hit. They also delay the roll against delayed swings instead of rolling at the wind-up.",
+   "evidence": "Exchange 6: roll 6, 15, 24 at strike, then guardbreak and hit_taken. Exchange 5: roll pressed -0.10 s, hit. Telemetry rolls_overlapping_a_strike: 0 hits across frames 06-14."
+  },
+  {
+   "category": "healing",
+   "rank": 4,
+   "issue": "The AI drinks flasks within boss range and inside the strike window, at 1.6 m, 0.6 s before a swing. Exchange 5 heals at HP 54 and takes 24 damage in the animation. Flask use is tied to HP and not to a safe window. Only two of the heals in the telemetry completed uninterrupted, and each was paid for in damage taken.",
+   "pros_instead": "Pros heal only after a roll or backstep has opened distance, usually 4 m or more away or right after a boss recovery. They accept a lower HP rather than drink in range.",
+   "evidence": "Exchange 5: me=heal 3, then heal 12, then hitstun, HP 54\u219230. Whole-fight sheet frames 3, 4, 6 and 10 show flasks dropping while the boss is adjacent."
+  },
+  {
+   "category": "guard",
+   "rank": 5,
+   "issue": "The AI blocks heavy axe swings with low stamina and gets guard-broken. Exchange 4 shows a block (HP 40\u219235) followed by a guardbreak and hit_taken, down to HP 15. Exchange 6 also ends in a guardbreak. Blocking a big weapon at melee range is a losing exchange here.",
+   "pros_instead": "Pros roll through big swings. They shield only light pokes, or when stamina is full and the swing is slow.",
+   "evidence": "Exchange 4: guard 6\u219215, blocked, guardbreak 5, hit_taken, hp 15. Telemetry: 5 blocks against 24 hits."
+  },
+  {
+   "category": "arena use / camera",
+   "rank": 6,
+   "issue": "The AI fights with its back on the wall for much of the fight. In exchanges 2-5 the knight is pinned beside a wall pillar and the camera clips into brick, so the player and boss are partly hidden. That removes escape paths, so there is nowhere to roll away to. The whole-fight sheet shows this from frame 2 onward.",
+   "pros_instead": "Pros keep the boss between themselves and open arena, or circle in the open. The camera keeps both characters in clear view.",
+   "evidence": "Exchanges 2, 3, 4 and 5 are mostly wall. Whole-fight sheet frames 2, 3 and 4 are wall-dominated."
+  },
+  {
+   "category": "rhythm / punish",
+   "rank": 7,
+   "issue": "The AI has no clear 'dodge, then punish' cycle. It idles or walks in range before swings (exchange 2: idle at -0.6 s, exchange 4: move) and attacks into the next swing. It spends its time at range waiting for hits, so it uses few punish windows. The boss HP bar only drops about 25% over the whole fight.",
+   "pros_instead": "Pros alternate: read the swing, roll through, hit once or twice in the recovery, then reset. Each cycle trades damage at a good rate.",
+   "evidence": "Exchanges 2 and 4: idle/move at -0.6 s. Whole-fight sheet boss bar still about 75% at frame 12."
+  },
+  {
+   "category": "rolling direction",
+   "rank": 8,
+   "issue": "When it rolls, the AI often rolls in the same direction as the boss's swing arc or toward the wall, so it lands inside the next hitbox and has no space left.",
+   "pros_instead": "Pros roll through or behind the boss, or sideways away from the weapon's swing, ending behind it where the boss must turn.",
+   "evidence": "Exchange 1 (roll then still at 1.6 m) and exchange 6 (roll ends at 1.6 m, still hit)."
+  }
+ ],
+ "game_issues": [
+  "Boss strikes land at almost exactly 1.6 m every time (34 of 37 near swings fall in 1.5-2.2 m, none at 0-1.5 m or 2.2-4.5 m). That suggests lunges or tracking snap the boss to a fixed distance, or the player's distance is not changing when the boss lunges. Real bosses vary and miss when spaced. A 'lunge moves the boss as far as the animation shows' rule is not visibly being exercised, and 'a swing hits only inside weapon reach' was never tested at 2.2 m and above.",
+  "Heal restore values are inconsistent with the 45 HP design rule: one heal went 15\u219260 (+45) but the other went 61\u219296 (+35). Either damage landed during the heal or the amount is not constant. Worth checking.",
+  "The camera clips into walls, filling most of the screen with brick during wall fights (exchanges 2-5). Lock-on needs wall collision or pull-in.",
+  "Exchange 4 shows a block and a guardbreak/hit_taken inside a single swing (blocked at +0.0 s, hit_taken at +0.2 s). Check whether one swing registers two hits.",
+  "In exchange 6, a roll at frame 24 is hit. That is consistent with invincibility ending at frame 14, but the strike timing makes late-roll hits look like roll-cancel bugs. The boss's swing tracking should be checked against the roll's end.",
+  "Rules not tested in this footage: hits on a player at 0-1.5 m (hugging the boss) and at 2.2-4.5 m."
+ ],
+ "rules": [
+  {
+   "why": "Rolls pressed at 0.1-0.45 s before the strike put the invincible frames on the hit (0 hits in the telemetry across all rolls overlapping frames 06-14).",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": true,
+    "strike_lt": 0.45,
+    "strike_gt": 0.08
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "heal",
+    "guard"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Early rolls (exchange 6, pressed 0.67 s early) expire before the strike. Do not roll while the swing is still more than about 0.5 s away.",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": true,
+    "strike_gt": 0.5
+   },
+   "prefer": [
+    "strafe",
+    "back_off"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Heavy attacks started into an imminent strike cost 20 HP each in exchanges 1-3. Use them only with no swing coming.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.9
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Pros punish in the boss's recovery. Light attacks are safe there and a heavy is not.",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "heavy",
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "The AI heals in range (exchange 5). Pros heal only after opening distance, outside strike range.",
+   "when": {
+    "hp_lt": 60,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "back_off",
+    "roll_away"
+   ],
+   "avoid": [
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "A safe window to heal: far from the boss, with no swing in progress.",
+   "when": {
+    "hp_lt": 55,
+    "d_gt": 4.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Guarding axe swings at low stamina ends in a guardbreak (exchanges 4 and 6).",
+   "when": {
+    "d_lt": 2.5,
+    "boss_attacking": true,
+    "stamina_lt": 45
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "guard"
+   ],
+   "w": 2
+  },
+  {
+   "why": "With its back to the wall the AI has nowhere to roll away to. It should leave the wall by rolling through the boss or circling.",
+   "when": {
+    "near_wall": true,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_toward",
+    "strafe"
+   ],
+   "avoid": [
+    "roll_away",
+    "back_off"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "Rolls that overlap the strike on frames 9-14 never get hit (12 of 12 dodged, and 0 hits across all roll windows). The roll itself and its invincibility are used correctly when timed.",
+  "The AI does use flasks, and the two uninterrupted heals restored HP.",
+  "It does get some hits in on the boss and blocks a few swings (5 blocked), so the basic fight loop works.",
+  "It avoids fighting at long range, so it keeps engaging instead of stalling."
+ ]
+}

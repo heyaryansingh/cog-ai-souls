@@ -1,0 +1,66 @@
+{
+ "exchanges": [
+  {
+   "i": 84,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.61,
+   "boss": "stomp",
+   "score": 3.0
+  },
+  {
+   "i": 216,
+   "hit": true,
+   "dodged": false,
+   "roll": -0.03,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 4.0
+  },
+  {
+   "i": 227,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 3.0
+  },
+  {
+   "i": 248,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.6,
+   "boss": "chop",
+   "score": 3.0
+  },
+  {
+   "i": 298,
+   "hit": true,
+   "dodged": false,
+   "roll": null,
+   "d": 1.61,
+   "boss": "stomp",
+   "score": 3.0
+  },
+  {
+   "i": 880,
+   "hit": true,
+   "dodged": false,
+   "roll": 0.04,
+   "d": 1.6,
+   "boss": "stomp",
+   "score": 4.0
+  }
+ ],
+ "sheets": [
+  "/home/user/cog-ai-souls/results/blind2/J/exchange_01.jpg",
+  "/home/user/cog-ai-souls/results/blind2/J/exchange_02.jpg",
+  "/home/user/cog-ai-souls/results/blind2/J/exchange_03.jpg",
+  "/home/user/cog-ai-souls/results/blind2/J/exchange_04.jpg",
+  "/home/user/cog-ai-souls/results/blind2/J/exchange_05.jpg",
+  "/home/user/cog-ai-souls/results/blind2/J/exchange_06.jpg"
+ ]
+}

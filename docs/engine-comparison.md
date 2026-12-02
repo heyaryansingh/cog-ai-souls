@@ -1156,3 +1156,80 @@ Changes: (1) train only on realistic hitboxes (boss 10, with variant mixing); bo
 (2) a human-like risk weighting, `RL_KH=14` (full HP bar) and `RL_KDEATH=6` (death worse than timeout). Run gen4 = gen2
 init, boss 10 only, 4M steps. Also fixed `exchange_sheets.py` missing a hit on the strike step (window started one step
 late). gen3 (boss 9/10/8 mix, old reward) stopped at 0.41M steps (`results/rl/gen3_partial.*`).
+
+## Review item 8: blind test of the visual coach with planted bugs (Dec 2)
+
+`scripts/blind_coach_test.py`: one planted bug per run (`ARENA_BUG`), boss 10, random letter codes so no file name
+leaks the bug, the coach prompt stripped of example bugs (`--blind`), and a separate grader call that maps the coach's
+"game issues" onto a menu of the four bugs without seeing the key. Bugs: **pocket** (no hit within 2.2 m), **noiframe**
+(every other swing ignores roll invincibility), **slide** (boss lunges 3x as far), **heal** (flask heals nothing).
+
+| run | renders | coach input | bugs caught | false alarms | control clean? |
+|---|---|---|---|---|---|
+| v1 | planner, 2 fights | frames only | 1/4 (noiframe), but it named noiframe in the control too, so 0 real | 3 | no |
+| v1t | same renders | frames + telemetry digest | pocket | 3 | yes |
+| v2 | generalist gen2, 3 fights | frames + telemetry digest | noiframe, heal | 1 (named pocket for slide) | yes |
+
+Exposure matters. In v1 the planner never healed and never rolled through a no-iframe swing, so heal, noiframe and
+control produced the same trace (310 identical steps): those bugs could not be found. Counting only exposed bugs,
+**frames alone found 0 of 2 (pocket, slide), and frames + telemetry found 4 of 7 (pocket 1/2, noiframe 1/1, heal 1/1,
+slide 0/2)** with 4 false alarms over 10 runs and both controls clean.
+
+Two lessons:
+1. **From frames alone the coach cannot find rule bugs.** With the pocket planted and the agent inside it 52% of the
+   fight (0 hits from 16 swings at 1.5-2.2 m), it reported long-reach whirls and short wind-ups instead. Its issues
+   read plausibly, but they are not evidence. Aryan's "the llm should catch things like this" needs numbers: a person
+   notices "I stood there 16 times and never got hit".
+2. Hence H24c, `scripts/telemetry_digest.py`, fed to the coach with `--traces`, plus the game's design rules: near
+   swings by distance (swings, hit, dodged, blocked), rolls that overlapped a strike by roll frame, and HP before and
+   after each uninterrupted flask. It caught the full pocket (0/16), noiframe (hits on frames 2-14) and heal (42 to 42),
+   and it said which rules the footage never tested. It missed a partial pocket (gen2 hugs at the 1.6 m body limit,
+   where stomps still connect: 13/62 hits vs 18/32 in the control; that needs a baseline to call). It also missed slide,
+   because the digest has no boss displacement. Next: log boss position in traces, and give the coach a reference
+   digest from an unbugged build.
+
+Also seen in the v2 reviews, and these are real: hitstun chains (three hits from one opening), identical wind-up timing
+on every swing at 1.6 m, and camera clipping into walls.
+
+## H31c: gen6, a generalist trained on real hitboxes that dodges instead of trading (Dec 2)
+
+Risk-weighted reward on boss 10 only, first attempts:
+- gen4 (KH 14, death 6) and gen5 (KH 9, death 4, timeout 6) both **collapsed into fleeing** within 0.3M steps. gen5's
+  snapshot kept about 8 m away, rolled 58% of steps and did 0 damage. Approaching costs hits before dodging is learned,
+  so running away is a trap.
+- gen6 = gen5 + a small reward per dodge or block through a swing (0.15, half for a block) and a small cost for staying
+  beyond 5 m (0.005 per 0.1 s). From gen2, 4M steps, boss 10 with a fresh variant every fight. Training: damage 0.10 at
+  the start, 0.58 at 1.2M, **0.80 with 29/60 wins at 4M** (gen2 never won on boss 10).
+
+Style at 1.2M on held-out boss 10 variant 1, 12 fights: damage 0.49 (gen2: 0.16), **trade 0.19 (gen2: 0.74), hit by
+near swings 0.16 (0.75), dodged 0.34 (0.16)**. Still not human: it rolls at the strike (median lead -0.02 s; pros
+0.10-0.30 s), and 58% of heals happen in range.
+
+gen6 final (4M steps), 30 fights per cell, `results/rl/eval/gen6.jsonl`. Style comes from `results/style/gen6_*.jsonl`.
+
+| cell | dmg | wins | trade | hit by near swing | dodged |
+|---|---|---|---|---|---|
+| boss 10 v0 | 0.87 | 18/30 | 0.15 | 0.05 | 0.45 |
+| boss 10 v1 (held out) | **0.90** | **18/30** | 0.17 | 0.05 | 0.43 |
+| gen2 on boss 10 v1 | 0.21 | 0/30 | 0.71 | 0.70 | 0.22 |
+| boss 10 v2 (held out) | 0.75 | 3/30 | 0.16 | 0.05 | 0.49 |
+| boss 10 v3 (held out) | 0.84 | 16/30 | 0.16 | 0.07 | 0.48 |
+| swings x0.7 slower (beyond range) | 0.92 | 24/30 | 0.05 | 0.02 | 0.46 |
+| strings scrambled (beyond range) | 0.83 | 18/30 | 0.17 | 0.04 | 0.52 |
+| **swings x1.4 faster** (beyond range) | **0.27** | **0/30** | 0.35 | 0.18 | 0.28 |
+| giant body, v1 | 0.79 | 18/30 | 0.19 | 0.09 | 0.45 |
+| greatsword body, v1 | 0.65 | 9/30 | 0.30 | 0.19 | 0.35 |
+| duelist body, v1 | 0.62 | 3/30 | 0.09 | 0.03 | 0.48 |
+| boss 9 v1 (other moveset, not trained) | 0.22 | 0/30 | 0.29 | 0.13 | 0.19 |
+
+Reading:
+- On real hitboxes, small moveset changes no longer break it (v0-v3, slower, scrambled: 0.75-0.92 damage, 3-24 wins).
+  This is what Aryan asked for. The fix was in the learning signal (what a fight is worth) and the training boss, not
+  in the network.
+- Two failures remain:
+  - Swings x1.4 faster (0/30). It rolls at the strike (median lead -0.06 s), so a faster swing lands before the
+    i-frames start. Pros roll 0.10-0.30 s early, which is exactly the margin it lacks.
+  - Boss 9, a different moveset it was never trained on (0/30). That is the "unseen boss family" problem.
+- Still not human: heals in range 55-73%; rolls at the last instant.
+- Next: widen the speed range in training (x0.6-1.5), add a cost for healing within reach of a winding-up boss, and run
+  deaths-to-first-win on boss 9 with online fine-tuning.

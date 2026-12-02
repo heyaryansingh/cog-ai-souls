@@ -1,0 +1,213 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "greed / commit timing",
+   "issue": "The AI starts heavy or light attacks 0.25-0.55 s before the boss strike lands, and the swing animation locks it in. It is mid-heavy or in a move when the axe arrives. Exchanges 1, 2, 3 and 5 all show 'me: heavy/light/move' at strike_in +0.25 to 0 with no roll started. HP dropped 100\u219280\u219260\u219240 in three consecutive whirls, each 20 damage. Exchange 4 repeated the mistake with a light attack. 18 of 32 close swings hit.",
+   "pros_instead": "Pros read the telegraph and spend the wind-up on the defensive action. They roll through or away, then punish in the recovery after the swing. They do not trade into an unfinished attack, and they commit to one hit only when the boss is plainly in recovery.",
+   "evidence": "exchange_01 to exchange_05 (frames -0.3 and 0.0 all show an attack state); sheet frames 2, 3, 7, 11"
+  },
+  {
+   "category": "roll timing",
+   "rank": 2,
+   "issue": "When it does roll, it rolls too early. In exchange 6 the roll was pressed 0.67 s before the strike. The roll was at frame 6 at -0.6 s, frame 15 at -0.3 s and frame 24 at 0.0 s. The i-frames (2-14) ended before the axe landed, so the roll's recovery frames were exposed to the hit and cost 46 HP. In telemetry every roll that overlapped a strike on frames 6-14 dodged it (11 of 11, 0 hit), so the late window works. The failures are rolls that are not late enough, or are never started.",
+   "pros_instead": "Pros delay the roll until the swing is about to land, so the strike meets roll frames 8-12, about 0.3-0.4 s after the button press. They also roll on the late part of the wind-up, not on the first sign of it.",
+   "evidence": "exchange_06 (roll 6\u219215\u219224 across the strike); telemetry rolls_overlapping_a_strike (dodged 11, hit 0); exchange_01 first frame shows 'roll 21' already ending at -0.6 s"
+  },
+  {
+   "category": "spacing",
+   "rank": 3,
+   "issue": "Every close swing finds the AI at about 1.6-1.9 m, in front of the boss, inside the full arc of the axe. 32 of 35 near swings are in the 1.5-2.2 m bucket, and none are at 0-1.5 m or 2.2-3.0 m. It stands in the same sweet spot every time and does not vary its position.",
+   "pros_instead": "Pros either stay out of reach and move in only after a swing, or stand tight at the boss's flank or legs, where many swings miss. They are rarely sitting still in front of the weapon head at its full reach.",
+   "evidence": "all six exchange sheets (sd=1.6-1.9); telemetry near_swings_by_distance; sheet frames 1, 2, 5, 7, 10, 11"
+  },
+  {
+   "category": "healing",
+   "rank": 4,
+   "issue": "Flasks are drunk badly. Two of the five uninterrupted heals started at 76 and 80 HP, which wastes most of the flask (76\u2192100, 80\u219297). The AI also runs out of flasks (flasks 4\u21920 in every fight sheet) and ends each fight at 0 HP with no flasks. The low-HP heals (33\u219278, 43\u219284, 30\u219272) were taken while the boss was still close.",
+   "pros_instead": "Pros heal around 40-50% HP, only after creating space, such as after a roll away or while the boss is recovering. They save flasks for real danger and never heal at near-full HP.",
+   "evidence": "telemetry heals_without_interruption; sheet frames 4, 8 and 12 (flasks 0, HP near 0); exchange_06 (HP 53 and flasks 0 when it died)"
+  },
+  {
+   "category": "defense choice / direction",
+   "rank": 5,
+   "issue": "It has a shield but barely uses it as a plan. Only 10 of 35 close swings were blocked. When not rolling, it neither guards nor steps out of the arc. It also never reads the vertical stomp or whirl and offsets sideways, so it stays on the line of the weapon.",
+   "pros_instead": "Pros roll in or to the side of the weapon swing, so they end up behind the boss or on its flank, and they use that position to hit it. They do not roll straight back along the swing line.",
+   "evidence": "telemetry blocked 9+1 vs hit 20; exchange_05 and exchange_06 (stomp, player stays on the boss's front axis); sheet frames 3, 6, 8"
+  },
+  {
+   "category": "punish windows",
+   "rank": 6,
+   "issue": "Its damage is poor. Boss HP drops only to roughly 80-85% over a whole fight (sheet frames 1-12), while the player is down to 0 HP. Attacks are launched into the boss's active frames, not into recovery, so many of them are interrupted or wasted. It does not follow a clean sequence of hit, hit, roll.",
+   "pros_instead": "Pros take one or two hits right after a swing ends and then leave. Every attack they start is one they can finish before the next swing.",
+   "evidence": "sheet boss-HP bars across frames 1-12; exchange_01 to exchange_03 (heavy started during the wind-up)"
+  },
+  {
+   "category": "rhythm / arena use",
+   "rank": 7,
+   "issue": "The fight is played in one static spot in the middle of the arena. Frames 1, 5 and 9 look the same, with no use of space or repositioning around the boss. The pros circle, keep the boss's attention, and use terrain. The AI never uses the 27 m arena to buy time to heal.",
+   "pros_instead": "Pros move in an arc around the boss and break line to reset the fight before healing. They retreat to open space to drink.",
+   "evidence": "sheet frames 1, 5, 9, 12; pro Margit and Godrick sheets (movement around the boss)"
+  }
+ ],
+ "game_issues": [
+  "Every close swing happens at 1.5-2.2 m except for 3 at 3.0-4.5 m. No swings were recorded at 0-1.5 m or 2.2-3.0 m. Either the boss snaps to an exact 1.6 m before swinging, or the logging is binned wrongly. The 3.0-4.5 m bucket had 2 hits out of 3 swings, so the boss's reach or lunge is long and was not checked.",
+  "One boss swing hits twice with no separation. In exchange 4, HP went 85\u219253\u219233, and in exchange 5, 78\u219252\u219232, each with two hit_taken events within 0.2 s. The damage of the second hit lands during hitstun, which no soulslike does for a single swing. Exchange 6 took 46 HP from one stomp (53\u21927). These are very large hits, and the post-hit invulnerability is missing.",
+  "In exchange 6 a stomp hit a player whose roll frames 6, 15 and 24 spanned the strike. The i-frames (2-14) had already ended, so this is consistent with the rule. But nothing in the footage tests rolls with a strike on frames 2-5 or on 15-24 (telemetry only covers frames 6-14), so the start and end of the invincibility window were never tested.",
+  "The whirl is shown with the boss airborne and the axe low and wide at the moment of the strike. The player at 1.6 m is hit by a jump attack that appears to land farther than its body, which may be an oversized hitbox. This was not checked against the animation.",
+  "The flask rule of 45 HP was not wholly confirmed. 33\u219278 is 45, but 43\u219284 is 41 and 30\u219272 is 42. The 76\u2192100 and 80\u219297 heals are capped, so those are consistent with the rule. The two odd ones are probably a cap or small damage during the drink, but it was not checked.",
+  "Hit-stun frames display 'hitstun 0-7' and the boss strike_in resets to +99 while the boss is still in recovery. The boss's follow-up is not visible in the exchanges, so the rest of its combo is not tested."
+ ],
+ "rules": [
+  {
+   "why": "Exchanges 1-5: attacks started during the wind-up are what got hit. Do not start an attack or heavy when a swing is about to land nearby.",
+   "when": {
+    "boss_attacking": true,
+    "d_lt": 3.0,
+    "strike_lt": 0.8
+   },
+   "prefer": [
+    "roll_side",
+    "guard"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Late roll window. All 11 rolls with a strike on frames 6-14 dodged. Press roll when the strike is 0.2-0.45 s away, not 0.67 s (exchange 6).",
+   "when": {
+    "boss_attacking": true,
+    "d_lt": 3.5,
+    "strike_lt": 0.45,
+    "strike_gt": 0.2
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "idle",
+    "heal",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Too-early roll costs the i-frames. Do not roll when the strike is far off, but keep the guard or strafe going.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.6,
+    "d_lt": 3.5
+   },
+   "prefer": [
+    "strafe",
+    "guard"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward"
+   ],
+   "w": 2
+  },
+  {
+   "why": "The whirl and stomp hit at 1.6 m on the front axis. Roll through to the side or toward the boss to end up behind it.",
+   "when": {
+    "moves": [
+     "whirl",
+     "stomp"
+    ],
+    "boss_attacking": true,
+    "strike_lt": 0.45,
+    "strike_gt": 0.15,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Punish only in recovery. After the swing, take one or two light hits and leave. A heavy is too slow to finish before the next swing.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.5,
+    "stamina_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "heavy",
+    "idle"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Flasks are wasted at high HP and drunk next to the boss. Heal only at low HP and once there is space or the boss is recovering.",
+   "when": {
+    "hp_lt": 50,
+    "boss_attacking": false,
+    "d_gt": 3.0
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "attack",
+    "approach"
+   ],
+   "w": 3
+  },
+  {
+   "why": "At low HP with the boss close, create space before drinking. Do not heal inside the weapon's reach (healing was drunk at 33, 43, 30 HP at close range).",
+   "when": {
+    "hp_lt": 45,
+    "d_lt": 3.0,
+    "boss_attacking": false
+   },
+   "prefer": [
+    "back_off",
+    "roll_away"
+   ],
+   "avoid": [
+    "heal",
+    "heavy",
+    "attack"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Do not attack with low stamina. A swing with nothing left to roll afterwards leaves the player stuck in the hit zone.",
+   "when": {
+    "stamina_lt": 25,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "back_off",
+    "guard"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "Rolls that overlap a strike on frames 6-14 always dodge it (11 of 11, none hit). The roll's timing window works when used correctly.",
+  "It blocks some swings (10 of 35 close swings) and dodges 7, so it has a working defensive toolkit, just unplanned.",
+  "It heals at low HP in three of the five heals (33, 43 and 30 HP) and the flask works as designed.",
+  "It keeps the boss in view (lock-on) and the camera is stable behind the player.",
+  "Its hit reaction is clean. After a hit it does not panic, it recovers and returns to the fight."
+ ]
+}

@@ -1,0 +1,225 @@
+{
+ "human_score": 3,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing",
+   "issue": "The AI presses roll far too early, so the 2-14 invincibility window is over before the swing lands. It rolls 0.94 s, 0.62 s and 0.45 s before the strike. The sheets show 1 frame is about 0.033 s, so the i-frames fall at about -0.87 to -0.47 s, -0.55 to -0.15 s and -0.38 to 0.0 s. Then it sits idle or in roll recovery when the hit arrives. The planner already has a good strike estimate (strike_in is accurate to about 0.05 s) but acts on it too soon.",
+   "pros_instead": "Pros wait until the swing is nearly committed. They press roll about 0.20-0.30 s before contact, so the strike lands around roll frame 6-12. They never roll on the first sign of a telegraph.",
+   "evidence": "exchange_02 (roll 15 at -0.6, idle at strike, 80 to 54 to 34 HP), exchange_04 (roll 24 at strike, hit), exchange_06 (roll 18 at strike, 45 to 7 HP). Telemetry: rolls on frames 21-23 got hit, and only one roll overlapping a strike dodged it."
+  },
+  {
+   "rank": 2,
+   "category": "greed / spacing",
+   "issue": "The AI stands 1.6 m in front of the boss and keeps swinging light attacks (light 18, 24, 21, 12) while the chop winds up. It has no roll or guard in the 0.6 s before the strike and eats the full hit. Stamina and attack commitment are wasted in the boss's wind-up.",
+   "pros_instead": "Pros attack only after the boss swing has whiffed or finished, or in a clear recovery. They commit to one or two hits and then reset or roll. When the boss winds up they are already moving: rolling through, sidestepping, or leaving.",
+   "evidence": "exchange_01 and exchange_03: 'light' state across -0.6 to +0.2 and the hit at +0.4. Telemetry: 16 swings at 1.5-2.2 m and 2 at 2.2-3.0 m, with no roll."
+  },
+  {
+   "rank": 3,
+   "category": "reach awareness / roll direction",
+   "issue": "The AI treats 3.9-4.6 m as safe. Whirl and leap reach about 4.5 m, and 3 of 3 swings at 3.0-4.5 m hit. In exchange 5 it stands idle at 3.9 m and tries guard at the last moment (guard 3 at strike), which fails. In exchange 4 it rolls away at 4.4 m and is still caught. Backing off or rolling away from a gap-closing spin or leap does not escape it.",
+   "pros_instead": "Against spins and leaps, pros roll into or through the boss, or sideways out of the arc, as the weapon commits. Against a leap they don't wait at range. They close and roll under the landing, or stay tight behind the boss.",
+   "evidence": "exchange_04, exchange_05, exchange_06 (whirl, whirl, leap, all at 3.9-4.6 m, all hit). Telemetry rows 3.0-4.5 m: 3/3 hit; 4.5+ m: 1/4 hit."
+  },
+  {
+   "rank": 4,
+   "category": "guard",
+   "issue": "The AI raises guard late and at the wrong time, and never blocks. Telemetry shows blocked = 0 in every range bucket. In exchange 5 guard goes up at strike_in -0.08 and the hit still lands for 20 HP.",
+   "pros_instead": "Pros mostly avoid guarding a boss that uses big, long-reach attacks, and rely on rolls and spacing. If they block, they raise the shield early, before the swing starts.",
+   "evidence": "exchange_05 frame 3 ('guard 3', hit). Telemetry: blocked 0 everywhere."
+  },
+  {
+   "rank": 5,
+   "category": "healing",
+   "issue": "The AI is near 45 HP in exchange 6 and keeps walking toward the boss instead of healing, then takes a 38 HP hit down to 7. It also let HP fall to 20 before its one uninterrupted heal. It never heals early in a safe window, and it waits until one hit could kill it.",
+   "pros_instead": "Pros drink at around 40-50% HP, but only in a clear gap: right after a boss recovery, from range, or after a roll. They never drink inside the boss's reach.",
+   "evidence": "exchange_06 (move at 45 HP, then 7 HP). Telemetry: only one uninterrupted heal (20 to 65, correct +45)."
+  },
+  {
+   "rank": 6,
+   "category": "arena use / camera",
+   "issue": "The AI fights with its back or side against the curved wall in most of the whole-fight frames (frames 2-5, 8-11). That wall limits its roll room, fills the camera, and in frames 3, 5, 8 and 10 leaves the boss half cropped. The pros fight in open ground and keep the boss framed and central.",
+   "pros_instead": "Pros circle so that the open arena is behind them. They keep the boss centered and use the whole arena, rather than sitting on the edge.",
+   "evidence": "sheet frames 2, 3, 4, 5, 8, 9, 10, 11 (wall dominates). Exchanges 1-6 all show a wall close behind or beside the player."
+  },
+  {
+   "rank": 7,
+   "category": "punish windows / rhythm",
+   "issue": "The AI attacks during boss attacks, but when a swing is over it does not reliably punish. Stance break at frame 4 and the HP-trade pattern (boss HP falls slowly while the player's HP bar falls to 7) show it trades hits, rather than dodging and then punishing. Fights are a trade instead of dodge, hit, dodge, hit. Frames 6 and 12 show it standing far away and not engaging during recovery.",
+   "pros_instead": "Pros dodge each swing, then land one or two hits in the recovery, and avoid the next move. They keep a steady pace of avoid, punish, reset, and rarely take more than one hit in a sequence.",
+   "evidence": "sheet frames 4-9 (HP bars fall steadily on both sides), frame 6 and 12 (player far from the boss in recovery)."
+  },
+  {
+   "rank": 8,
+   "category": "stunlock vulnerability",
+   "issue": "After one hit the AI stays in hitstun while a second hit lands (stomp then shockwave, 54 to 34 HP) and never uses an invincible roll to break out. It also never tries to leave after hitstun ends.",
+   "pros_instead": "Pros get away immediately when hitstun ends and keep a roll ready after being hit.",
+   "evidence": "exchange_02 frames 4-5 (hitstun 3 to hitstun 1, HP 54 to 34)."
+  }
+ ],
+ "game_issues": [
+  "Boss swings at 1.5-2.2 m produced 16 swings with 0 hits, 0 dodges and 0 blocks, while 3.0-4.5 m hit 3/3. That breaks the rule 'a swing hits a player inside the reach of its weapon or body'. The boss has a dead zone when the player is close, and weapon reach is stronger at long range than at melee range. This also gives a free 'crowd the boss' exploit that real Elden Ring does not allow. The exchange sheets 1 and 3 show hits at 1.6 m, which contradicts that zero. The hit/dodge classification or the hitbox timing for close swings needs checking.",
+  "Roll invincibility (frames 2-14) was only checked on a few rolls. One roll with frames 18-20 overlapping a strike was classified 'dodged', which is outside the invincible window. That looks like a spatial miss, not an i-frame dodge, so the classification may be wrong. Roll frames 21-23 gave the only hit. There are too few rolls overlapping a strike (2 total) to confirm the rule.",
+  "Guard produced blocked = 0 in all buckets, including exchange 5 where guard was raised on the strike frame. Either guard has no active frames or blocks are not counted, and the rule was never tested here.",
+  "The boss's shockwave from the stomp hits again during hitstun (54 to 34 HP in exchange 2), so a single stomp deals two hits with no invulnerability after the first. Real Elden Ring gives short post-hit i-frames.",
+  "The boss whirl and leap hit at 4.4-4.6 m, further than the weapon visibly reaches in the frames (the sword tip is still beyond the player's position in exchange_05 frame 3 at 3.9 m). Check the reach against the animation. The leap also lands at 4.6 m with an expanding ring only after the hit, so the visual telegraph may not match the hitbox.",
+  "Camera: lock-on regularly lets the wall block the view and puts the player very small in frame (sheet frames 6, 8, 12), which a human would not tolerate."
+ ],
+ "rules": [
+  {
+   "why": "Rolls are pressed 0.45-0.94 s before the strike, so the invincible frames end before the hit. Roll only in the 0.08-0.32 s before contact.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.32,
+    "strike_gt": 0.08,
+    "d_lt": 5.5
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy",
+    "idle",
+    "guard"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Early rolls waste i-frames and stamina. Hold until the strike estimate is under 0.4 s.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.4,
+    "d_lt": 6.0
+   },
+   "prefer": [
+    "strafe"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward"
+   ],
+   "w": 3
+  },
+  {
+   "why": "At 1.6 m the AI keeps attacking during the chop windup and gets hit. Do not start attacks within 0.6 s of a strike when close.",
+   "when": {
+    "d_lt": 2.4,
+    "boss_attacking": true,
+    "strike_lt": 0.65
+   },
+   "prefer": [
+    "strafe",
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Whirl and leap hit out to about 4.5 m, so rolling away or guarding does not work. Roll into or past the boss at the right time.",
+   "when": {
+    "moves": [
+     "whirl",
+     "leap"
+    ],
+    "d_lt": 5.2,
+    "strike_lt": 0.35,
+    "strike_gt": 0.05
+   },
+   "prefer": [
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away",
+    "guard",
+    "back_off",
+    "idle"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The stomp shockwave catches a player standing 2.9 m away. Roll through it at the right time instead of idling or guarding.",
+   "when": {
+    "moves": [
+     "stomp"
+    ],
+    "d_lt": 4.0,
+    "strike_lt": 0.35,
+    "strike_gt": 0.05
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "guard",
+    "idle",
+    "attack"
+   ],
+   "w": 2
+  },
+  {
+   "why": "The AI waits until HP is 20 to heal and tries to drink in reach. Drink at under 50 HP in a safe gap, outside the boss's reach.",
+   "when": {
+    "hp_lt": 50,
+    "boss_attacking": false,
+    "d_gt": 4.0
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [
+    "approach",
+    "attack"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Punish only after the swing is over, with a short window, to avoid being caught by the next move.",
+   "when": {
+    "boss_attacking": false,
+    "d_lt": 2.6,
+    "stamina_lt": 101,
+    "hp_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "The AI fights with its back to the wall, which loses roll room and view. When near the wall and not under attack, move into open ground.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": false,
+    "d_gt": 2.5
+   },
+   "prefer": [
+    "strafe",
+    "approach"
+   ],
+   "avoid": [
+    "back_off",
+    "idle"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "It uses the whole fight rhythm: it does heal once, uninterrupted, for the correct +45 HP.",
+  "It does roll in response to telegraphs rather than ignoring them, and one roll overlapping a strike dodged it. The reaction is there, only the timing is early.",
+  "It breaks the boss's stance (frame 4 'STANCE BROKEN') and gets a stagger, so it can find real punish windows.",
+  "It keeps lock-on, stays facing the boss, and does not run in circles in the open arena.",
+  "It keeps a steady flask count (4 then 3), so it is not wasting heals."
+ ]
+}
