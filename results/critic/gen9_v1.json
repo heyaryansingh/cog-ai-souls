@@ -1,0 +1,209 @@
+{
+ "human_score": 4,
+ "issues": [
+  {
+   "rank": 1,
+   "category": "roll timing / panic rolls",
+   "issue": "The AI's rolls land at the wrong moment. Exchange 1 pressed roll 0.01 s before the strike, so the i-frames hadn't started, and it was hit for 34 HP. Exchange 6 pressed 1.16 s early. It burned two rolls at range, then began a third at the strike and was hit on roll frame 15, after i-frames end at 14. Exchange 5 pressed 1.0 s early and was hit as well. Telemetry matches: the only roll-overlap hit is at frames 15-17, and rolls that start 3-8 frames before the strike are all dodges. A pro starts the roll about 0.15-0.25 s before impact, so the i-frames cover the strike. They don't roll at the first sign of the windup.",
+   "pros_instead": "Pros wait for the swing's committed frame, then roll once, usually into or through the boss. They don't pre-roll or spam rolls. In the Margit and Godrick sheets they sit with spacing and react to the actual swing.",
+   "evidence": "exchange_01 (-0.01 s), exchange_05 (+1.01 s), exchange_06 (+1.16 s, roll frame 15 hit_taken); telemetry roll frames 15-17: 1 hit"
+  },
+  {
+   "rank": 2,
+   "category": "healing",
+   "issue": "The AI heals in the boss's face and at the wrong HP. In exchange 2 it drank at 55 HP with the boss 2.5 m away and a stab due in 0.5 s, and was hit during the heal. Two heals went from 85 to 100 and 73 to 100, which wastes up to 30 HP of a 45 HP flask. Flasks went 4 to 0 within about half the fight (sheet frames 1-7).",
+   "pros_instead": "Pros heal only when the boss is a full roll or more away. That is right after a combo ends, or after a roll that opens distance, and almost always below about 50-60% HP. They never overheal.",
+   "evidence": "exchange_02 (heal at d=2.5, boss mid-stab); heals_without_interruption 85->100 and 73->100; sheet frames 1-7 flask counter 4->0"
+  },
+  {
+   "rank": 3,
+   "category": "spacing / mid-range gap",
+   "issue": "The AI hugs the boss at 1.5-2.2 m, where the boss rarely hits it (2 of 58 swings). It also spends time at 2.2-3.0 m, which is the worst place to be. There, 3 of 7 swings hit (43%), and the boss's lunges and whirls close the gap faster than the AI reacts. Another 6 swings at 3-4.5 m and 7 at 4.5 m or more gave 2 hits. The AI drifts into the dead zone between 'safe hug' and 'safe far' instead of committing to one.",
+   "pros_instead": "Pros either stay tight at the boss's side or hind legs, where swings whiff past, or stay outside reach. When a gap-closing lunge starts, they roll toward or through the boss rather than backing away.",
+   "evidence": "exchange_02 (d=2.3 stab hit), exchange_04 (d=2.7-3.0 whirl hit), telemetry 2.2-3.0 m bucket"
+  },
+  {
+   "rank": 4,
+   "category": "defence choice (turtling)",
+   "issue": "Close-range defence is mostly guarding: 30 blocks versus 20 dodges in the 1.5-2.2 m bucket. In exchange 3 the guard dropped (guard to move) just before the whirl landed, and it was hit for 19. Guarding costs stamina and gives no punish window. A pro rolls the big swings and spends the opening on damage.",
+   "pros_instead": "Pros roll through heavy swings and reserve the shield for small pokes. They attack once after the boss's recovery.",
+   "evidence": "exchange_03 (guard 3 then move 3 at strike, hit); telemetry 1.5-2.2 m blocked=30"
+  },
+  {
+   "rank": 5,
+   "category": "arena use / wall",
+   "issue": "Several exchanges happen with the AI pinned against the curved wall, where roll_away has nowhere to go (exchanges 3, 4 and 5, and the sheet frames with a wall filling the screen). It drifts to the edge while strafing instead of keeping open floor behind it.",
+   "pros_instead": "Pros keep the boss between them and the wall, or circle so they have open floor to roll into. They never back into a corner.",
+   "evidence": "exchange_03, exchange_04, exchange_05; sheet frames 4-5, 8, 10"
+  },
+  {
+   "rank": 6,
+   "category": "greed / punish discipline",
+   "issue": "The AI attacks into the boss's windup (exchange 1 was in 'light' state 0.3 s before the chop and took 34 HP). It doesn't clearly separate 'punish window' from 'boss committed'. Pros take one hit after a swing's recovery and then reset.",
+   "pros_instead": "Pros attack only when the boss's last swing has whiffed or is recovering. They stop attacking as soon as a new windup begins.",
+   "evidence": "exchange_01 frames 1-2 (light attack during chop windup)"
+  },
+  {
+   "rank": 7,
+   "category": "positioning relative to the weapon",
+   "issue": "The AI stays in front of the boss, in the line of the axe. It rarely takes the flank or behind position, though the telemetry shows swings there are the cheapest to avoid. In Margit and Godrick the pros hover at the boss's flank or behind its legs, so most swings miss.",
+   "pros_instead": "Pros circle to the weapon-side flank or behind and punish from there.",
+   "evidence": "agent sheet frames 1, 4, 6, 9, 10, 12 (player directly in front); pro Margit frames 5-7"
+  },
+  {
+   "rank": 8,
+   "category": "camera",
+   "issue": "The camera is low and tilted, with the boss often partly out of frame, and the boss is tiny in sheet frames 3 and 7, so the player is far from it. Pros keep the boss framed with the lock-on at roughly chest height.",
+   "pros_instead": "Pros keep the boss framed and readable with a steady lock-on.",
+   "evidence": "agent sheet frames 3, 7, 8"
+  }
+ ],
+ "game_issues": [
+  "Exchange 5: the chop is stamped d=6.6 m at strike, and the player was hit for 20 HP. The frames show the boss still far away with no visible lunge. A swing hitting at over 6 m breaks the rule that a swing hits only inside the weapon's or body's reach, unless a lunge moved the boss. 7 swings at 4.5 m or more gave 1 hit. The animation doesn't show the lunge distance that the damage implies.",
+  "Exchange 4: the whirl hit at d=2.7-3.0 m. The frames show the boss crouched low with the axe sweeping near the floor, and the player standing apart. The hit does not match the visible weapon arc.",
+  "Close hugging is almost immune: at 1.5-2.2 m there were 58 swings and only 2 hits. Roughly 30 of those were blocked, and it looks as if the boss's weapon or body cannot reach a player crowding it. The 0-1.5 m bucket had 0 swings in total, so the boss may be avoiding or unable to attack a hugging player. This was not tested at the true hug distance, below 1.5 m.",
+  "Flask healing is 45 HP in the design rules, but two heals show +40 (53->93 and 54->94). Either a damage tick landed mid-heal or the flask heals less than the rule says. The two heals that went 85 and 73 to 100 were capped, which is expected.",
+  "Heals complete in exchange 2 while a stab arrives about 0.5 s later. In the frames the heal animation seems to run on and the player is still hit, so heal-cancel or hit-during-heal behaviour was not observed to be wrong.",
+  "Roll invincibility, frames 2-14 of 24, held in the telemetry: 0 hits on roll frames 02-11 and 18-26. Rolls overlapping a strike at frames 15-17 gave 1 hit, as designed. This rule is not violated."
+ ],
+ "rules": [
+  {
+   "why": "Roll when the swing is about to land, so the i-frames cover it. Rolls at -0.01 s were hit, and rolls at 3-8 frames before the strike always dodged.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.3,
+    "strike_gt": 0.04,
+    "d_lt": 3.2
+   },
+   "prefer": [
+    "roll_toward",
+    "roll_side"
+   ],
+   "avoid": [
+    "guard",
+    "attack",
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "Exchanges 5 and 6 pressed roll about 1 s early, the i-frames expired before the strike, and the AI was hit. Hold position until the swing is committed.",
+   "when": {
+    "boss_attacking": true,
+    "strike_gt": 0.45
+   },
+   "prefer": [
+    "strafe",
+    "idle"
+   ],
+   "avoid": [
+    "roll_away",
+    "roll_side",
+    "roll_toward"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Heal only with open space and no swing coming. Exchange 2 healed 2.5 m from a stab, and two heals overhealed.",
+   "when": {
+    "d_gt": 4.5,
+    "boss_attacking": false,
+    "hp_lt": 60
+   },
+   "prefer": [
+    "heal"
+   ],
+   "avoid": [],
+   "w": 2
+  },
+  {
+   "why": "Never drink in the boss's reach or mid-attack. The flask animation is too slow to avoid the swing.",
+   "when": {
+    "d_lt": 4.0,
+    "boss_attacking": true
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "heal"
+   ],
+   "w": 3
+  },
+  {
+   "why": "The 2.2-4.5 m band has the highest hit rate (43% at 2.2-3.0 m). When a swing starts there, roll into the boss, since the lunge or whirl will reach whatever distance you leave.",
+   "when": {
+    "d_gt": 2.2,
+    "d_lt": 4.5,
+    "boss_attacking": true,
+    "strike_lt": 0.4
+   },
+   "prefer": [
+    "roll_toward"
+   ],
+   "avoid": [
+    "back_off",
+    "approach",
+    "guard"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Pinned against the wall in exchanges 3-5, roll_away has no room. Roll sideways along the wall instead.",
+   "when": {
+    "near_wall": true,
+    "boss_attacking": true,
+    "strike_lt": 0.4
+   },
+   "prefer": [
+    "roll_side",
+    "roll_toward"
+   ],
+   "avoid": [
+    "roll_away",
+    "back_off"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Greed: the AI swung during the boss's windup and took 34 HP. Attack only when the boss is not attacking, or from behind during its recovery.",
+   "when": {
+    "boss_attacking": true,
+    "strike_lt": 0.6,
+    "d_lt": 3.0
+   },
+   "prefer": [
+    "roll_side"
+   ],
+   "avoid": [
+    "attack",
+    "heavy"
+   ],
+   "w": 2
+  },
+  {
+   "why": "Behind the boss, swings whiff and punishes are free. Take the free hit when it is not attacking, as pros do from the flank.",
+   "when": {
+    "behind": true,
+    "boss_attacking": false,
+    "d_lt": 2.5,
+    "stamina_lt": 101
+   },
+   "prefer": [
+    "attack"
+   ],
+   "avoid": [
+    "idle",
+    "approach"
+   ],
+   "w": 2
+  }
+ ],
+ "good": [
+  "Roll i-frames are used effectively when the roll starts at the right moment. Frames 3-8 into the roll before the strike gave 29 dodges and 0 hits.",
+  "Close pressure works: at 1.5-2.2 m the AI took only 2 hits in 58 swings, with 20 dodges and 30 blocks.",
+  "It chains a heal after a break in the boss's attack, and heals of +45 (26->71, 33->78) came at sensible low HP.",
+  "It broke the boss's stance once (sheet frame 11, 'STANCE BROKEN') and followed up, which matches pro Margit and Godrick play.",
+  "It stays on the boss and keeps pressure, with the boss HP bar dropping steadily across the sheet. The fight pace is human-like and rolls aren't mechanically repeated."
+ ]
+}

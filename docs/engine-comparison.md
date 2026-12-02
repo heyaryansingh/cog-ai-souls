@@ -1326,3 +1326,19 @@ transferable cues. That is a plausible reason human skill transfers across bosse
 
 x1.4 faster boss, extra online learning (`fast_s1b`, another 1M steps): damage rose to 0.56, then fell back to 0.14. No
 win in about 1,950 fights in total. It is treated as beyond this learner for now.
+
+## H31f: how human is gen9? (held-out boss 10 v1, keypoint noise 0.15 m)
+
+Style over 20 fights (`results/style/gen9_b10v1_noisy.jsonl`): trade 0.30, hit by near swings 0.08, dodged 0.38,
+**heals in range 0.15** (gen2 0.78, gen6 0.55-0.73; pros heal at range), roll lead 0.00 s (pros 0.10-0.30). The visual
+coach, given telemetry (`results/critic/gen9_v1.json`), scores it **4/10** (gen2: 3). Its main complaints: rolls at
+the last instant (hit for 34 at -0.01 s), some heals still in the boss's face, close defence mostly by guarding,
+drifting to the wall, standing in the axe's line instead of the flank.
+
+The coach flagged one possible game bug: "close hugging is almost immune (2 hits in 58 swings)". Per-move telemetry
+over 20 fights says no. Within 2.2 m, 132 of 157 whirls were blocked and 151 of 157 stomps were dodged. Only spin rarely
+connects with a rolling player (54 swings, 51 while rolling, 1 hit, 2 dodged), which fits a roll carrying the player
+out of an uppercut's narrow arc. This is a false alarm, caught because the digest splits outcomes into hit, blocked and
+dodged. The coach's game-bug claims need the same check as its distance claims (H20).
+
+Remaining human-likeness gaps, in order: last-instant rolls, guard-heavy close defence, little use of the flank.
