@@ -1037,3 +1037,30 @@ Change: perceive tempo. Each move's clock rate is read live from its own clock o
 excluded and a fallback to the move's recent rate. Imagination advances the current swing at that rate, and every
 strike-time estimate (the roll cutoff, the coach and habit features) divides by it. A 20% slower swing is seen as slower
 within 0.2 s of its start, with no new hits needed. Test on the held-out variants running (a2b9dr models).
+
+### H30 result: perceiving tempo did not fix variant 3 (a2b9dr models, 10 fights x 3 seeds)
+| variant | dr | dr + tempo |
+|---|---|---|
+| 0 | 0.64 (9/30) | 0.49 (9/30) |
+| 1 | 0.38 | 0.38 |
+| 2 | 0.67 | 0.60 |
+| 3 | 0.22 (0/30) | 0.24 (1/30) |
+Negative. The rest of the planner (the roll cutoff, recorded instance durations, cost weights) was tuned around the
+old biased clock, so fixing one estimate breaks the balance elsewhere.
+
+## H31: change the decision core. A generalist that reads the swing (scripts/rl_generalist.py)
+Five patches to the model-based planner (H26-H30) did not make it robust. The common cause is structural: decisions
+rest on per-move tables keyed to move labels and clocks, combined by hand-weighted costs and a dozen gates, all tuned
+on one boss. Change one thing and the balance tips. Aryan's instruction was to change the model and learning
+architecture, so the decision core is now replaced:
+- **Perception without labels:** what a player sees in the lock-on view. The boss's head, hands, feet, chest and weapon
+  base and tip relative to me (forward, side, height), the velocities of the hand and weapon, the boss's facing,
+  shockwave fronts, my state and its timer, stamina, HP, flasks, boss HP, phase, distance to the wall. Four steps are
+  stacked (0.4 s of motion). A re-timed or re-ordered move is still the same picture.
+- **Experience across many bosses and bodies:** 4 parallel arenas (2x boss 9, 2x boss 10). Every episode is a fresh
+  random variant, and the body cycles through knight, duelist and greatsword. Held out: variants 1-3 and the giant.
+- **Learning from outcomes:** PPO over 54 actions every 0.1 s. Reward = 10 x boss HP fraction removed - 6 x my HP
+  fraction lost, +3 for a win, -1 for a death. No hand-weighted costs or gates.
+Throughput 1,600 steps/s on 4 cores (restarting each arena every 150 episodes rather than 20 tripled it), so 8M
+steps take ~1.4 h. The planner's cognitive parts can return around this core later: the LLM coach's rules as action
+priors, the footage style prior as a KL term, ToM as an auxiliary prediction.

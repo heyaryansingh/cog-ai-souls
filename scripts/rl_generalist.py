@@ -1,0 +1,187 @@
+"""H31: a generalist that reads the swing, trained across many bosses and bodies (PPO).
+
+Aryan (Dec 1): "minor changes in the boss's moveset shouldn't mean it gets no damage or wins. if this happens change
+the model and learning architecture". H26-H30 patched the model-based planner (flexible beliefs, weapon geometry, a
+habit system, perceived tempo); none made it robust, because its decisions rest on per-move tables and hand-weighted
+costs. This is the architectural change:
+- No move labels. The observation is what a player sees in the lock-on view: where the boss's hands, head, feet and
+  weapon are relative to me and how fast they move (4 stacked steps = 0.4 s of motion), shockwave fronts, my own
+  state, stamina, HP. The policy has to read the swing itself, so a re-timed or re-ordered move is still the same
+  picture.
+- Experience across many bosses and bodies, like a player who has fought dozens: every episode is a fresh variant
+  of bosses 9 and 10 (speed, lunge, damage, delays, strings), and the body cycles knight / duelist / greatsword. Held
+  out for testing: variants 1-3 and the giant body.
+- Learning from what actions earned (PPO, 54 actions every 0.1 s), with no hand-weighted costs: reward = 10 x boss HP
+  fraction removed - 6 x my HP fraction lost, +3 for a win, -1 for a death.
+The arena runs ~2,200 steps/s per headless process, so millions of steps fit in hours on 4 cores.
+usage: python scripts/rl_generalist.py --steps 6000000 --out results/rl/gen1
+       python scripts/rl_generalist.py --eval results/rl/gen1.pt --boss 9 --var 3 --emb giant --episodes 10
+"""
+import argparse, json, os, sys, time
+import multiprocessing as mp
+import numpy as np
+import torch, torch.nn as nn
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+STATES = ["idle", "move", "guard", "roll", "light", "heavy", "heal", "hitstun", "guardbreak"]
+NA, STACK = 54, 4
+
+
+def feats(o, prev):
+    p = np.array(o["player_xy"], float); b = np.array(o["boss_xy"], float)
+    f = b - p; d = float(np.linalg.norm(f)); f = f / max(d, 1e-6); s = np.array([-f[1], f[0]])
+    def rel(q): r = np.array([q[0] - p[0], q[2] - p[1]]); return [float(r @ f) / 5, float(r @ s) / 5, q[1] / 3]
+    pts = list(o["boss_bones"]) + list(o["blade"])
+    x = []
+    for q in pts: x += rel(q)
+    ppts = (list(prev["boss_bones"]) + list(prev["blade"])) if prev is not None else pts
+    for i in (1, 6, 7):                 # right hand, blade base, blade tip: velocity in my frame (per 0.1 s)
+        a, c = rel(pts[i]), rel(ppts[i]); x += [(a[k] - c[k]) * 5 for k in range(3)]
+    by = o["boss_yaw"]; bf = np.array([np.sin(by), np.cos(by)]); tp = -f
+    x += [d / 5, float(bf @ tp), float(bf[0] * tp[1] - bf[1] * tp[0])]
+    rg = [abs(float(np.hypot(p[0] - r[0], p[1] - r[1])) - r[2]) for r in o["rings"]]
+    x += [min(rg) / 5 if rg else 2.0, float(len(rg) > 0)]
+    x += [float(o["player_state"] == st) for st in STATES]
+    x += [min(o["player_t"], 60) / 30, o["stamina"] / 100, o["player_hp"] / 100, o["flasks"] / 4,
+          o["boss_hp"] / o["boss_hp_max"], float(o["phase"] == 2), (13.5 - float(np.linalg.norm(p))) / 13.5, float(o["boss_stun"] > 0)]
+    return np.array(x, np.float32)
+
+
+NF = 8 * 3 + 9 + 3 + 2 + len(STATES) + 8
+
+
+def worker(conn, wid, boss, port, embs, seed):
+    os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_VARMIX"] = "1"
+    from godot_env import GodotArena
+    rng = np.random.default_rng(seed); ep = 0; g = None; nst = 0
+    def start():
+        nonlocal g, nst
+        if g is not None:
+            try: g.close()
+            except Exception: pass
+            try: g.proc.kill()
+            except Exception: pass
+        nst += 1                                     # a fresh port each restart (the old process may hold the last one)
+        os.environ["ARENA_EMB"] = str(rng.choice(embs)); g = GodotArena(port=port + 1000 * (nst % 20), boss=boss)
+    def reset():
+        nonlocal ep
+        for attempt in range(5):
+            try:
+                if ep % 150 == 0 or attempt > 0: start()
+                ep += 1; o = g.reset(int(seed * 100000 + ep)); fs = feats(o, None)
+                return o, [fs] * STACK
+            except (ConnectionError, OSError, ValueError, AttributeError):
+                continue
+        raise RuntimeError("arena failed 5 times")
+    o, st = reset()
+    while True:
+        cmd, a = conn.recv()
+        if cmd == "close": g.close(); break
+        if cmd == "obs": conn.send(np.concatenate(st)); continue
+        try: o2 = g.step(int(a), 3)
+        except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
+            o, st = reset(); conn.send((np.concatenate(st), 0.0, True, None)); continue
+        r = 10 * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - 6 * (o["player_hp"] - o2["player_hp"]) / 100
+        info = None
+        if o2["done"]:
+            r += 3.0 if o2["outcome"] == "win" else (-1.0 if o2["outcome"] == "death" else 0.0)
+            info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss)
+            o, st = reset()
+        else:
+            st = st[1:] + [feats(o2, o)]; o = o2
+        conn.send((np.concatenate(st), r, info is not None, info))
+
+
+class Net(nn.Module):
+    def __init__(s, n_in):
+        super().__init__()
+        s.body = nn.Sequential(nn.Linear(n_in, 256), nn.Tanh(), nn.Linear(256, 256), nn.Tanh())
+        s.pi = nn.Linear(256, NA); s.v = nn.Linear(256, 1)
+
+    def forward(s, x):
+        h = s.body(x); return s.pi(h), s.v(h).squeeze(-1)
+
+
+def train(a):
+    torch.set_num_threads(2); torch.manual_seed(a.seed)
+    bosses = [9, 10] * (a.envs // 2) + [9] * (a.envs % 2)
+    pipes, procs = [], []
+    for i in range(a.envs):
+        c1, c2 = mp.Pipe(); pr = mp.Process(target=worker, args=(c2, i, bosses[i], a.port + i, ["knight", "duelist", "greatsword"], a.seed * 10 + i), daemon=True)
+        pr.start(); pipes.append(c1); procs.append(pr)
+    for c in pipes: c.send(("obs", None))
+    obs = np.stack([c.recv() for c in pipes])
+    net = Net(obs.shape[1]); opt = torch.optim.Adam(net.parameters(), lr=3e-4)
+    if a.init and os.path.exists(a.init): net.load_state_dict(torch.load(a.init))
+    T = a.rollout; E = a.envs; total = 0; t0 = time.time(); hist = []; upd = 0
+    os.makedirs(os.path.dirname(a.out), exist_ok=True); logf = open(a.out + ".log.jsonl", "a")
+    while total < a.steps:
+        B = dict(o=np.zeros((T, E, obs.shape[1]), np.float32), a=np.zeros((T, E), np.int64), lp=np.zeros((T, E), np.float32),
+                 v=np.zeros((T, E), np.float32), r=np.zeros((T, E), np.float32), d=np.zeros((T, E), np.float32))
+        for t in range(T):
+            with torch.no_grad():
+                lg, v = net(torch.from_numpy(obs)); dist = torch.distributions.Categorical(logits=lg); act = dist.sample()
+            B["o"][t] = obs; B["a"][t] = act.numpy(); B["lp"][t] = dist.log_prob(act).numpy(); B["v"][t] = v.numpy()
+            for c, ac in zip(pipes, act.numpy()): c.send(("step", ac))
+            res = [c.recv() for c in pipes]
+            obs = np.stack([x[0] for x in res]); B["r"][t] = [x[1] for x in res]; B["d"][t] = [x[2] for x in res]
+            for x in res:
+                if x[3] is not None: hist.append(x[3])
+        total += T * E
+        with torch.no_grad(): _, vl = net(torch.from_numpy(obs))
+        adv = np.zeros((T, E), np.float32); last = np.zeros(E, np.float32); nv = vl.numpy()
+        for t in reversed(range(T)):
+            nd = 1 - B["d"][t]; delta = B["r"][t] + a.gamma * nv * nd - B["v"][t]
+            last = delta + a.gamma * a.lam * nd * last; adv[t] = last; nv = B["v"][t]
+        ret = adv + B["v"]
+        O = torch.from_numpy(B["o"].reshape(T * E, -1)); A = torch.from_numpy(B["a"].reshape(-1)); LP = torch.from_numpy(B["lp"].reshape(-1))
+        AD = torch.from_numpy(adv.reshape(-1)); RT = torch.from_numpy(ret.reshape(-1)); AD = (AD - AD.mean()) / (AD.std() + 1e-8)
+        for _ in range(4):
+            for idx in torch.randperm(T * E).split(512):
+                lg, v = net(O[idx]); dist = torch.distributions.Categorical(logits=lg); lp = dist.log_prob(A[idx])
+                ratio = torch.exp(lp - LP[idx]); s1 = ratio * AD[idx]; s2 = torch.clamp(ratio, 0.8, 1.2) * AD[idx]
+                loss = -torch.min(s1, s2).mean() + 0.5 * ((v - RT[idx]) ** 2).mean() - a.ent * dist.entropy().mean()
+                opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
+        upd += 1
+        if upd % 10 == 0:
+            h = hist[-60:]
+            rec = dict(steps=total, sps=round(total / (time.time() - t0)), episodes=len(hist),
+                       dmg=round(float(np.mean([x["dmg"] for x in h])), 3) if h else None,
+                       wins=sum(x["outcome"] == "win" for x in h), deaths=sum(x["outcome"] == "death" for x in h), n=len(h))
+            print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + "\n"); logf.flush()
+            torch.save(net.state_dict(), a.out + ".pt")
+    torch.save(net.state_dict(), a.out + ".pt")
+    for c in pipes: c.send(("close", None))
+
+
+def evaluate(a):
+    os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_EMB"] = a.emb; os.environ["ARENA_VAR"] = str(a.var)
+    os.environ.pop("ARENA_VARMIX", None)
+    from godot_env import GodotArena
+    g = GodotArena(port=a.port, boss=a.boss); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
+    rng = np.random.default_rng(a.seed); out = []
+    for k in range(a.episodes):
+        o = g.reset(1000 * a.seed + 3000 + k); S = [feats(o, None)] * STACK
+        while not o["done"]:
+            with torch.no_grad(): lg, _ = net(torch.from_numpy(np.concatenate(S))[None])
+            act = int(torch.distributions.Categorical(logits=lg[0]).sample())
+            o2 = g.step(act, 3); S = S[1:] + [feats(o2, o)]; o = o2
+        out.append(dict(outcome=o["outcome"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), hp=o["player_hp"]))
+    g.close()
+    r = dict(boss=a.boss, var=a.var, emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
+             wins=sum(x["outcome"] == "win" for x in out), deaths=sum(x["outcome"] == "death" for x in out))
+    print(json.dumps(r))
+    if a.log: open(a.log, "a").write(json.dumps(r) + "\n")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--steps", type=int, default=6_000_000); ap.add_argument("--envs", type=int, default=4)
+    ap.add_argument("--rollout", type=int, default=512); ap.add_argument("--gamma", type=float, default=0.99)
+    ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--ent", type=float, default=0.01)
+    ap.add_argument("--port", type=int, default=27000); ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--out", default="results/rl/gen1"); ap.add_argument("--init", default="")
+    ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=9); ap.add_argument("--var", type=int, default=0)
+    ap.add_argument("--emb", default="knight"); ap.add_argument("--episodes", type=int, default=10); ap.add_argument("--log", default="")
+    a = ap.parse_args()
+    evaluate(a) if a.eval else train(a)
