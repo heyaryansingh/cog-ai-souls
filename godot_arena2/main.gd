@@ -207,6 +207,16 @@ func apply_variant(v: int):
     # v = 0 restores the base boss. The measured active windows are in clip time, so they stay valid.
     MOVES = MOVES_BASE.duplicate(true); STRINGS_NEAR = SN_BASE.duplicate(true); STRINGS_MID = SM_BASE.duplicate(true)
     if v <= 0: return
+    if v >= 9000:   # beyond the training range (review): 9001 all swings x1.4 faster, 9002 x0.7 slower, 9003 strings shuffled
+        if v == 9001 or v == 9002:
+            for m in MOVES: MOVES[m]["speed"] = float(MOVES[m]["speed"]) * (1.4 if v == 9001 else 0.7)
+        if v == 9003:
+            var vs := RandomNumberGenerator.new(); vs.seed = 9003
+            var allm := ["slice", "chop", "spin", "stab", "leap", "whirl"]
+            for pool in [STRINGS_NEAR, STRINGS_MID]:
+                for st in pool:
+                    for i in st.size(): st[i] = allm[vs.randi() % allm.size()]
+        return
     var vr := RandomNumberGenerator.new(); vr.seed = v
     for m in MOVES:
         MOVES[m]["speed"] = float(MOVES[m]["speed"]) * vr.randf_range(0.8, 1.25)

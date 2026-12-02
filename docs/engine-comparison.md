@@ -1091,3 +1091,18 @@ in the last 60 episodes.
 5-8 (held-out variants beyond the training range with CIs, pose-net keypoints in place of engine bones, Bayesian
 online change-point detection, a blind test of the visual coach with planted bugs): queued. The planted bugs are in
 the arena (`bug=`: pocket, noiframe, slide, heal).
+
+### Guard-stamina fix, replicated (a2b9 models, boss 9, 10 fights x 3 seeds, 95% bootstrap CIs over fights)
+| variant | before | guard costs stamina |
+|---|---|---|
+| 0 | 0.49 [0.37, 0.60] 5/30 | 0.60 [0.48, 0.72] 7/30 |
+| 1 | 0.19 [0.13, 0.27] 1/30 | 0.20 [0.14, 0.28] 0/30 |
+| 2 | 0.40 [0.29, 0.50] 2/30 | 0.46 [0.36, 0.57] 1/30 |
+| 3 | 0.25 [0.19, 0.33] 0/30 | 0.29 [0.22, 0.37] 0/30 |
+| boss 10 transfer, last 10 of 40 | 0.115 | 0.129 |
+Small and consistent (+0.01 to +0.11 in every cell), with all CIs overlapping. The 6-fight pilot (0.36 -> 0.87) was
+mostly luck. It stays on as the planner default because it makes imagination match the game, but it does not solve
+robustness.
+Beyond-range variants added for the review's extrapolation test (9001: every swing x1.4 faster; 9002: x0.7 slower;
+9003: the boss's strings rebuilt from random moves). Planner runs on these and on the giant body are underway.
+gen2 at 1.4M steps: 0.55 damage, 22 wins in the last 60 episodes, across mixed variants and three bodies.
