@@ -1012,3 +1012,28 @@ a held-out body.
 Control for H28 (40 more fights on the original boss only): training damage 0.54 -> 0.62 (31 wins in 120). Its
 held-out variant tests are running; that comparison decides whether randomisation, rather than extra practice, made
 the difference.
+
+### H28 control: most of the gain was extra practice
+| variant | a2b9 | + 40 fights original boss (more) | + 40 randomised fights (dr) |
+|---|---|---|---|
+| 0 | 0.49 (5/30) | 0.59 (8/30) | 0.64 (9/30) |
+| 1 | 0.19 (1/30) | 0.34 (2/30) | 0.38 (4/30) |
+| 2 | 0.40 (2/30) | 0.54 (8/30) | 0.67 (5/30) |
+| 3 | 0.25 (0/30) | 0.18 (0/30) | 0.22 (0/30) |
+Randomisation adds only a little over plain practice (+0.03 to +0.13 damage, within noise at 30 fights). I am not
+claiming H28 as a win. Habit v2 (bounded residual) trained on randomised variants: 0.30 -> 0.41 over 40 fights,
+against 0.34 -> 0.52 for randomisation alone. Not better.
+
+## H30: why variant 3 beats every arm, and perceiving tempo (LP_TEMPO=1)
+Variant 3 (via a new analysis-only `info` command): the whirl runs at 0.73x instead of 0.9x, the stab is faster
+(0.97x) with a shorter delay, the chop is faster, and the leap gains a delayed wind-up. In a 4-fight trace, the whirl
+accounts for 10 of 15 hits from just 6 whirls (1.7 hits per whirl, multi-hit loops), against 0.25 hits per whirl on
+the original boss.
+Cause: the world model keys hit tables to the animation clock, but imagination advances that clock one unit per step,
+as if every move ran at 1x. Converting "time to strike" to seconds made the same assumption. Recorded past instances
+carry the old tempo. A slower whirl therefore lands later than the agent imagines: it rolls early, the i-frames run out,
+and the loops catch it. The agent remembered timings instead of watching the swing.
+Change: perceive tempo. Each move's clock rate is read live from its own clock over the last few steps, with holds
+excluded and a fallback to the move's recent rate. Imagination advances the current swing at that rate, and every
+strike-time estimate (the roll cutoff, the coach and habit features) divides by it. A 20% slower swing is seen as slower
+within 0.2 s of its start, with no new hits needed. Test on the held-out variants running (a2b9dr models).

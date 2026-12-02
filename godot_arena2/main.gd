@@ -886,6 +886,8 @@ func handle_command() -> bool:
         while rings.size() > 0 and extra < 40 and p_hp >= hp0:
             p_state = "idle"; step_rings(); extra += 1
         send({"hit": p_hp < hp0, "dmg": hp0 - p_hp, "min_dist": mind, "d_end": (p_pos - b_pos).length(), "frames": n}); return false
+    if msg["cmd"] == "info":       # the boss's current moveset (for analysis only; the agent never calls this)
+        send({"moves": MOVES, "near": STRINGS_NEAR, "mid": STRINGS_MID, "active": active}); return false
     if msg["cmd"] == "quit":
         get_tree().quit(); return false
     return false

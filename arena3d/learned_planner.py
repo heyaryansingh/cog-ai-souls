@@ -63,6 +63,7 @@ ACLOCK = os.environ.get("LP_ACLOCK", "0") == "1"
 READ2 = os.environ.get("LP_READ", "0") == "2"
 READ = os.environ.get("LP_READ", "0") in ("1", "2")
 GEOM = os.environ.get("LP_GEOM", "0") == "1"            # H27: weapon-geometry contact model shared across moves
+TEMPO = os.environ.get("LP_TEMPO", "0") == "1"          # H30: perceive each swing's tempo (clock rate)
 ADAPT = os.environ.get("LP_ADAPT", "0") == "1"          # H26: surprise-gated belief revision
 ADAPT_UNC = float(os.environ.get("LP_ADAPT_UNC", 0))     # H26: caution bonus where hit evidence is thin
 
@@ -99,6 +100,8 @@ class WorldModel:
         # animation clock in observation units: it stands still while the boss holds a delayed wind-up (pose phase,
         # which a player can see), so hits keyed on it do not blur across hold lengths (H5, LP_ACLOCK)
         c.setdefault("ta", []).append(int(round(float(o.get("boss_anim_t") or 0.0) * 30.0 / self.dt)))
+        if len(c["ta"]) >= 2 and c["ta"][-1] > c["ta"][-2]:      # H30: how fast this move's clock runs (ta units per step)
+            R = self.__dict__.setdefault("rate", {}); R[a] = 0.8 * R.get(a, float(c["ta"][-1] - c["ta"][-2])) + 0.2 * (c["ta"][-1] - c["ta"][-2])
         if ACLOCK: tau = c["ta"][-1]
         if ACLOCK: self._log_read(o, o_prev, c)
         if GEOM and o.get("blade3") is not None and tau < NT * self.tb: self._blade_log(a, tau, o, o_prev)
@@ -390,6 +393,25 @@ class WorldModel:
         ks = list(c); p = np.array([c[k] for k in ks], float) + 0.2
         return ks[int(self.rng.choice(len(ks), p=p / p.sum()))]
 
+    def rate_now(self, c=None):
+        """H30: the current swing's tempo, read from its own clock over the last few steps (holds excluded), falling back
+        to this move's recent tempo. A boss variant that swings 20% slower is seen as slower within 0.2 s."""
+        c = c if c is not None else self.cur
+        if c is None: return 1.0
+        ta = c.get("ta") or []
+        inc = [ta[i] - ta[i - 1] for i in range(max(1, len(ta) - 3), len(ta)) if ta[i] > ta[i - 1]]
+        if inc: return float(np.clip(np.mean(inc), 0.3, 3.0))
+        return float(np.clip(getattr(self, "rate", {}).get(c["a"], 1.0), 0.3, 3.0))
+
+    def strike_secs(self, c=None):
+        """Real seconds until the current swing lands, by my own estimate (strike clock / perceived tempo)."""
+        c = c if c is not None else self.cur
+        if c is None or not c.get("ta"): return None
+        st = self.strike_ta(c["a"])
+        if st is None: return None
+        r = self.rate_now(c) if TEMPO else 1.0
+        return (st - c["ta"][-1]) / r * self.dt / 30.0
+
     def sample_inst(self, a, tau_min=0, ta_now=None):
         L = self.lib.get(a)
         if not L: return None
@@ -445,7 +467,7 @@ class LearnedPlanner:
         if READ and first["btn"] == ROLL and c.get("ta"):     # the boss may read my roll and hold its swing
             pr_, h_ = (wm.p_read2 if READ2 else wm.p_read)(ba, c["ta"][-1])
             if h_ > 0 and wm.rng.random() < pr_: freeze = h_
-        ntr = 0
+        ntr = 0; tau0 = tau; r_now = wm.rate_now(c) if TEMPO else 1.0
         for k in range(max(1, self.H // dt)):
             # boss pose
             if freeze > 0 and k >= 1:
@@ -477,7 +499,13 @@ class LearnedPlanner:
             i0_, i1_ = getattr(wm, "ifr", (1, 14))      # H25: my roll's invincible frames (learned per body when LP_LEARN_IFR=1)
             vuln = not (a_now == ROLL and i0_ <= t_in <= i1_) and a_now != GUARD
             rel = _rot(p - bxy, -byaw)
-            ph = wm.p_hit(ba, (int(inst[3][min(tau, len(inst[3]) - 1)]) if (ACLOCK and inst is not None and len(inst) > 3 and len(inst[3])) else tau), rel)
+            if TEMPO and ACLOCK and ntr == 0 and freeze == 0 and c.get("ta"):
+                clk = int(round(c["ta"][-1] + r_now * (tau - tau0)))    # H30: the current swing at its perceived tempo
+            elif TEMPO and ACLOCK and ntr > 0:
+                clk = int(round(getattr(wm, "rate", {}).get(ba, 1.0) * tau))
+            else:
+                clk = (int(inst[3][min(tau, len(inst[3]) - 1)]) if (ACLOCK and inst is not None and len(inst) > 3 and len(inst[3])) else tau)
+            ph = wm.p_hit(ba, clk, rel)
             dm = wm.mdmg.get(ba, wm.gdmg)
             if a_now == GUARD: dm *= 0.25
             if vuln or a_now == GUARD:
@@ -597,7 +625,7 @@ class LearnedPlanner:
         c_ = self.wm.cur
         if lr > 0 and c_ is not None and c_.get("ta"):
             st_ = self.wm.strike_ta(c_["a"])
-            if st_ is not None and (st_ - c_["ta"][-1]) * self.wm.dt / 30.0 > lr:
+            if st_ is not None and self.wm.strike_secs(c_) > lr:
                 acts = [a for a in acts if a % N_BUTTONS != ROLL] or acts
         if os.environ.get("LP_LEARNROLL") == "2" and c_ is not None and c_.get("ta"):
             # H8 v2 (locked before testing): defer a roll only if, for this move, a later timing (closer to the strike)
@@ -648,7 +676,7 @@ class LearnedPlanner:
             cc = self.wm.cur; sl = None
             if cc is not None and cc.get("ta"):
                 s_ = self.wm.strike_ta(cc["a"])
-                if s_ is not None: sl = (s_ - cc["ta"][-1]) * self.wm.dt / 30.0
+                if s_ is not None: sl = self.wm.strike_secs(cc)
             f = dict(d=dnow, move=co.names.get(o["boss_anim"], "?") if co is not None else "?", attacking=not o.get("boss_loco", False), strike=sl,
                      hp=o["player_hp"], stamina=o.get("stamina", 100.0), near_wall=float(np.linalg.norm(o["player_xy"])) > 11.0,
                      behind=abs(side) > 110, boss_hp=o["boss_hp"] / max(getattr(co, "bhp_max", 1500.0), 1.0) if co is not None else 1.0)
