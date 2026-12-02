@@ -940,3 +940,40 @@ boss-9 variants (ARENA_VAR=1..3: each move's speed x0.8-1.25, lunge x0.7-1.4, da
 strings reversed or extended) running for the old and the ADAPT arms; GEOM to follow.
 Fairness note: a scripted player with oracle timing (scripts/oracle_v2.py) survives boss 9 well but deals little to
 either boss (0.05). The script punishes too rarely to test fairness, so the probe is inconclusive and needs work.
+
+### H26/H27 results (boss-9 models -> 40 fights on boss 10, 3 seeds; damage = mean over 10 fights)
+| arm | first 10 | last 10 | wins | mean fight steps |
+|---|---|---|---|---|
+| old architecture | 0.076 | 0.115 | 0 | 257 |
+| ADAPT + caution | 0.027 | 0.000 | 0 | 1043 |
+| ADAPT, no caution | 0.077 | 0.074 | 0 | 357 |
+| GEOM | 0.018 | 0.002 | 0 | 455 |
+| GEOM + ADAPT (92 fights, cut by a restart) | 0.014 | 0.000 | 0 | 363 |
+All negative. A 2-fight trace of the GEOM agent shows zero attack presses, guard in 47% of steps, and a mean distance
+of 5.2 m. Its danger map is right (H27 smoke test), but the planner's value (damage dealt - risk x damage taken,
+minus costs and spacing terms) then finds guarding at range best, and the agent bleeds chip damage until it dies.
+The robustness baseline on boss-9 variants (agent learning during 10 fights, 3 seeds; original boss 9: damage 0.67,
+10/24 wins):
+| variant | old | ADAPT + caution |
+|---|---|---|
+| 1 | 0.20 (0/30) | 0.04 |
+| 2 | 0.49 (5/30) | 0.08 |
+| 3 | 0.20 (0/30) | 0.06 |
+This is Aryan's point in numbers: small moveset changes cut damage by 30-70%. Changing beliefs alone does not help,
+because the decision rule on top is fragile. A smoke test scored the planner's chosen-action value against the
+return it actually got over the next 1.5 s: rms error ~190 HP, against ~100 for a 2-fight TD learner.
+
+## H28: train on many bosses, not one (domain randomisation, ARENA_VARMIX=1)
+Humans meet a new boss having fought dozens. The arena now draws a fresh variant every fight (reset carries var;
+variants >= 100 for training; 1-99 held out). Test: a2b9 models + 40 randomised fights, then 10 fights on each of the
+held-out variants 1-3 and the original, against the same models without randomised training.
+
+## H29: dual system, a habit learner arbitrated by reliability (arena3d/habit.py, LP_HABIT=1)
+Model-based planning alone has no way to notice that its value is miscalibrated. A model-free system (Daw, Niv & Dayan
+2005) runs next to it: linear SARSA(lambda) over features that name no move (distance band x swing phase, where the
+swing phase comes from my own strike-time estimate: no swing / > 0.6 s / 0.3-0.6 / < 0.3 / active or after; plus HP
+and stamina flags), crossed with 11 action kinds. Reward per 0.1 s = damage dealt - risk x damage taken. Choice =
+(1 - beta) x planner value + beta x habit value, with beta = e_planner / (e_planner + e_habit) from running mean
+squared prediction errors (the planner's chosen value against the realised 1.5 s return; the habit's TD error), once
+the habit has had 300 updates; beta is capped at 0.8. Running: boss-9 -> boss-10 transfer with the habit, and
+randomised boss-9 training with the habit.
