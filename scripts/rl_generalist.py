@@ -65,6 +65,22 @@ def feats(o, prev):
 
 
 TAU = os.environ.get("RL_TAU") == "1"
+# H33: perception gap proxy. The generalist reads exact engine bones; a pose net reads them with error (H17c: distance
+# MAE 0.64 m, clock MAE 0.5 s on the old arena). RL_PNOISE = sigma (m) of per-keypoint noise, growing with distance
+# (sigma * (1 + d/5), like pixels), plus a per-fight bias of the same size and RL_PDROP = share of frames where the
+# detector fails and the last reading is held.
+PNOISE = float(os.environ.get("RL_PNOISE", 0)); PDROP = float(os.environ.get("RL_PDROP", 0)); _PST = {}
+
+def perceive(o, rng, key=0, new=False):
+    if not PNOISE and not PDROP: return o
+    st = _PST.setdefault(key, {})
+    if new or "bias" not in st: st["bias"] = rng.normal(0, PNOISE, 3); st["last"] = None
+    if st["last"] is not None and rng.random() < PDROP:
+        o["boss_bones"], o["blade"] = st["last"]; return o
+    d = float(np.linalg.norm(np.subtract(o["boss_xy"], o["player_xy"]))); sg = PNOISE * (1 + d / 5)
+    n = lambda q: [float(q[k] + st["bias"][k] + rng.normal(0, sg)) for k in range(3)]
+    o["boss_bones"] = [n(q) for q in o["boss_bones"]]; o["blade"] = [n(q) for q in o["blade"]]
+    st["last"] = (o["boss_bones"], o["blade"]); return o
 NF = 8 * 3 + 9 + 3 + 2 + len(STATES) + 8 + (6 if TAU else 0)
 
 
@@ -88,7 +104,7 @@ def worker(conn, wid, boss, port, embs, seed):
         for attempt in range(5):
             try:
                 if ep % 150 == 0 or attempt > 0: start()
-                ep += 1; o = g.reset(int(seed * 100000 + ep)); fs = feats(o, None)
+                ep += 1; o = perceive(g.reset(int(seed * 100000 + ep)), rng, new=True); fs = feats(o, None)
                 return o, [fs] * STACK
             except (ConnectionError, OSError, ValueError, AttributeError, KeyError):     # KeyError: arena sent an error reply
                 continue
@@ -98,7 +114,7 @@ def worker(conn, wid, boss, port, embs, seed):
         cmd, a = conn.recv()
         if cmd == "close": g.close(); break
         if cmd == "obs": conn.send(np.concatenate(st)); continue
-        try: o2 = g.step(int(a), 3)
+        try: o2 = perceive(g.step(int(a), 3), rng)
         except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
             o, st = reset(); conn.send((np.concatenate(st), 0.0, True, None)); continue
         r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - KH * (o["player_hp"] - o2["player_hp"]) / 100
@@ -194,11 +210,11 @@ def evaluate(a):
     g = GodotArena(port=a.port, boss=a.boss, movie=a.movie or None); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
     rng = np.random.default_rng(a.seed); out = []; tf = open(a.trace, "w") if a.trace else None
     for k in range(a.episodes):
-        o = g.reset(1000 * a.seed + 3000 + k); S = [feats(o, None)] * STACK
+        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); S = [feats(o, None)] * STACK
         while not o["done"]:
             with torch.no_grad(): lg, _ = net(torch.from_numpy(np.concatenate(S))[None])
             act = int(torch.distributions.Categorical(logits=lg[0]).sample())
-            o2 = g.step(act, 3)
+            o2 = perceive(g.step(act, 3), rng)
             if a.trace:                    # same telemetry as LP_TRACE, so exchange_sheets.py works on the generalist
                 tf.write(json.dumps(dict(seed=1000 * a.seed + k, step=k, d=round(float(np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"]))), 2),
                     si=round(o.get("strike_in", 99), 2), boss=o["boss_move"], me=o["player_state"], pt=o["player_t"], act=act,

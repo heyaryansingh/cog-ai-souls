@@ -1286,3 +1286,20 @@ learner does nothing in 500 fights. What carries over is the prior (spacing, dod
 The uniformly x1.4 boss stays unbeaten even with 776 fights of online learning, and the duelist body (faster attacks,
 longer i-frames) also scores 0/20 there. It may be beyond what the bodies can do (recovery windows shorter than any
 punish). An oracle check on that variant is needed before calling it an agent failure.
+
+## H33: the perception gap (review item 6), first step: a noise model of a pose detector (Dec 2)
+
+`RL_PNOISE` (per-keypoint noise in m, growing with distance as sigma x (1 + d/5), plus a per-fight bias of the same
+size) and `RL_PDROP` (share of frames where the detector fails and the last reading is held). This is a proxy for a
+real arena-v2 pose net, not one: the H17c detector (old arena) had 0.64 m distance error. gen8 on held-out boss 10 v1, with 10% drops:
+
+| keypoint noise | dmg | wins |
+|---|---|---|
+| none (exact bones) | 0.82 | 14/30 |
+| 0.05 m | 0.65 | 5/20 |
+| 0.15 m | 0.40 | 1/20 |
+| 0.30 m | 0.32 | 0/20 |
+
+Like the planner in H23, the generalist trained on exact state is brittle to perceived state. gen9 (running) trains
+with sigma 0.15 m and 10% drops from gen8, the H23 lesson: learn from the stream you will see. After that, train a pose net
+on arena-v2 renders and replace the noise model with its real errors.
