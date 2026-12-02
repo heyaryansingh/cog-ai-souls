@@ -10,3 +10,5 @@
 {"boss": 10, "var": 1, "emb": "greatsword", "episodes": 30, "dmg": 0.651, "wins": 9, "deaths": 21}
 {"boss": 10, "var": 1, "emb": "giant", "episodes": 30, "dmg": 0.789, "wins": 18, "deaths": 12}
 {"boss": 10, "var": 1, "emb": "duelist", "episodes": 30, "dmg": 0.619, "wins": 3, "deaths": 27}
+{"boss": 10, "var": 9004, "emb": "knight", "episodes": 30, "dmg": 0.076, "wins": 0, "deaths": 30}
+{"boss": 10, "var": 9005, "emb": "knight", "episodes": 30, "dmg": 0.59, "wins": 1, "deaths": 29}

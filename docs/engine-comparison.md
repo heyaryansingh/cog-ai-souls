@@ -1233,3 +1233,30 @@ Reading:
 - Still not human: heals in range 55-73%; rolls at the last instant.
 - Next: widen the speed range in training (x0.6-1.5), add a cost for healing within reach of a winding-up boss, and run
   deaths-to-first-win on boss 9 with online fine-tuning.
+
+## H31d: gen7 = gen6 + a wide range of swing speeds (x0.6-1.5 per move) + a cost for healing in range (Dec 2)
+
+Init gen6, boss 10, `ARENA_WIDE=1`, `RL_KHEAL=1`, 4M steps (it crashed at 0.88M when the disk filled with movie frames,
+then resumed from that checkpoint). Held-out cells use the normal-range variants 1-3, as before; 30 fights each.
+
+| cell | gen6 dmg / wins | gen7 dmg / wins |
+|---|---|---|
+| boss 10 v0 | 0.87 / 18 | 0.89 / 18 |
+| v1 | 0.90 / 18 | 0.85 / 18 |
+| v2 | 0.75 / 3 | **0.80 / 17** |
+| v3 | 0.84 / 16 | 0.80 / 19 |
+| x0.7 slower | 0.92 / 24 | 0.97 / 26 |
+| scrambled strings | 0.83 / 18 | 0.85 / 20 |
+| x1.4 faster | 0.27 / 0 | 0.21 / 0 |
+| x1.7 faster (new) | 0.08 / 0 | 0.06 / 0 |
+| x0.5 slower (new) | 0.59 / 1 | 0.58 / 2 |
+| giant / greatsword / duelist | 0.79 / 18, 0.65 / 9, 0.62 / 3 | 0.78 / 15, 0.68 / 5, **0.73 / 14** |
+| boss 9 v1 | 0.22 / 0 | 0.29 / 0 |
+
+Heals in range fell from 55-73% to 28-45%. But even with speeds up to x1.5 per move in training, **an all-moves x1.4
+boss still beats it every time**, and so does an all-moves x0.5 boss. Its rolls stay pinned to the strike (median lead
+-0.03 s), whatever the tempo. It seems to have learned a fixed pose-to-roll timing, not to read the swing.
+
+H31e (running, gen8): give it **tau**, the time to contact (distance / closing speed) of the boss's hand, blade base and
+blade tip. Lee (1976) showed people time interceptions and collisions from tau, an optical variable that stays correct
+when an approach speeds up. It is label-free, so it works for any boss. New inputs start with zero weights on gen7.

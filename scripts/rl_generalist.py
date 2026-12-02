@@ -56,10 +56,16 @@ def feats(o, prev):
     x += [float(o["player_state"] == st) for st in STATES]
     x += [min(o["player_t"], 60) / 30, o["stamina"] / 100, o["player_hp"] / 100, o["flasks"] / 4,
           o["boss_hp"] / o["boss_hp_max"], float(o["phase"] == 2), (13.5 - float(np.linalg.norm(p))) / 13.5, float(o["boss_stun"] > 0)]
+    if TAU:     # H31e: time to contact, tau = distance / closing speed (Lee 1976), for hand, blade base and tip. Humans time
+        for i in (1, 6, 7):  # interceptions from tau, which stays right when a swing speeds up; gen7 timed rolls from pose
+            dn = float(np.hypot(pts[i][0] - p[0], pts[i][2] - p[1])); dp = float(np.hypot(ppts[i][0] - p[0], ppts[i][2] - p[1]))
+            v = (dp - dn) / 0.1; tau = dn / v if v > 0.3 else 9.0
+            x += [min(tau, 2.0) / 2.0, float(v > 0.3)]
     return np.array(x, np.float32)
 
 
-NF = 8 * 3 + 9 + 3 + 2 + len(STATES) + 8
+TAU = os.environ.get("RL_TAU") == "1"
+NF = 8 * 3 + 9 + 3 + 2 + len(STATES) + 8 + (6 if TAU else 0)
 
 
 def worker(conn, wid, boss, port, embs, seed):
@@ -128,7 +134,13 @@ def train(a):
     for c in pipes: c.send(("obs", None))
     obs = np.stack([c.recv() for c in pipes])
     net = Net(obs.shape[1]); opt = torch.optim.Adam(net.parameters(), lr=3e-4)
-    if a.init and os.path.exists(a.init): net.load_state_dict(torch.load(a.init))
+    if a.init and os.path.exists(a.init):
+        sd = torch.load(a.init); w = sd["body.0.weight"]; want = net.state_dict()["body.0.weight"].shape[1]
+        if w.shape[1] != want:          # new per-frame features appended (e.g. tau): zero weights for them, old ones kept
+            old = w.shape[1] // STACK; new = want // STACK; w2 = torch.zeros(w.shape[0], want)
+            for k in range(STACK): w2[:, k * new:k * new + old] = w[:, k * old:(k + 1) * old]
+            sd["body.0.weight"] = w2
+        net.load_state_dict(sd)
     T = a.rollout; E = a.envs; total = 0; t0 = time.time(); hist = []; upd = 0
     os.makedirs(os.path.dirname(a.out), exist_ok=True); logf = open(a.out + ".log.jsonl", "a")
     while total < a.steps:
@@ -142,7 +154,10 @@ def train(a):
             res = [c.recv() for c in pipes]
             obs = np.stack([x[0] for x in res]); B["r"][t] = [x[1] for x in res]; B["d"][t] = [x[2] for x in res]
             for x in res:
-                if x[3] is not None: hist.append(x[3])
+                if x[3] is not None:
+                    hist.append(x[3])
+                    if os.environ.get("RL_EPLOG"):      # per-episode log (deaths-to-first-win)
+                        open(os.environ["RL_EPLOG"], "a").write(json.dumps(dict(ep=len(hist), step=total, **x[3])) + "\n")
         total += T * E
         with torch.no_grad(): _, vl = net(torch.from_numpy(obs))
         adv = np.zeros((T, E), np.float32); last = np.zeros(E, np.float32); nv = vl.numpy()
