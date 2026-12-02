@@ -903,3 +903,40 @@ I fixed two flaws in the coach loop. It retired rules after one fight on, so ret
 3 fights on and 3 off. The prompt now says that effects are noisy and that rules which never fire need their
 conditions fixed.
 Next: train from scratch on boss 10 (3 seeds x 60 fights), with the coach vs without.
+
+## H26: beliefs that can be overturned (Aryan, Dec 1: "minor changes in the boss's moveset shouldn't mean it gets
+## no damage or wins. if this happens change the model and learning architecture")
+Diagnosis of the 10/24 -> 0/24 collapse: the hit model is a count table per (move, clock, distance, bearing) that never
+forgets and is refreshed only between fights. Hundreds of boss-9 slices that missed at 1.6 m outvote a handful that
+hit, and the agent keeps standing there for the rest of the fight.
+Change (LP_ADAPT=1): Pearce-Hall associability per move (alpha tracks |outcome - predicted p|). A confident wrong
+prediction (surprise > 0.7) discounts that move's evidence by (1 - alpha), at least to 30%, and refreshes its table
+mid-fight. Surprises across >= 3 moves within the last 6 trigger a change point: the boss as a whole changed, so every
+table is discounted to 60%. Recency weighting (x0.97 per fight) and an optional caution bonus where evidence is thin
+(LP_ADAPT_UNC: Beta upper quantile).
+Result, boss-9 models -> 40 fights on boss 10 (3 seeds):
+| | damage first 10 | damage last 10 | fight length (steps) |
+|---|---|---|---|
+| old architecture | 0.076 | 0.115 | 257 |
+| ADAPT + caution (UNC=1) | 0.027 | **0.000** | 1043, rising to timeouts |
+The agent stopped dying quickly but also stopped attacking. Once every table was discounted, every cell near the boss
+was uncertain, so the cautious estimate made everything look dangerous. Flexible beliefs alone gave a coward, not
+intelligence. A no-caution arm (UNC=0) is running.
+
+## H27: read the weapon, not the move label (LP_GEOM=1)
+The deeper problem is that a per-move table cannot generalise: a changed move must be learned again, one hit at a
+time. A human reads the swing itself. Two learned parts:
+1. Weapon paths: every time the boss swings, record where its weapon (hand -> axe tip, from the boss's bones) is at
+   each clock bin in the boss's frame, and how fast the tip moves. This is seen on every swing, hit or miss.
+2. Contact model, shared by every move and boss: online logistic p(hit this step | closest approach of the weapon
+   segment to my body, tip speed), trained on every vulnerable step.
+Imagination blends each move's own table with the geometric prediction, weighted by the cell's direct evidence n:
+p = (n * p_table + 10 * p_geom) / (n + 10).
+3-fight smoke test (boss-9 model on boss 10): the geometric model learned from 350 steps. It predicts the slice hits
+at 1.6 m and 2.5 m (0.92 at its swing bins; the boss-9 table said ~0). Before and after the swing it predicts ~0,
+which is the punish window, and idle and walk read as safe. A changed move needs its weapon path seen once.
+Running: boss-9 models -> boss 10 with GEOM, and with GEOM + ADAPT (3 seeds x 40 fights). Robustness benchmark on
+boss-9 variants (ARENA_VAR=1..3: each move's speed x0.8-1.25, lunge x0.7-1.4, damage x0.8-1.2, delays changed,
+strings reversed or extended) running for the old and the ADAPT arms; GEOM to follow.
+Fairness note: a scripted player with oracle timing (scripts/oracle_v2.py) survives boss 9 well but deals little to
+either boss (0.05). The script punishes too rarely to test fairness, so the probe is inconclusive and needs work.
