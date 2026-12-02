@@ -24,6 +24,7 @@ var ROLL_I0 := 2
 var ROLL_I1 := 14
 var ROLL_DIST := 3.4
 var EMB := "knight"
+var VAR := 0                        # boss variant seed (0 = none): minor moveset changes for the robustness test (H26)
 var ATK_SPD := 1.0                  # attack animation speed multiplier
 var DMG_P := 1.0                    # my damage / stance multiplier
 var ST_COST := 1.0                  # stamina cost multiplier
@@ -155,6 +156,7 @@ func _ready():
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
             elif kv[0] == "emb": EMB = kv[1]
+            elif kv[0] == "var": VAR = int(kv[1])
             if kv[0] == "boss" and kv[1] in ["9", "10"]: STOMP = true
             if kv[0] == "boss" and kv[1] == "10": REALHB = true
             if kv[0] == "boss" and kv[1] in ["8", "9", "10"]:
@@ -173,6 +175,14 @@ func _ready():
     if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
     if NOREAD:
         MOVES["slice"]["loops"] = 2; MOVES["chop"]["loops"] = 2
+    if VAR > 0:     # minor moveset changes: each move's speed, lunge, damage and delay are perturbed, strings reshuffled
+        var vr := RandomNumberGenerator.new(); vr.seed = VAR
+        for m in MOVES:
+            MOVES[m]["speed"] = float(MOVES[m]["speed"]) * vr.randf_range(0.8, 1.25)
+            MOVES[m]["lunge"] = float(MOVES[m]["lunge"]) * (vr.randf_range(0.7, 1.4) if float(MOVES[m]["lunge"]) > 0 else 1.0)
+            MOVES[m]["dmg"] = float(MOVES[m]["dmg"]) * vr.randf_range(0.8, 1.2)
+            if MOVES[m].has("delay"): MOVES[m]["delay"] = int(MOVES[m]["delay"] * vr.randf_range(0.5, 1.6))
+            elif vr.randf() < 0.25: MOVES[m]["delay"] = vr.randi_range(8, 20)
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
@@ -194,6 +204,12 @@ func _ready():
     if mode == "train":
         Engine.max_fps = 0
     if mode == "human": human_start()
+    if VAR > 0:
+        var vr2 := RandomNumberGenerator.new(); vr2.seed = VAR * 7 + 1
+        for pool in [STRINGS_NEAR, STRINGS_MID]:
+            for st in pool:
+                if st.size() > 1 and vr2.randf() < 0.5: st.reverse()
+                if vr2.randf() < 0.2: st.append(pool[vr2.randi() % pool.size()][0])
 
 # ---------------------------------------------------------------- world
 func mat(c: Color, rough := 0.9) -> StandardMaterial3D:

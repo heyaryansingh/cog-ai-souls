@@ -68,6 +68,7 @@ def convert(o):
                 player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
                 player_act_t=int(o["player_t"]), free=bool(o["free"]), stamina=float(o["stamina"]), flasks=int(o["flasks"]),
                 t=int(o["t"]), phase=o["phase"] == 2,
+                blade3=o.get("blade") if VISION is None else None, hand3=o["boss_bones"][1] if VISION is None and o.get("boss_bones") else None,
                 boss_loco=((mv if VISION is not None else o["boss_move"]) in LOCO) if inst is None else inst[0] == "loco")
 
 
@@ -89,6 +90,7 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
     if co is not None: co.bhp_max = float(o["boss_hp_max"]); co.start_fight()
     if VISION is not None: VISION.reset(); VISION.capture(g)
     oo = convert(o); pl.o_prev = None
+    if os.environ.get("LP_ADAPT") == "1" and not scout: wm.forget()      # H26: recency weighting
     wm.cur = None; wm._press = None; wm.refresh()          # (fixed Dec 1: was only run when LP_GRU was set)
     if GM is not None: GM.reset(); wm.gru_next = None
     pl.bhp, pl.dmg_t = oo["boss_hp"], 0

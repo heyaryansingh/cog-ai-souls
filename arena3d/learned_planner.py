@@ -62,6 +62,9 @@ def _rot(v, a):
 ACLOCK = os.environ.get("LP_ACLOCK", "0") == "1"
 READ2 = os.environ.get("LP_READ", "0") == "2"
 READ = os.environ.get("LP_READ", "0") in ("1", "2")
+GEOM = os.environ.get("LP_GEOM", "0") == "1"            # H27: weapon-geometry contact model shared across moves
+ADAPT = os.environ.get("LP_ADAPT", "0") == "1"          # H26: surprise-gated belief revision
+ADAPT_UNC = float(os.environ.get("LP_ADAPT_UNC", 0))     # H26: caution bonus where hit evidence is thin
 
 
 class WorldModel:
@@ -98,13 +101,17 @@ class WorldModel:
         c.setdefault("ta", []).append(int(round(float(o.get("boss_anim_t") or 0.0) * 30.0 / self.dt)))
         if ACLOCK: tau = c["ta"][-1]
         if ACLOCK: self._log_read(o, o_prev, c)
+        if GEOM and o.get("blade3") is not None and tau < NT * self.tb: self._blade_log(a, tau, o, o_prev)
         if o_prev is not None:
             hit = o["player_hp"] < o_prev["player_hp"] - 0.5 and o_prev["player_act"] != HEAL
-            vuln = not (o_prev["player_act"] == ROLL and 1 <= o_prev["player_act_t"] <= 14) and o_prev["player_act"] != GUARD
+            i0_, i1_ = getattr(self, "ifr", (1, 14))
+            vuln = not (o_prev["player_act"] == ROLL and i0_ <= o_prev["player_act_t"] <= i1_) and o_prev["player_act"] != GUARD
             if vuln and not c["hit"] and tau < NT * self.tb:
                 rel = _rot(o_prev["player_xy"] - o_prev["boss_xy"], -o_prev["boss_yaw"])
                 k = (a, min(tau // self.tb, NT - 1), min(int(np.linalg.norm(rel) / DB), ND - 1),
                      int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB)
+                if ADAPT: self._surprise(a, k, hit)
+                if GEOM and o_prev.get("blade3") is not None: self._contact_learn(o_prev, o, hit)
                 self.hn.setdefault(a, np.zeros((NT, ND, AB)))[k[1:]] += 1
                 if getattr(self, "tom", None) is not None: self.tom.obs_hit(a, k[1], k[2], k[3], hit)
                 if hit:
@@ -112,6 +119,102 @@ class WorldModel:
                     s = self.dmg.setdefault(a, [0.0, 0]); s[0] += o_prev["player_hp"] - o["player_hp"]; s[1] += 1
             if hit: c["hit"] = True
             self._log_body(o, o_prev)
+
+    # -- H27: weapon geometry -----------------------------------------------------------------------------------
+    @staticmethod
+    def _bframe(q, o):
+        """World 3D point (x, y up, z) -> boss frame (forward/side in the planner's 2D convention, height)."""
+        r = _rot(np.array([q[0] - o["boss_xy"][0], q[2] - o["boss_xy"][1]]), -o["boss_yaw"]); return np.array([r[0], r[1], q[1]])
+
+    def _blade_log(self, a, tau, o, op):
+        """Where this move's weapon (hand -> tip) is at each clock bin, in the boss's frame. Seen every time the boss
+        swings, whether or not it hits me: a new or changed move needs its weapon path seen once, not dozens of hits."""
+        h = self._bframe(o["hand3"], o); t = self._bframe(o["blade3"][1], o)
+        sp = 0.0
+        if op is not None and op.get("blade3") is not None:
+            sp = float(np.linalg.norm(np.subtract(o["blade3"][1], op["blade3"][1]))) / max(self.dt, 1)
+        L = self.__dict__.setdefault("blib", {}).setdefault(a, {}); b = min(tau // self.tb, NT - 1)
+        e = L.setdefault(b, [np.zeros(3), np.zeros(3), 0.0, 0])
+        w = 1.0 / (e[3] + 1) if e[3] < 20 else 0.05                     # running mean, recency-weighted after 20
+        e[0] = e[0] + w * (h - e[0]); e[1] = e[1] + w * (t - e[1]); e[2] += w * (sp - e[2]); e[3] += 1
+
+    @staticmethod
+    def _seg_body(hd, tp, rel):
+        """Closest approach of the hand->tip segment to my body (vertical, 0.3-1.6 m) standing at rel."""
+        best = 9.0
+        for u in np.linspace(0, 1, 7):
+            q = hd + u * (tp - hd); hz = float(np.hypot(q[0] - rel[0], q[1] - rel[1]))
+            vz = max(0.0, 0.3 - q[2], q[2] - 1.6); best = min(best, float(np.hypot(hz, vz)))
+        return best
+
+    def _cfeat(self, dseg, sp):
+        return np.array([1.0, dseg, dseg * dseg, min(sp, 1.0), min(sp, 1.0) * dseg])
+
+    def _contact_learn(self, op, o, hit):
+        """Online logistic contact model: p(hit this step | blade distance to my body, blade speed). Shared by every
+        move and every boss: what makes a swing hurt, not which swing it is."""
+        rel = _rot(op["player_xy"] - op["boss_xy"], -op["boss_yaw"])
+        ds = []
+        for q in (op, o):
+            if q.get("blade3") is None: continue
+            ds.append(self._seg_body(self._bframe(q["hand3"], op), self._bframe(q["blade3"][1], op), rel))
+        if not ds: return
+        sp = float(np.linalg.norm(np.subtract(o["blade3"][1], op["blade3"][1]))) / max(self.dt, 1) if o.get("blade3") is not None else 0.0
+        x = self._cfeat(min(ds), sp)
+        w = self.__dict__.setdefault("cw", np.array([-3.0, -2.0, 0.0, 2.0, 0.0]))
+        p = 1.0 / (1.0 + np.exp(-float(x @ w)))
+        lr = 0.05 * (4.0 if hit else 1.0)                                # hits are rare: weight them up
+        self.cw = w + lr * (float(hit) - p) * x
+        self.__dict__.setdefault("cn", 0); self.cn += 1
+
+    def p_geom(self, a, tau, rel):
+        L = getattr(self, "blib", {}).get(a); w = getattr(self, "cw", None)
+        if L is None or w is None or getattr(self, "cn", 0) < 200: return None
+        e = L.get(min(tau // self.tb, NT - 1))
+        if e is None: return None
+        x = self._cfeat(self._seg_body(e[0], e[1], rel), e[2])
+        return 1.0 / (1.0 + np.exp(-float(x @ w)))
+
+    def _surprise(self, a, k, hit):
+        """H26 (Aryan, Dec 1: "minor changes in the boss's moveset shouldn't mean it gets no damage ... change the model
+        and learning architecture"): beliefs that can be overturned. Count tables never forget, so a boss that changes
+        (boss 9 -> 10: the slice now connects at 1.6 m) stays "safe" in the model for hundreds of observations.
+        Pearce-Hall associability / change-point inference: per move, alpha tracks recent surprise |outcome - p|.
+        A surprising outcome discounts that move's old evidence by (1 - alpha) and refreshes its table at once (within
+        the fight); surprise across many moves (the boss as a whole changed) discounts every table."""
+        t = self.tab.get(a); p = float(t[k[1:]]) if t is not None else 0.05
+        sp = abs(float(hit) - p); A = self.__dict__.setdefault("assoc", {})
+        al = A.get(a, 0.2); al = 0.85 * al + 0.15 * sp; A[a] = al
+        if sp > 0.7 and al > 0.15:                       # a confident prediction was just wrong
+            keep = max(0.3, 1.0 - al)
+            if a in self.hn: self.hn[a] *= keep
+            if a in self.hh: self.hh[a] *= keep
+            self.__dict__.setdefault("n_surprise", 0); self.n_surprise += 1
+            self._refresh_one(a)
+            g = self.__dict__.setdefault("g_surp", []); g.append(a); del g[:-6]
+            if len(set(g)) >= 3 and len(g) >= 6:          # change point: several moves surprised me recently
+                for b in list(self.hn): self.hn[b] *= 0.6
+                for b in list(self.hh): self.hh[b] *= 0.6
+                self.g_surp = []; self.__dict__.setdefault("n_change", 0); self.n_change += 1
+                self._refresh_tab()
+
+    def _refresh_one(self, a):
+        n = self.hn.get(a); h = self.hh.get(a, np.zeros_like(n)) if n is not None else None
+        if n is None: return
+        ns = gaussian_filter(n, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap"))
+        hs = gaussian_filter(h, (1.0, 1.0, 0.7), mode=("nearest", "nearest", "wrap"))
+        self.tab[a] = (hs + 0.05 * 0.5) / (ns + 0.5)
+        if ADAPT_UNC > 0:   # caution where evidence is thin: Beta upper quantile (new or just-revised situations)
+            pm = self.tab[a]; self.tab[a] = np.minimum(1.0, pm + ADAPT_UNC * np.sqrt(pm * (1 - pm) / (ns + 2)))
+        self.__dict__.setdefault("_strike", {}).pop(a, None)
+
+    def forget(self, g=None):
+        """Recency weighting between fights (H26): old evidence fades at rate g per fight."""
+        g = float(os.environ.get("LP_FORGET", 0.97)) if g is None else g
+        for b in self.hn: self.hn[b] *= g
+        for b in self.hh: self.hh[b] *= g
+        for ctx_, c in self.trans.items():
+            for m in c: c[m] *= g
 
     def _log_read(self, o, op, c):
         """Theory of mind about my rolls (H6, LP_READ): does the boss hold its swing when it sees me roll? Per move and
@@ -230,6 +333,8 @@ class WorldModel:
             if pt is not None: self.tab[a] = (hs + tom.k * pt) / (ns + tom.k)     # H11: borrowed from similar bosses
             elif self.pool is not None: self.tab[a] = (hs + k * self.pool) / (ns + k)
             else: self.tab[a] = (hs + 0.05 * 0.5) / (ns + 0.5)      # weak prior 5% where unseen
+            if ADAPT_UNC > 0 and pt is None:
+                pm = self.tab[a]; self.tab[a] = np.minimum(1.0, pm + ADAPT_UNC * np.sqrt(pm * (1 - pm) / (ns + 2)))
         if tom is not None:
             for a in tom.known_moves() - set(sm):
                 pt = tom.prior_tab(a)
@@ -242,10 +347,16 @@ class WorldModel:
     def p_hit(self, a, tau, rel):
         t = self.tab.get(a)
         if t is None: t = getattr(self, "pool", None)
-        if t is None: return 0.02
         d = float(np.hypot(rel[0], rel[1]))
-        if d / DB >= ND: return 0.0
-        return float(t[min(tau // self.tb, NT - 1), int(d / DB), int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB])
+        pg = self.p_geom(a, tau, rel) if GEOM else None
+        if t is None: return pg if pg is not None else 0.02
+        if d / DB >= ND: return 0.0 if pg is None else pg
+        ib = (min(tau // self.tb, NT - 1), int(d / DB), int((np.arctan2(rel[1], rel[0]) + np.pi) / (2 * np.pi) * AB) % AB)
+        pt = float(t[ib])
+        if pg is None: return pt
+        # H27: blend the move's own table with the geometric prediction by how much direct evidence the cell has
+        n = float(self.hn[a][ib]) if a in self.hn else 0.0; k = float(os.environ.get("LP_GEOM_K", 10))
+        return (n * pt + k * pg) / (n + k)
 
     def sample_next(self, prev, d, uc, prev2=None, first=False):
         ctx = (prev, int(d > 2.5) + int(d > 5.0), uc)
