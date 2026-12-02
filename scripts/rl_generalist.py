@@ -34,6 +34,9 @@ KH = float(os.environ.get("RL_KH", 6)); KDEATH = float(os.environ.get("RL_KDEATH
 # a dodge or block through a swing feels good (RL_KDODGE per event), and hanging back is not playing (RL_KFAR per 0.1 s
 # beyond 5 m). Both are small next to damage.
 KDODGE = float(os.environ.get("RL_KDODGE", 0)); KFAR = float(os.environ.get("RL_KFAR", 0))
+# gen7: gen6 healed within reach of a winding-up boss 55-73% of the time; pros heal at range after a string. A small cost
+# for starting a flask within 3 m while a swing is coming (strike in < 1 s), RL_KHEAL.
+KHEAL = float(os.environ.get("RL_KHEAL", 0))
 
 
 def feats(o, prev):
@@ -79,7 +82,7 @@ def worker(conn, wid, boss, port, embs, seed):
                 if ep % 150 == 0 or attempt > 0: start()
                 ep += 1; o = g.reset(int(seed * 100000 + ep)); fs = feats(o, None)
                 return o, [fs] * STACK
-            except (ConnectionError, OSError, ValueError, AttributeError):
+            except (ConnectionError, OSError, ValueError, AttributeError, KeyError):     # KeyError: arena sent an error reply
                 continue
         raise RuntimeError("arena failed 5 times")
     o, st = reset()
@@ -93,6 +96,8 @@ def worker(conn, wid, boss, port, embs, seed):
         r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - KH * (o["player_hp"] - o2["player_hp"]) / 100
         ev = o2.get("events", {}) or {}
         r += KDODGE * (("dodged" in ev) + 0.5 * ("blocked" in ev)) - KFAR * (np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"])) > 5)
+        if KHEAL and o2["player_state"] == "heal" and o["player_state"] != "heal" and o.get("strike_in", 99) < 1.0 \
+                and np.linalg.norm(np.subtract(o["boss_xy"], o["player_xy"])) < 3: r -= KHEAL
         info = None
         if o2["done"]:
             r += 5.0 if o2["outcome"] == "win" else (-KDEATH if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too

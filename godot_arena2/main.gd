@@ -208,8 +208,9 @@ func apply_variant(v: int):
     MOVES = MOVES_BASE.duplicate(true); STRINGS_NEAR = SN_BASE.duplicate(true); STRINGS_MID = SM_BASE.duplicate(true)
     if v <= 0: return
     if v >= 9000:   # beyond the training range (review): 9001 all swings x1.4 faster, 9002 x0.7 slower, 9003 strings shuffled
-        if v == 9001 or v == 9002:
-            for m in MOVES: MOVES[m]["speed"] = float(MOVES[m]["speed"]) * (1.4 if v == 9001 else 0.7)
+        if v == 9001 or v == 9002 or v == 9004 or v == 9005:     # 9004 x1.7 and 9005 x0.5: beyond even the wide range
+            var sm := {9001: 1.4, 9002: 0.7, 9004: 1.7, 9005: 0.5}
+            for m in MOVES: MOVES[m]["speed"] = float(MOVES[m]["speed"]) * float(sm[v])
         if v == 9003:
             var vs := RandomNumberGenerator.new(); vs.seed = 9003
             var allm := ["slice", "chop", "spin", "stab", "leap", "whirl"]
@@ -218,8 +219,9 @@ func apply_variant(v: int):
                     for i in st.size(): st[i] = allm[vs.randi() % allm.size()]
         return
     var vr := RandomNumberGenerator.new(); vr.seed = v
+    var wide := v >= 200000      # H31d: wide variants, speed x0.6-1.5 per move (gen6 failed on x1.4 swings)
     for m in MOVES:
-        MOVES[m]["speed"] = float(MOVES[m]["speed"]) * vr.randf_range(0.8, 1.25)
+        MOVES[m]["speed"] = float(MOVES[m]["speed"]) * (vr.randf_range(0.6, 1.5) if wide else vr.randf_range(0.8, 1.25))
         MOVES[m]["lunge"] = float(MOVES[m]["lunge"]) * (vr.randf_range(0.7, 1.4) if float(MOVES[m]["lunge"]) > 0 else 1.0)
         MOVES[m]["dmg"] = float(MOVES[m]["dmg"]) * vr.randf_range(0.8, 1.2)
         if MOVES[m].has("delay"): MOVES[m]["delay"] = int(MOVES[m]["delay"] * vr.randf_range(0.5, 1.6))
