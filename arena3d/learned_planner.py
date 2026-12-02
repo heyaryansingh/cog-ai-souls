@@ -653,11 +653,16 @@ class LearnedPlanner:
                      hp=o["player_hp"], stamina=o.get("stamina", 100.0), near_wall=float(np.linalg.norm(o["player_xy"])) > 11.0,
                      behind=abs(side) > 110, boss_hp=o["boss_hp"] / max(getattr(co, "bhp_max", 1500.0), 1.0) if co is not None else 1.0)
         mbv = list(vals)
-        if hb is not None:                      # H29: arbitrate between the planner and the habit by reliability
+        if hb is not None and os.environ.get("LP_HABIT_MODE", "resid") == "arb":   # H29 v1: arbitration (took over; negative)
             b_ = hb.beta()
             if b_ > 0:
                 qv = hb.q(f, acts, N_BUTTONS)
                 vals = [(1 - b_) * v_ + b_ * q_ for v_, q_ in zip(vals, qv)]
+        elif hb is not None and hb.n >= int(os.environ.get("LP_HABIT_MIN", 1500)):
+            # H29 v2: bounded residual. The habit only re-ranks: its advantage (value of an action kind minus the mean over
+            # the candidates here) is added with a fixed small weight, so it can correct the planner but never replace it
+            qv = hb.q(f, acts, N_BUTTONS); adv = qv - qv.mean(); kap = float(os.environ.get("LP_HABIT_W", 0.3))
+            vals = [v_ + kap * a_ for v_, a_ in zip(vals, adv)]
         if co is not None and co.rules:        # H24: coach advice as a soft, trust-weighted prior on action kinds
             bb = co.bias(f, acts, N_BUTTONS)
             for i in range(len(acts)): vals[i] += bb[i]
