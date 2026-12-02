@@ -995,3 +995,20 @@ squared errors across systems whose scales differ: the habit predicts near-zero 
 the planner's value (with cost and spacing terms) is not a return prediction at all. Low error came from predicting
 nothing, not from reliability. Next version: a bounded residual (the habit learns the gap between what the planner
 expected and what happened, and corrects it by at most a fixed fraction), not a takeover.
+
+### H25 result: one agent across four bodies (a2b9dr models trained as the knight; boss 9, 10 fights x 3 seeds, learning on)
+| body | damage, told i-frames | damage, learned i-frames (LP_LEARN_IFR) | wins (told / learned) |
+|---|---|---|---|
+| knight (reference, H28 v0) | 0.64 | | 9/30 |
+| duelist (short blade, fast, long roll) | 0.74 | 0.65 | 8 / 8 |
+| giant (bigger hurtbox, longer arm) | 0.55 | 0.52 | 7 / 4 |
+| greatsword (long, slow, short roll, i-frames 3-12) | 0.33 | 0.42 | 4 / 5 |
+The agent transfers to new bodies without retraining. Movement, roll displacement and reach are learned from
+experience (H22), so it degrades gracefully, and it does worst on the body whose timing differs most (the
+greatsword's slow swing and short, late i-frames). Learning the i-frames helps exactly there (0.33 -> 0.42) and costs a
+little on the duelist, whose i-frames are longer than the told window, so the told window was already safe. At 30 fights
+per cell these differences are within noise. A second test will train across bodies (randomised like H28) and test on
+a held-out body.
+Control for H28 (40 more fights on the original boss only): training damage 0.54 -> 0.62 (31 wins in 120). Its
+held-out variant tests are running; that comparison decides whether randomisation, rather than extra practice, made
+the difference.
