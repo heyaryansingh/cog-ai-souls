@@ -14,12 +14,12 @@ class GodotArena:
             if render and not movie:      # rendered frames (for vision data via shot()), no movie file
                 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", PROJECT, "--rendering-driver", "opengl3",
                        "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}",
-                       f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}", f"emb={os.environ.get('ARENA_EMB', 'knight')}", f"var={os.environ.get('ARENA_VAR', 0)}"]
+                       f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}", f"emb={os.environ.get('ARENA_EMB', 'knight')}", f"var={os.environ.get('ARENA_VAR', 0)}", f"bug={os.environ.get('ARENA_BUG', '')}"]
             elif movie:
                 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", PROJECT, "--rendering-driver", "opengl3",
-                       "--write-movie", movie, "--fixed-fps", "30", "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}", f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}", f"emb={os.environ.get('ARENA_EMB', 'knight')}", f"var={os.environ.get('ARENA_VAR', 0)}"]
+                       "--write-movie", movie, "--fixed-fps", "30", "--resolution", "960x540", "--", f"port={port}", "mode=movie", f"seed={seed}", f"boss={boss}", f"blend={blend}", f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}", f"emb={os.environ.get('ARENA_EMB', 'knight')}", f"var={os.environ.get('ARENA_VAR', 0)}", f"bug={os.environ.get('ARENA_BUG', '')}"]
             else:
-                cmd = [GODOT, "--headless", "--path", PROJECT, "--", f"port={port}", "mode=train", f"seed={seed}", f"boss={boss}", f"blend={blend}", f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}", f"emb={os.environ.get('ARENA_EMB', 'knight')}", f"var={os.environ.get('ARENA_VAR', 0)}"]
+                cmd = [GODOT, "--headless", "--path", PROJECT, "--", f"port={port}", "mode=train", f"seed={seed}", f"boss={boss}", f"blend={blend}", f"tlimit={os.environ.get('ARENA_TLIMIT', 240)}", f"emb={os.environ.get('ARENA_EMB', 'knight')}", f"var={os.environ.get('ARENA_VAR', 0)}", f"bug={os.environ.get('ARENA_BUG', '')}"]
             self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(600):
             try:

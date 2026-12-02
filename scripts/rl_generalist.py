@@ -25,6 +25,7 @@ import torch, torch.nn as nn
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STATES = ["idle", "move", "guard", "roll", "light", "heavy", "heal", "hitstun", "guardbreak"]
 NA, STACK = 54, 4
+KD = float(os.environ.get("RL_KD", 20)); KT = float(os.environ.get("RL_KT", 3))   # gen2: dealing pays more; timeouts cost (gen1 learned to run away)
 
 
 def feats(o, prev):
@@ -81,10 +82,10 @@ def worker(conn, wid, boss, port, embs, seed):
         try: o2 = g.step(int(a), 3)
         except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
             o, st = reset(); conn.send((np.concatenate(st), 0.0, True, None)); continue
-        r = 10 * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - 6 * (o["player_hp"] - o2["player_hp"]) / 100
+        r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - 6 * (o["player_hp"] - o2["player_hp"]) / 100
         info = None
         if o2["done"]:
-            r += 3.0 if o2["outcome"] == "win" else (-1.0 if o2["outcome"] == "death" else 0.0)
+            r += 5.0 if o2["outcome"] == "win" else (-2.0 if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too
             info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss)
             o, st = reset()
         else:
@@ -104,7 +105,7 @@ class Net(nn.Module):
 
 def train(a):
     torch.set_num_threads(2); torch.manual_seed(a.seed)
-    bosses = [9, 10] * (a.envs // 2) + [9] * (a.envs % 2)
+    bl = [int(x) for x in a.bosses.split(",")]; bosses = [bl[i % len(bl)] for i in range(a.envs)]
     pipes, procs = [], []
     for i in range(a.envs):
         c1, c2 = mp.Pipe(); pr = mp.Process(target=worker, args=(c2, i, bosses[i], a.port + i, ["knight", "duelist", "greatsword"], a.seed * 10 + i), daemon=True)
@@ -180,7 +181,7 @@ if __name__ == "__main__":
     ap.add_argument("--rollout", type=int, default=512); ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--ent", type=float, default=0.01)
     ap.add_argument("--port", type=int, default=27000); ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--out", default="results/rl/gen1"); ap.add_argument("--init", default="")
+    ap.add_argument("--out", default="results/rl/gen1"); ap.add_argument("--bosses", default="9,10"); ap.add_argument("--init", default="")
     ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=9); ap.add_argument("--var", type=int, default=0)
     ap.add_argument("--emb", default="knight"); ap.add_argument("--episodes", type=int, default=10); ap.add_argument("--log", default="")
     a = ap.parse_args()

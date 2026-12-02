@@ -63,6 +63,7 @@ ACLOCK = os.environ.get("LP_ACLOCK", "0") == "1"
 READ2 = os.environ.get("LP_READ", "0") == "2"
 READ = os.environ.get("LP_READ", "0") in ("1", "2")
 GEOM = os.environ.get("LP_GEOM", "0") == "1"            # H27: weapon-geometry contact model shared across moves
+GUARDST = os.environ.get("LP_GUARDST", "0") == "1"      # guard costs stamina in imagination
 TEMPO = os.environ.get("LP_TEMPO", "0") == "1"          # H30: perceive each swing's tempo (clock rate)
 ADAPT = os.environ.get("LP_ADAPT", "0") == "1"          # H26: surprise-gated belief revision
 ADAPT_UNC = float(os.environ.get("LP_ADAPT_UNC", 0))     # H26: caution bonus where hit evidence is thin
@@ -467,7 +468,7 @@ class LearnedPlanner:
         if READ and first["btn"] == ROLL and c.get("ta"):     # the boss may read my roll and hold its swing
             pr_, h_ = (wm.p_read2 if READ2 else wm.p_read)(ba, c["ta"][-1])
             if h_ > 0 and wm.rng.random() < pr_: freeze = h_
-        ntr = 0; tau0 = tau; r_now = wm.rate_now(c) if TEMPO else 1.0
+        ntr = 0; tau0 = tau; r_now = wm.rate_now(c) if TEMPO else 1.0; st_left = float(o.get("stamina", 100.0))
         for k in range(max(1, self.H // dt)):
             # boss pose
             if freeze > 0 and k >= 1:
@@ -507,6 +508,9 @@ class LearnedPlanner:
                 clk = (int(inst[3][min(tau, len(inst[3]) - 1)]) if (ACLOCK and inst is not None and len(inst) > 3 and len(inst[3])) else tau)
             ph = wm.p_hit(ba, clk, rel)
             dm = wm.mdmg.get(ba, wm.gdmg)
+            if a_now == GUARD and GUARDST:      # reviewer: imagined guard was free; blocks cost stamina, an empty bar breaks the guard
+                st_left -= (1 - hit_inst) * ph * dm * 1.3
+                if st_left < 0: a_now = NONE; vuln = True
             if a_now == GUARD: dm *= 0.25
             if vuln or a_now == GUARD:
                 taken += (1 - hit_inst) * ph * dm; hit_inst += (1 - hit_inst) * ph

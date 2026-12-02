@@ -75,7 +75,9 @@ class Habit:
         self.racc += (self.gamma ** self.k) * r; self.k += 1
         for p in self.pend: p[1] += r; p[2] += 1
         done = [p for p in self.pend if p[2] >= 15]           # the planner predicts ~1.5 s ahead
-        for p in done: self.e_mb = 0.98 * self.e_mb + 0.02 * (p[0] - p[1]) ** 2
+        for p in done:
+            self.e_mb = 0.98 * self.e_mb + 0.02 * (p[0] - p[1]) ** 2
+            q = self.__dict__.setdefault("err_kind", {}).setdefault(p[3], [0, 0.0, 0.0]); q[0] += 1; q[1] += p[0] - p[1]; q[2] += (p[0] - p[1]) ** 2
         self.pend = [p for p in self.pend if p[2] < 15]
 
     def decision(self, f, a, mb_val, nb=5):
@@ -89,7 +91,7 @@ class Habit:
             self.w += self.alpha * td * self.z; self.n += 1
             self.e_mf = 0.98 * self.e_mf + 0.02 * td * td
         self.prev = (x, qn); self.racc = 0.0; self.k = 0
-        self.pend.append([mb_val, 0.0, 0])
+        self.pend.append([mb_val, 0.0, 0, kind_of(a, nb)])
 
     def end(self):
         if self.prev is not None:

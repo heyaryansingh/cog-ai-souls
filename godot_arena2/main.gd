@@ -25,6 +25,7 @@ var ROLL_I1 := 14
 var ROLL_DIST := 3.4
 var EMB := "knight"
 var MOVES_BASE := {}; var SN_BASE := []; var SM_BASE := []
+var BUG := ""                       # planted bug for the blind test of the visual coach (analysis only)
 var VAR := 0                        # boss variant seed (0 = none): minor moveset changes for the robustness test (H26)
 var ATK_SPD := 1.0                  # attack animation speed multiplier
 var DMG_P := 1.0                    # my damage / stance multiplier
@@ -157,6 +158,7 @@ func _ready():
             elif kv[0] == "boss": HARD = kv[1] in ["2", "3", "5", "6", "7"]; FAIR = kv[1] in ["3", "4", "5", "6", "7"]; DUEL = kv[1] == "4"; HARD = HARD or DUEL; HIT_R = 0.6 if kv[1] in ["5", "6", "7"] else 0.45; WHIRL_WIND = kv[1] in ["6", "7"]; NOREAD = kv[1] == "7"
             elif kv[0] == "blend": BLEND = int(kv[1])
             elif kv[0] == "emb": EMB = kv[1]
+            elif kv[0] == "bug": BUG = kv[1]
             elif kv[0] == "var": VAR = int(kv[1])
             if kv[0] == "boss" and kv[1] in ["9", "10"]: STOMP = true
             if kv[0] == "boss" and kv[1] == "10": REALHB = true
@@ -481,6 +483,7 @@ func p_free() -> bool:
     return false
 
 func p_iframes() -> bool:
+    if BUG == "noiframe" and b_serial % 2 == 0: return false
     return p_state == "roll" and p_t >= ROLL_I0 and p_t <= ROLL_I1
 
 func dir_vec(d: int) -> Vector3:
@@ -540,7 +543,7 @@ func step_player():
             p_anim = anim; p_anim_t = min(anim_len(p_ap, anim), p_t * DT * spd)
         "heal":
             p_anim = "Use_Item"; p_anim_t = min(anim_len(p_ap, "Use_Item"), p_t * DT * 0.9)
-            if p_t == 22: p_hp = min(P_HP, p_hp + 45.0)
+            if p_t == 22 and BUG != "heal": p_hp = min(P_HP, p_hp + 45.0)
         "hitstun", "guardbreak":
             p_anim = "Hit_A"; p_anim_t = min(anim_len(p_ap, "Hit_A"), p_t * DT * (1.0 if p_state == "hitstun" else 0.5))
         "dead":
@@ -637,7 +640,7 @@ func step_boss():
             if b_anim_t < a0:
                 b_yaw = turn(b_yaw, face, deg_to_rad(trk) * DT)
                 var pre := maxf(a0, 0.1)
-                b_pos += fwd(b_yaw) * b_lunge * (DT * float(mv["speed"]) * spdm / pre) * (0.0 if b_hold > 0 else 1.0)
+                b_pos += fwd(b_yaw) * b_lunge * (DT * float(mv["speed"]) * spdm / pre) * (0.0 if b_hold > 0 else 1.0) * (3.0 if BUG == "slide" else 1.0)
             elif b_anim_t <= a1:
                 b_yaw = turn(b_yaw, face, deg_to_rad(80.0 if HARD else 30.0) * DT)
                 if not b_hit_done: boss_hit_check(float(mv["dmg"]) * DMG_X)
@@ -709,6 +712,7 @@ func boss_hit_dist() -> float:
 func boss_hit_check(dmg: float):
     render_actors()
     if boss_hit_dist() > HIT_R: return
+    if BUG == "pocket" and (p_pos - b_pos).length() < 2.2: return
     b_hit_done = true
     if p_iframes():
         events["dodged"] = true; return

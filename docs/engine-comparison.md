@@ -1064,3 +1064,30 @@ architecture, so the decision core is now replaced:
 Throughput 1,600 steps/s on 4 cores (restarting each arena every 150 episodes rather than 20 tripled it), so 8M
 steps take ~1.4 h. The planner's cognitive parts can return around this core later: the LLM coach's rules as action
 priors, the footage style prior as a KL term, ToM as an auxiliary prediction.
+
+### H31 gen1 result (negative): PPO learned to run away
+5.5M steps on boss 9/10 variants: damage fell from 0.08 (random play) to ~0.001, and timeouts replaced deaths. With
+-6 per HP fraction lost, +10 per boss fraction removed and nothing for a timeout, staying away dominates. gen2 changes
+the reward (+20 per boss fraction, a timeout costs -3 like a loss, win +5, death -2) and the curriculum: variants of
+bosses 6, 8, 9. Boss 10 is out until something is shown to win it. After 0.2M steps gen2 is at 0.40 damage and 10 wins
+in the last 60 episodes.
+
+## Outside review (Dec 2), items acted on
+1. **Fairness oracle:** it now punishes true recovery windows (active windows from the `info` command). It still deals
+   only 0.07 (boss 9), 0.26 (boss 6) and 0.10 (boss 10), and it is weaker than the planner on boss 9 (0.49 to 0.67), so it
+   is no ceiling. A scripted oracle is the wrong tool here. Boss 10's winnability will be judged by the best learned
+   agent instead, and boss 10 is out of the RL curriculum for now.
+2. **Imagined guarding was free (LP_GUARDST=1):** blocks now cost stamina in imagination (1.3 x damage, as in the
+   game), and an empty bar breaks the guard (full damage after that). Value error split by action kind (boss 9, a2b9_s1,
+   6 fights, the planner's chosen value against the realised 1.5 s return):
+   | | rms error, all | guard | attack | approach | roll toward |
+   |---|---|---|---|---|---|
+   | before | 171 HP | 92 | 86 | 121 | 161 |
+   | guard costs stamina | **58 HP** | 59 | 69 | 81 | 71 |
+   The same 6 fights: damage 0.36 -> **0.87**, wins 0 -> **2**. A big effect from a 6-fight pilot, so it is being
+   replicated (3 seeds x 10 fights on boss 9 and variants 1-3; 3 seeds x 40 fights on boss 10).
+3. Stamina regen while guarding is already 15/s, against 45/s otherwise; unchanged.
+4. H29 arbitration compared errors on different horizons, as the review says. The habit line is parked in favour of H31.
+5-8 (held-out variants beyond the training range with CIs, pose-net keypoints in place of engine bones, Bayesian
+online change-point detection, a blind test of the visual coach with planted bugs): queued. The planted bugs are in
+the arena (`bug=`: pocket, noiframe, slide, heal).
