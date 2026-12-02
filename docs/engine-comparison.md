@@ -1408,3 +1408,14 @@ can roll at the strike. People see with about a 0.2 s delay, so pros roll 0.1-0.
 - H35b (running, gen12): an internal forward model (Miall & Wolpert 1996, the cerebellum as a Smith predictor). A head
   predicts the current percept from the delayed stack, trained by supervision because the true percept arrives 0.2 s
   later. The policy acts on the delayed stack plus that prediction (`RL_FWD=1`).
+
+H35b result (gen12 = gen11 + forward-model head, 3M steps, 0.2 s delay, pose-error model). The prediction loss fell
+from 0.16 to 0.09. Held out, 30 fights each: v1 0.64 / **5** wins (gen11: 0.61 / 2), v2 0.73 / 2, v3 0.69 / 9 (0.58 / 8),
+boss 9 0.11 / 0 (0.11 / 0). Style unchanged: dodged 0.77-0.81, hit 0.12-0.13, roll lead +0.02 to +0.04 s. A small,
+within-noise gain. An explicit forward model doesn't recover what the delay costs, likely because the 4-frame delayed
+stack already lets the policy extrapolate implicitly.
+
+Where this leaves the delay question: with human latency, the agent anticipates well (it dodges 4 of 5 near swings),
+but it wins 2-9 of 30 instead of 20. The gap is in offence, since punishing needs a current view of the boss's
+recovery. People close that gap with the boss's rhythm (they know when a string ends), which points to memory of the
+string (a recurrent policy) rather than a better one-step predictor. Next step on this line: a GRU policy with the delay.
