@@ -70,6 +70,8 @@ NF = 8 * 3 + 9 + 3 + 2 + len(STATES) + 8 + (6 if TAU else 0)
 
 def worker(conn, wid, boss, port, embs, seed):
     os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_VARMIX"] = "1"
+    if os.environ.get("RL_FIXVAR"):          # adaptation runs: one fixed boss variant (e.g. 9001) instead of a fresh one per fight
+        os.environ.pop("ARENA_VARMIX"); os.environ["ARENA_VAR"] = os.environ["RL_FIXVAR"]
     from godot_env import GodotArena
     rng = np.random.default_rng(seed); ep = 0; g = None; nst = 0
     def start():

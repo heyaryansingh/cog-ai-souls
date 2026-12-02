@@ -1260,3 +1260,29 @@ boss still beats it every time**, and so does an all-moves x0.5 boss. Its rolls 
 H31e (running, gen8): give it **tau**, the time to contact (distance / closing speed) of the boss's hand, blade base and
 blade tip. Lee (1976) showed people time interceptions and collisions from tau, an optical variable that stays correct
 when an approach speeds up. It is label-free, so it works for any boss. New inputs start with zero weights on gen7.
+
+H31e result (gen8 = gen7 + tau inputs, 3M steps): **null**. Held-out cells within noise of gen7 (v0 0.95 / 21 wins,
+v1 0.82 / 14, v2 0.86 / 14, v3 0.80 / 15, duelist 0.87 / 14), and the uniformly faster bosses are still lost every time
+(x1.4 0.19 / 0, x1.7 0.05 / 0). Rolls still sit at the strike. Time to contact is available to it, but it does not fix
+the failure, so perception was not the bottleneck.
+
+## H32: deaths to first win on an unseen moveset, learning online (review's ambitious item, Dec 2)
+
+PPO keeps learning during play (`RL_FIXVAR` = one fixed boss, `RL_EPLOG` = per-fight log, 2 arenas, rollout 512).
+Boss 9 v1 has a different moveset (slice / spin / ..., no stomp) and gen6-8 never trained on it (gen8 zero-shot: 0/30).
+
+| start | seed | fights lost before first win | wins in last 60 fights (fights played) |
+|---|---|---|---|
+| gen8 | 1 | **10** | 47 (924) |
+| gen8 | 2 | **5** | 45 (309) |
+| gen8 | 3 | **35** | 36 (201) |
+| from scratch | 1 | none in 502 | 0, damage 0.00 |
+| gen8 on boss 10 x1.4 faster | 1 | none in 776 | 0, damage 0.27 to 0.37 |
+
+On a new boss family, the pretrained generalist needs 5-35 deaths (median 10) and a few thousand steps of updates to
+win, then wins 60-78% of fights. That is the range of a person learning an Elden Ring boss. From scratch, the same
+learner does nothing in 500 fights. What carries over is the prior (spacing, dodging, punishing), not the moveset.
+
+The uniformly x1.4 boss stays unbeaten even with 776 fights of online learning, and the duelist body (faster attacks,
+longer i-frames) also scores 0/20 there. It may be beyond what the bodies can do (recovery windows shorter than any
+punish). An oracle check on that variant is needed before calling it an agent failure.
