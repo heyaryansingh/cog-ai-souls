@@ -1,0 +1,8 @@
+results/rl/gen9.pt sg=0.3 drop=0.1 var=1 {"boss": 10, "var": 1, "emb": "knight", "episodes": 30, "dmg": 0.766, "wins": 12, "deaths": 18}
+results/rl/gen9.pt sg=0.15 drop=0.1 var=1 {"boss": 10, "var": 1, "emb": "knight", "episodes": 30, "dmg": 0.863, "wins": 18, "deaths": 12}
+results/rl/gen9.pt sg=0 drop=0 var=1 {"boss": 10, "var": 1, "emb": "knight", "episodes": 30, "dmg": 0.974, "wins": 28, "deaths": 2}
+results/rl/gen9.pt sg=0.05 drop=0.1 var=1 {"boss": 10, "var": 1, "emb": "knight", "episodes": 30, "dmg": 0.95, "wins": 24, "deaths": 6}
+results/rl/gen8.pt sg=0.15 drop=0.1 var=3 {"boss": 10, "var": 3, "emb": "knight", "episodes": 30, "dmg": 0.671, "wins": 6, "deaths": 24}
+results/rl/gen9.pt sg=0.15 drop=0.1 var=3 {"boss": 10, "var": 3, "emb": "knight", "episodes": 30, "dmg": 0.845, "wins": 15, "deaths": 15}
+results/rl/gen8.pt sg=0.15 drop=0.1 var=2 {"boss": 10, "var": 2, "emb": "knight", "episodes": 30, "dmg": 0.751, "wins": 7, "deaths": 23}
+results/rl/gen9.pt sg=0.15 drop=0.1 var=2 {"boss": 10, "var": 2, "emb": "knight", "episodes": 30, "dmg": 0.796, "wins": 8, "deaths": 22}

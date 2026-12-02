@@ -1303,3 +1303,26 @@ real arena-v2 pose net, not one: the H17c detector (old arena) had 0.64 m distan
 Like the planner in H23, the generalist trained on exact state is brittle to perceived state. gen9 (running) trains
 with sigma 0.15 m and 10% drops from gen8, the H23 lesson: learn from the stream you will see. After that, train a pose net
 on arena-v2 renders and replace the noise model with its real errors.
+
+H33 result: gen9 = gen8 + 3M steps with keypoint noise 0.15 m and 10% drops. 30 fights per cell, held-out variants,
+`results/rl/eval/gen9_noise.jsonl` and `gen9.jsonl`:
+
+| cell | gen8 dmg / wins | gen9 dmg / wins |
+|---|---|---|
+| v1, exact bones | 0.82 / 14 | **0.97 / 28** |
+| v1, noise 0.05 | 0.65 / 5 of 20 | 0.95 / 24 |
+| v1, noise 0.15 | 0.40 / 1 of 20 | **0.86 / 18** |
+| v1, noise 0.30 (2x training) | 0.32 / 0 of 20 | 0.77 / 12 |
+| v2, noise 0.15 | 0.75 / 7 | 0.80 / 8 |
+| v3, noise 0.15 | 0.67 / 6 | 0.85 / 15 |
+| v2 / v3, exact | 0.86 / 14, 0.80 / 15 | 0.85 / 13, 0.89 / 21 |
+| **boss 9 v1 (unseen moveset), zero-shot** | 0.30 / 0 | **0.57 / 7** |
+| x1.4 faster | 0.19 / 0 | 0.35 / 0 |
+
+Training on the perceived stream closes most of the gap: at the training noise it keeps 64% of its exact-state wins
+(gen8 kept 7%). It also makes the agent better without noise, and better on the moveset it has never seen (0 to 7 of 30
+wins zero-shot). Noisy perception acts as a regulariser: it can't memorise exact poses, so it learns coarser,
+transferable cues. That is a plausible reason human skill transfers across bosses.
+
+x1.4 faster boss, extra online learning (`fast_s1b`, another 1M steps): damage rose to 0.56, then fell back to 0.14. No
+win in about 1,950 fights in total. It is treated as beyond this learner for now.
