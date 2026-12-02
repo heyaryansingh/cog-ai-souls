@@ -977,3 +977,21 @@ and stamina flags), crossed with 11 action kinds. Reward per 0.1 s = damage deal
 squared prediction errors (the planner's chosen value against the realised 1.5 s return; the habit's TD error), once
 the habit has had 300 updates; beta is capped at 0.8. Running: boss-9 -> boss-10 transfer with the habit, and
 randomised boss-9 training with the habit.
+
+### H28 result: randomised training helps on held-out variants (a2b9 models, +40 fights; tests 10 fights x 3 seeds)
+| boss-9 variant (never trained on) | before (a2b9) | + 40 randomised fights (a2b9dr) | + randomised + habit (a2b9drh) |
+|---|---|---|---|
+| 0 (original) | 0.49 (5/30) | **0.64 (9/30)** | 0.20 (0/30) |
+| 1 | 0.19 (1/30) | **0.38 (4/30)** | 0.10 (1/30) |
+| 2 | 0.40 (2/30) | **0.67 (5/30)** | 0.07 (0/30) |
+| 3 | 0.25 (0/30) | 0.22 (0/30) | 0.06 (0/30) |
+Randomised training raises damage on unseen variants (per seed, v1: 0.19 -> 0.38 / 0.21 -> 0.55 / 0.18 -> 0.19; v2: all
+three seeds up). Wins rise from 8/120 to 18/120. Variant 3 is still hard for every arm. Caveat: the randomised arm also had
+40 more fights of training, so a control (40 more fights on the original boss only, a2b9more) is running with the same
+tests.
+**H29 result (negative):** the habit took control (beta at its 0.8 cap in every seed) and damage collapsed, both on the
+variants (table) and in the boss-10 transfer (last 10 fights: 0.003 / 0.000 / 0.000). The arbitration compared mean
+squared errors across systems whose scales differ: the habit predicts near-zero returns, so its TD error is small, while
+the planner's value (with cost and spacing terms) is not a return prediction at all. Low error came from predicting
+nothing, not from reliability. Next version: a bounded residual (the habit learns the gap between what the planner
+expected and what happened, and corrects it by at most a fixed fraction), not a takeover.
