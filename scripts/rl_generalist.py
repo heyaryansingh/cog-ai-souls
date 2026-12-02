@@ -65,6 +65,16 @@ def feats(o, prev):
 
 
 TAU = os.environ.get("RL_TAU") == "1"
+# H35: perceptual-motor delay. The agent acts on what it saw RL_DELAY steps (x 0.1 s) ago, like a human's ~0.2 s
+# visual reaction time. gen6-10 roll at the strike itself (median lead 0.0 s), which only a zero-latency agent can do;
+# with a delay, being on time means anticipating, which is what pros do (rolls 0.1-0.3 s early).
+DELAY = int(os.environ.get("RL_DELAY", 0))
+# H35b: an internal forward model (Miall & Wolpert 1996; the cerebellum as a Smith predictor). With RL_FWD=1 a head
+# predicts the current percept from the delayed stack, trained by supervision (the true current percept arrives
+# 0.2 s later, so it is a learnable target), and the policy acts on [delayed stack, prediction]. The target rides at
+# the end of the observation vector and is never an input to the policy.
+FWD = os.environ.get("RL_FWD") == "1"
+def present(st): return np.concatenate(st[:STACK] + ([st[-1]] if FWD else []))
 # H33: perception gap proxy. The generalist reads exact engine bones; a pose net reads them with error (H17c: distance
 # MAE 0.64 m, clock MAE 0.5 s on the old arena). RL_PNOISE = sigma (m) of per-keypoint noise, growing with distance
 # (sigma * (1 + d/5), like pixels), plus a per-fight bias of the same size and RL_PDROP = share of frames where the
@@ -120,7 +130,7 @@ def worker(conn, wid, boss, port, embs, seed):
             try:
                 if ep % 150 == 0 or attempt > 0: start()
                 ep += 1; o = perceive(g.reset(int(seed * 100000 + ep)), rng, new=True); fs = feats(o, None)
-                return o, [fs] * STACK
+                return o, [fs] * (STACK + DELAY)
             except (ConnectionError, OSError, ValueError, AttributeError, KeyError):     # KeyError: arena sent an error reply
                 continue
         raise RuntimeError("arena failed 5 times")
@@ -128,10 +138,10 @@ def worker(conn, wid, boss, port, embs, seed):
     while True:
         cmd, a = conn.recv()
         if cmd == "close": g.close(); break
-        if cmd == "obs": conn.send(np.concatenate(st)); continue
+        if cmd == "obs": conn.send(present(st)); continue
         try: o2 = perceive(g.step(int(a), 3), rng)
         except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
-            o, st = reset(); conn.send((np.concatenate(st), 0.0, True, None)); continue
+            o, st = reset(); conn.send((present(st), 0.0, True, None)); continue
         r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - KH * (o["player_hp"] - o2["player_hp"]) / 100
         ev = o2.get("events", {}) or {}
         r += KDODGE * (("dodged" in ev) + 0.5 * ("blocked" in ev)) - KFAR * (np.linalg.norm(np.subtract(o2["boss_xy"], o2["player_xy"])) > 5)
@@ -144,16 +154,20 @@ def worker(conn, wid, boss, port, embs, seed):
             o, st = reset()
         else:
             st = st[1:] + [feats(o2, o)]; o = o2
-        conn.send((np.concatenate(st), r, info is not None, info))
+        conn.send((present(st), r, info is not None, info))
 
 
 class Net(nn.Module):
     def __init__(s, n_in):
-        super().__init__()
+        super().__init__(); s.fwd = FWD and n_in == NF * (STACK + 1); s.aux = torch.zeros(())
+        if s.fwd: s.fm = nn.Sequential(nn.Linear(NF * STACK, 256), nn.Tanh(), nn.Linear(256, NF))
         s.body = nn.Sequential(nn.Linear(n_in, 256), nn.Tanh(), nn.Linear(256, 256), nn.Tanh())
         s.pi = nn.Linear(256, NA); s.v = nn.Linear(256, 1)
 
     def forward(s, x):
+        if s.fwd:
+            xd, y = x[:, :NF * STACK], x[:, NF * STACK:]; pred = s.fm(xd); s.aux = ((pred - y) ** 2).mean()
+            x = torch.cat([xd, pred.detach()], 1)
         h = s.body(x); return s.pi(h), s.v(h).squeeze(-1)
 
 
@@ -169,6 +183,9 @@ def train(a):
     net = Net(obs.shape[1]); opt = torch.optim.Adam(net.parameters(), lr=3e-4)
     if a.init and os.path.exists(a.init):
         sd = torch.load(a.init); w = sd["body.0.weight"]; want = net.state_dict()["body.0.weight"].shape[1]
+        if FWD and w.shape[1] == NF * STACK and want == NF * (STACK + 1):   # forward model added: zero weights on its prediction
+            sd["body.0.weight"] = torch.cat([w, torch.zeros(w.shape[0], NF)], 1); w = sd["body.0.weight"]
+            sd.update({k: v for k, v in net.state_dict().items() if k.startswith("fm.")})
         if w.shape[1] != want:          # new per-frame features appended (e.g. tau): zero weights for them, old ones kept
             old = w.shape[1] // STACK; new = want // STACK; w2 = torch.zeros(w.shape[0], want)
             for k in range(STACK): w2[:, k * new:k * new + old] = w[:, k * old:(k + 1) * old]
@@ -204,12 +221,12 @@ def train(a):
             for idx in torch.randperm(T * E).split(512):
                 lg, v = net(O[idx]); dist = torch.distributions.Categorical(logits=lg); lp = dist.log_prob(A[idx])
                 ratio = torch.exp(lp - LP[idx]); s1 = ratio * AD[idx]; s2 = torch.clamp(ratio, 0.8, 1.2) * AD[idx]
-                loss = -torch.min(s1, s2).mean() + 0.5 * ((v - RT[idx]) ** 2).mean() - a.ent * dist.entropy().mean()
+                loss = -torch.min(s1, s2).mean() + 0.5 * ((v - RT[idx]) ** 2).mean() - a.ent * dist.entropy().mean() + 5.0 * net.aux
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
         upd += 1
         if upd % 10 == 0:
             h = hist[-60:]
-            rec = dict(steps=total, sps=round(total / (time.time() - t0)), episodes=len(hist),
+            rec = dict(aux=round(float(net.aux), 4), steps=total, sps=round(total / (time.time() - t0)), episodes=len(hist),
                        dmg=round(float(np.mean([x["dmg"] for x in h])), 3) if h else None,
                        wins=sum(x["outcome"] == "win" for x in h), deaths=sum(x["outcome"] == "death" for x in h), n=len(h))
             print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + "\n"); logf.flush()
@@ -243,9 +260,9 @@ def evaluate(a):
     g = GodotArena(port=a.port, boss=a.boss, movie=a.movie or None, render=bool(a.posenet) and not a.movie); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
     rng = np.random.default_rng(a.seed); out = []; tf = open(a.trace, "w") if a.trace else None
     for k in range(a.episodes):
-        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); o = see(o) if PN else o; S = [feats(o, None)] * STACK
+        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); o = see(o) if PN else o; S = [feats(o, None)] * (STACK + DELAY)
         while not o["done"]:
-            with torch.no_grad(): lg, _ = net(torch.from_numpy(np.concatenate(S))[None])
+            with torch.no_grad(): lg, _ = net(torch.from_numpy(present(S))[None])
             act = int(torch.distributions.Categorical(logits=lg[0]).sample())
             o2 = perceive(g.step(act, 3), rng); o2 = see(o2) if PN else o2
             if a.trace:                    # same telemetry as LP_TRACE, so exchange_sheets.py works on the generalist

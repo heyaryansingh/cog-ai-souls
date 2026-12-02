@@ -1392,3 +1392,19 @@ H34b: gen10 = gen9 + 2.5M steps under the measured pose-net error, with frame-to
 - Closed loop with the real pose net, 3 runs x 2 fights: gen10 **4/6 wins, damage 0.86** (gen9 4/8, 0.69), live
   keypoint error 0.24-0.27 m (gen9's fights: 0.33-0.47 m). One gen10 run crashed. The samples are small, and the hint
   is that gen10 fights where the detector sees well (close, facing), not that it handles errors better.
+
+## H35: a human reaction delay, and an internal forward model to beat it (Dec 2)
+
+The coach's top complaint, from gen6 through gen10, is last-instant rolls (median lead 0.0 s). Only a zero-latency agent
+can roll at the strike. People see with about a 0.2 s delay, so pros roll 0.1-0.3 s early by anticipating.
+`RL_DELAY=2`: the agent acts on what it saw 0.2 s ago (perception and body state both delayed).
+
+- gen10 zero-shot with the delay (pose-error model on): boss 10 v1 **1/20 wins**, damage 0.28 (without the delay: 20/30).
+  It relied on reacting instantly.
+- gen11 = gen10 + 3M steps with the delay: training wins plateau around 20/60. Held out: v1 0.61 / 2 of 30, v3 0.58 / 8,
+  boss 9 0.11 / 0, x1.4 faster 0.13 / 0. Style: dodged 0.76 of near swings (gen10: 0.4), hit 0.13. Its rolls now land
+  at the true strike while it sees 0.2 s late, so it anticipates. The cost is offence: punishes need timing it no
+  longer has.
+- H35b (running, gen12): an internal forward model (Miall & Wolpert 1996, the cerebellum as a Smith predictor). A head
+  predicts the current percept from the delayed stack, trained by supervision because the true percept arrives 0.2 s
+  later. The policy acts on the delayed stack plus that prediction (`RL_FWD=1`).
