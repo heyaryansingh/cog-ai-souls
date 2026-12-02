@@ -24,6 +24,7 @@ var ROLL_I0 := 2
 var ROLL_I1 := 14
 var ROLL_DIST := 3.4
 var EMB := "knight"
+var MOVES_BASE := {}; var SN_BASE := []; var SM_BASE := []
 var VAR := 0                        # boss variant seed (0 = none): minor moveset changes for the robustness test (H26)
 var ATK_SPD := 1.0                  # attack animation speed multiplier
 var DMG_P := 1.0                    # my damage / stance multiplier
@@ -175,14 +176,6 @@ func _ready():
     if WHIRL_WIND: MOVES["whirl"]["a0min"] = 0.3
     if NOREAD:
         MOVES["slice"]["loops"] = 2; MOVES["chop"]["loops"] = 2
-    if VAR > 0:     # minor moveset changes: each move's speed, lunge, damage and delay are perturbed, strings reshuffled
-        var vr := RandomNumberGenerator.new(); vr.seed = VAR
-        for m in MOVES:
-            MOVES[m]["speed"] = float(MOVES[m]["speed"]) * vr.randf_range(0.8, 1.25)
-            MOVES[m]["lunge"] = float(MOVES[m]["lunge"]) * (vr.randf_range(0.7, 1.4) if float(MOVES[m]["lunge"]) > 0 else 1.0)
-            MOVES[m]["dmg"] = float(MOVES[m]["dmg"]) * vr.randf_range(0.8, 1.2)
-            if MOVES[m].has("delay"): MOVES[m]["delay"] = int(MOVES[m]["delay"] * vr.randf_range(0.5, 1.6))
-            elif vr.randf() < 0.25: MOVES[m]["delay"] = vr.randi_range(8, 20)
     build_world()
     if HARD:
         STRINGS_NEAR = [["slice", "slice", "chop"], ["slice", "whirl"], ["chop"], ["stab", "slice"], ["spin"], ["slice", "chop", "leap"], ["whirl", "chop"]]
@@ -204,12 +197,25 @@ func _ready():
     if mode == "train":
         Engine.max_fps = 0
     if mode == "human": human_start()
-    if VAR > 0:
-        var vr2 := RandomNumberGenerator.new(); vr2.seed = VAR * 7 + 1
-        for pool in [STRINGS_NEAR, STRINGS_MID]:
-            for st in pool:
-                if st.size() > 1 and vr2.randf() < 0.5: st.reverse()
-                if vr2.randf() < 0.2: st.append(pool[vr2.randi() % pool.size()][0])
+    MOVES_BASE = MOVES.duplicate(true); SN_BASE = STRINGS_NEAR.duplicate(true); SM_BASE = STRINGS_MID.duplicate(true)
+    if VAR > 0: apply_variant(VAR)
+
+func apply_variant(v: int):
+    # minor moveset changes (H26/H28): each move's speed, lunge, damage and delay perturbed, strings reversed/extended.
+    # v = 0 restores the base boss. The measured active windows are in clip time, so they stay valid.
+    MOVES = MOVES_BASE.duplicate(true); STRINGS_NEAR = SN_BASE.duplicate(true); STRINGS_MID = SM_BASE.duplicate(true)
+    if v <= 0: return
+    var vr := RandomNumberGenerator.new(); vr.seed = v
+    for m in MOVES:
+        MOVES[m]["speed"] = float(MOVES[m]["speed"]) * vr.randf_range(0.8, 1.25)
+        MOVES[m]["lunge"] = float(MOVES[m]["lunge"]) * (vr.randf_range(0.7, 1.4) if float(MOVES[m]["lunge"]) > 0 else 1.0)
+        MOVES[m]["dmg"] = float(MOVES[m]["dmg"]) * vr.randf_range(0.8, 1.2)
+        if MOVES[m].has("delay"): MOVES[m]["delay"] = int(MOVES[m]["delay"] * vr.randf_range(0.5, 1.6))
+        elif vr.randf() < 0.25: MOVES[m]["delay"] = vr.randi_range(8, 20)
+    for pool in [STRINGS_NEAR, STRINGS_MID]:
+        for st in pool:
+            if st.size() > 1 and vr.randf() < 0.5: st.reverse()
+            if vr.randf() < 0.2: st.append(pool[vr.randi() % pool.size()][0])
 
 # ---------------------------------------------------------------- world
 func mat(c: Color, rough := 0.9) -> StandardMaterial3D:
@@ -842,6 +848,7 @@ func handle_command() -> bool:
     var msg = JSON.parse_string(line)
     if msg == null: return false
     if msg["cmd"] == "reset":
+        if msg.has("var"): apply_variant(int(msg["var"]))       # per-fight boss variant (domain randomisation)
         reset_fight(int(msg.get("seed", 0))); frames_left = 0
         send(obs()); return false
     if msg["cmd"] == "step":

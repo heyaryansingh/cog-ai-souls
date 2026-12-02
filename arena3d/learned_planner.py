@@ -640,24 +640,33 @@ class LearnedPlanner:
             side = float(np.degrees((np.arctan2(rel[1], rel[0]) - o["boss_yaw"] + np.pi) % (2 * np.pi) - np.pi))
             c = (pr.ctx_of if hasattr(pr, "ctx_of") else _ctx)(dnow, side, o.get("boss_loco", False), o.get("boss_anim_t", 0.0))
             for i, a_ in enumerate(acts): vals[i] += lam * pr.logp(c, kind_of_action(a_, N_BUTTONS))
-        co = getattr(self, "coach", None)
-        if co is not None and co.rules:        # H24: coach advice as a soft, trust-weighted prior on action kinds
+        co = getattr(self, "coach", None); hb = getattr(self.wm, "habit", None)
+        f = None
+        if (co is not None and co.rules) or hb is not None:
             rel = o["player_xy"] - o["boss_xy"]
             side = float(np.degrees((np.arctan2(rel[1], rel[0]) - o["boss_yaw"] + np.pi) % (2 * np.pi) - np.pi))
             cc = self.wm.cur; sl = None
             if cc is not None and cc.get("ta"):
                 s_ = self.wm.strike_ta(cc["a"])
                 if s_ is not None: sl = (s_ - cc["ta"][-1]) * self.wm.dt / 30.0
-            f = dict(d=dnow, move=co.names.get(o["boss_anim"], "?"), attacking=not o.get("boss_loco", False), strike=sl,
+            f = dict(d=dnow, move=co.names.get(o["boss_anim"], "?") if co is not None else "?", attacking=not o.get("boss_loco", False), strike=sl,
                      hp=o["player_hp"], stamina=o.get("stamina", 100.0), near_wall=float(np.linalg.norm(o["player_xy"])) > 11.0,
-                     behind=abs(side) > 110, boss_hp=o["boss_hp"] / max(getattr(co, "bhp_max", 1500.0), 1.0))
+                     behind=abs(side) > 110, boss_hp=o["boss_hp"] / max(getattr(co, "bhp_max", 1500.0), 1.0) if co is not None else 1.0)
+        mbv = list(vals)
+        if hb is not None:                      # H29: arbitrate between the planner and the habit by reliability
+            b_ = hb.beta()
+            if b_ > 0:
+                qv = hb.q(f, acts, N_BUTTONS)
+                vals = [(1 - b_) * v_ + b_ * q_ for v_, q_ in zip(vals, qv)]
+        if co is not None and co.rules:        # H24: coach advice as a soft, trust-weighted prior on action kinds
             bb = co.bias(f, acts, N_BUTTONS)
             for i in range(len(acts)): vals[i] += bb[i]
         st = float(os.environ.get("LP_STICK", 0))
         if st > 0 and getattr(self, "last_a", None) is not None:     # intent persistence: keep moving the way I was
             for i, a_ in enumerate(acts):
                 if a_ % N_BUTTONS in (NONE, GUARD) and a_ // N_BUTTONS == self.last_a // N_BUTTONS and a_ // N_BUTTONS in (3, 7): vals[i] += st
-        a = acts[int(np.argmax(vals))]
+        ia = int(np.argmax(vals)); a = acts[ia]
+        if hb is not None: hb.decision(f, a, float(mbv[ia]), N_BUTTONS)
         self.last_a = a
         if a % N_BUTTONS in (LIGHT, HEAVY) and int(os.environ.get("LP_MAXCHAIN", 0)) > 0: self._chain += 1
         if a % N_BUTTONS in (LIGHT, HEAVY): self._chain_bout = getattr(self, "_chain_bout", 0) + 1

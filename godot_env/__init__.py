@@ -37,8 +37,12 @@ class GodotArena:
         """Movie mode only: save the current rendered frame and return projected boxes (boss, player, boss weapon)."""
         return self._rpc({"cmd": "shot", "path": path, "w": w, "h": h})
 
-    def reset(self, seed=0):
-        return self._rpc({"cmd": "reset", "seed": seed})
+    def reset(self, seed=0, var=None):
+        m = {"cmd": "reset", "seed": seed}
+        if var is None and os.environ.get("ARENA_VARMIX") == "1":     # H28: a fresh boss variant every fight
+            var = 100 + (seed * 7919) % 100000                         # variants 1-99 are held out for testing
+        if var is not None: m["var"] = int(var)
+        return self._rpc(m)
 
     def step(self, a, n=1):
         return self._rpc({"cmd": "step", "a": int(a), "n": int(n)})

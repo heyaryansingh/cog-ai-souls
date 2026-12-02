@@ -132,6 +132,8 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
         wm.observe(ob, pl.o_prev)
         if deb is not None: deb.step(ob, pl.o_prev, NAMES, wm, lambda x: ACT_NAME.get(x, "other"))
         if co is not None: co.step(p_raw, o, a)
+        if getattr(wm, "habit", None) is not None and not scout:      # H29: what that step actually earned
+            wm.habit.reward(max(0.0, p_raw["boss_hp"] - o["boss_hp"]) - getattr(pl, "risk", 2.5) * max(0.0, p_raw["player_hp"] - o["player_hp"]))
         if TRACE is not None:                  # per-step telemetry aligned with movie frames (3 frames per step)
             TRACE.write(json.dumps(dict(seed=seed, step=steps, d=round(float(np.linalg.norm(np.subtract(o["boss_xy"], o["player_xy"]))), 2),
                                         si=round(p_raw.get("strike_in", 99), 2), boss=p_raw["boss_move"], me=p_raw["player_state"], pt=p_raw["player_t"],
@@ -153,6 +155,7 @@ def fight(g, wm, pl, seed, scout=False, rng=None, max_steps=None, deb=None):
     if tilt > 0:                                # restore the base dials (the next fight re-reads them)
         os.environ["LP_RISK"] = str(risk0)
         if lr0 > 0: os.environ["LP_LATEROLL"] = str(lr0)
+    if getattr(wm, "habit", None) is not None: wm.habit.end()
     res = dict(seed=seed, scout=scout, outcome=o["outcome"] or "timeout", player_hp=round(o["player_hp"], 1),
                boss_hp=o["boss_hp"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3))
     if co is not None:
@@ -200,6 +203,9 @@ def main():
         # H10: Thompson sampling over the roll cutoff, per boss (this model = this boss). Arms in seconds; 0 = no cutoff.
         # Footage prior: humans roll ~0.3 s before impact -> the 0.3 arm starts with a small optimistic pseudo-observation.
         wm.tscut = {c: [0, 0.0, 0.0] for c in (0.3, 0.4, 0.5, 0.6, 0.0)}      # n, sum r, sum r^2
+    if os.environ.get("LP_HABIT") == "1" and getattr(wm, "habit", None) is None:
+        from arena3d.habit import Habit
+        wm.habit = Habit(a.seed)
     if int(os.environ.get("LP_COACH", 0)):        # H24: LLM coach whose advice is tested as rules (godot_env/llm_coach.py)
         from godot_env.llm_coach import Coach
         os.makedirs("results/coach", exist_ok=True)
