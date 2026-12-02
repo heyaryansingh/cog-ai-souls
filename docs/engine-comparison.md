@@ -1385,3 +1385,10 @@ The rest of the gap is likely temporally correlated error (a net that misreads o
 too, which the i.i.d. model does not capture) and a small sample. Next: train gen10 with the measured error model plus
 frame-to-frame correlation, then fine-tune in the closed loop (render mode runs at about 1 step/s, so only short
 fine-tunes are affordable).
+
+H34b: gen10 = gen9 + 2.5M steps under the measured pose-net error, with frame-to-frame correlation (measured: errors
+0.2 s apart correlate at 0.23 on average, so they are mostly independent from frame to frame; per 0.1 s step rho = 0.48).
+- Under the error model, boss 10 v1, 30 fights: gen10 0.87 / 20 wins, gen9 0.91 / 19. No difference.
+- Closed loop with the real pose net, 3 runs x 2 fights: gen10 **4/6 wins, damage 0.86** (gen9 4/8, 0.69), live
+  keypoint error 0.24-0.27 m (gen9's fights: 0.33-0.47 m). One gen10 run crashed. The samples are small, and the hint
+  is that gen10 fights where the detector sees well (close, facing), not that it handles errors better.

@@ -78,8 +78,12 @@ def perceive(o, rng, key=0, new=False):
         p = np.array(o["player_xy"], float); b = np.array(o["boss_xy"], float); f = b - p; d = float(np.linalg.norm(f)); f /= max(d, 1e-6)
         sd = np.array([-f[1], f[0]]); k = min(int(np.searchsorted(PMODEL["bands"], d, side="right")) - 1, len(PMODEL["std"]) - 1)
         S = np.array(PMODEL["std"][k]); Bi = np.array(PMODEL["bias"][k]); pts = list(o["boss_bones"]) + list(o["blade"]); out = []
+        rho = float(np.sqrt(max(PMODEL.get("rho_0p2s", 0.0), 0.0)))      # per 0.1 s step, from the measured 0.2 s correlation
+        st = _PST.setdefault(("pm", key), {})
+        if new or "z" not in st or len(st["z"]) != len(pts): st["z"] = rng.normal(0, 1, (len(pts), 3))
+        st["z"] = rho * st["z"] + np.sqrt(1 - rho * rho) * rng.normal(0, 1, (len(pts), 3))
         for i, q in enumerate(pts):
-            e = Bi[i] + rng.normal(0, S[i]); xy = np.array([q[0], q[2]]) + e[0] * f + e[1] * sd
+            e = Bi[i] + S[i] * st["z"][i]; xy = np.array([q[0], q[2]]) + e[0] * f + e[1] * sd
             out.append([float(xy[0]), float(q[1] + e[2]), float(xy[1])])
         nb = len(o["boss_bones"]); o["boss_bones"], o["blade"] = out[:nb], out[nb:]
         return o
