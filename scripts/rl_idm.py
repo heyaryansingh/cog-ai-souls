@@ -14,7 +14,8 @@ import numpy as np, torch, torch.nn as nn
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rl_generalist as G
 
-TEST0, WATCH0 = 300100, 305000
+_W = os.environ.get("ARENA_WIDE", "1") == "1"      # wide: speed x0.6-1.5 per move (200000+); normal: x0.8-1.25 (100100+)
+TEST0, WATCH0 = (300100, 305000) if _W else (100100, 105000)
 W = (1, 2)          # IDM window: frames t-1 .. t+2 around the step (offline video: the future frames are available)
 
 

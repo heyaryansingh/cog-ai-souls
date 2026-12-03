@@ -1714,3 +1714,13 @@ Across real variants, a clone of a 35% teacher keeps about half the teacher's ra
 read-off clone drops much further. Watching an expert who mostly loses gives fewer clean examples for the reader and
 the clone. The H40 numbers (44% vs 49%) were for boss 10 itself, watched and tested. Next: retrain the teacher on real
 variants (genW), then repeat.
+
+H40v2 on normal-range variants (x0.8-1.25 speeds, variants 100100+, never seen in training since every variant >= 9000
+used to be the base boss). K=20, 3 seeds: gen9 itself wins 8/20 of the test variants and 5-9 of its 20 watched
+fights. Students: true actions 2 / 3 / 4 (15%), read-off 2 / 2 / 2 (10%). On wide variants (x0.6-1.5), genW (gen9 + 3M
+steps on real wide variants, ending around 13-22% training wins) also wins 8/20; its true-label clone gets 3/20.
+
+The bigger finding: the prior isn't robust. gen9 wins about 95% on the base boss 10 but 35-40% once the moveset
+really changes, the failure Aryan set as the bar on Dec 1. Watching can only pass on what the teacher has. So the
+priority is a generalist trained on real variants (genN: gen9 + 3M steps on real normal-range variants, running), and
+then the watching and RL² experiments on top of it.
