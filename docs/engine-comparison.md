@@ -1615,3 +1615,15 @@ ones), and garbage labels there wreck the clone. Fix: label buttons by the visib
 this step", "guarding"). Pressing at that step still starts it, through the buffer. A person watching a guide does the
 same: "roll right after the third swing", not the frame of the press. Added a practice dummy (variant 9999: the boss
 never attacks) so the student can learn its own controls without a boss fight; it is reported in minutes, not fights.
+
+H40 main result: 5 seeds per arm, cold wins on the same 20 unseen test bosses, 95% bootstrap CI over seeds and bosses.
+The read-off arm also uses 20 own fights (10 random + 2 BCO rounds of 5) and 10 minutes with the practice dummy.
+
+| watched | expert's true actions | visible event + true direction | read off the video (no actions) |
+|---|---|---|---|
+| 5 | 0.12 [0.03, 0.24], damage 0.62 | 0.05 [0.00, 0.14], 0.42 | 0.01 [0.00, 0.06], 0.37 |
+| 20 | **0.49** [0.34, 0.64], 0.81 | 0.36 [0.20, 0.53], 0.72 | **0.44** [0.26, 0.63], 0.74 |
+
+With 20 watched fights, labels read from the video lose almost nothing against the true buttons (0.44 vs 0.49, CIs
+overlap heavily). The direction reader gets 0.71-0.79 of free-step directions right. With 5 watched fights the
+read-off clone rarely wins cold (1 of 100). Practice from those clones is running next.
