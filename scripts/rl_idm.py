@@ -27,10 +27,10 @@ def motion(o, prev):
     return np.array([dp @ f * 3, dp @ sd * 3, pf @ f, pf[0] * f[1] - pf[1] * f[0]], np.float32)
 
 
-def fight(g, rng, var, seed, policy):
+def fight(g, rng, var, seed, policy, max_steps=10**9):
     """One fight. policy(present_stack, t) -> action. Returns perceived frames (+ player motion), actions, outcome."""
     o = G.perceive(g.reset(seed, var=var), rng, new=True); f0 = G.feats(o, None); S = [f0] * G.BUF; frames = [f0]; mot = [motion(o, None)]; acts = []; t = 0
-    while not o["done"]:
+    while not o["done"] and t < max_steps:
         a = policy(G.present(S), t); acts.append(a)
         o2 = G.perceive(g.step(a, 3), rng); f = G.feats(o2, o); S = S[1:] + [f]; frames.append(f); mot.append(motion(o2, o)); o = o2; t += 1
     return frames, acts, dict(win=o["outcome"] == "win", dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3)), mot
@@ -65,6 +65,44 @@ def idm_x(fr, t):
     return np.concatenate([frames[i] for i in ix] + [mot[i] for i in ix])
 
 
+FREE_AT = {"idle": 0, "move": 0, "guard": 0, "roll": 24, "light": 25, "heavy": 36, "heal": 40, "hitstun": 18}   # knight, as main.gd p_free()
+OFF = 8 * 3 + 9 + 3 + 2
+def is_free(f):
+    """Can a press act during this 0.1 s step (3 sim frames)? Recovery frames of a roll or swing count: they can be cancelled."""
+    st = G.STATES[int(np.argmax(f[OFF:OFF + len(G.STATES)]))]; pt = float(f[OFF + len(G.STATES)]) * 30
+    return st in FREE_AT and pt + 2 >= FREE_AT[st]
+def free_mask(fights):
+    """Steps where the player could act. Elsewhere a press only goes to the buffer, so no video can say what it was."""
+    return torch.tensor([is_free(w[0][t]) for w in fights for t in range(len(w[1]))])
+
+
+BTN = {"roll": 1, "light": 2, "heavy": 5, "heal": 4}
+def effect_buttons(fights):
+    """What a viewer can say from the video: did a roll / swing / heal start in this step, or is the player guarding?
+    Buffered presses are credited to the step where the action visibly starts (pressing then also starts it)."""
+    out = []
+    for w in fights:
+        fr = w[0]
+        for t in range(len(w[1])):
+            f = fr[t + 1]; st = G.STATES[int(np.argmax(f[OFF:OFF + len(G.STATES)]))]; pt = float(f[OFF + len(G.STATES)]) * 30
+            out.append(BTN[st] if st in BTN and pt <= 3.5 else 3 if st == "guard" else 0)
+    return torch.tensor(out)
+
+
+def busy_to_next_free(Y, fights):
+    """While the player is locked (attacking, rolling, staggered), presses can't be read from video, and only the last one
+    within the 0.33 s buffer does anything. Label each locked step with the action read at the next free step: pressing
+    it early is buffered and fires the moment the player is free, which is how players queue a roll after a swing."""
+    Y = Y.clone(); m = free_mask(fights); i0 = 0
+    for w in fights:
+        n = len(w[1]); nxt = None
+        for t in reversed(range(n)):
+            if m[i0 + t]: nxt = int(Y[i0 + t])
+            elif nxt is not None: Y[i0 + t] = nxt
+        i0 += n
+    return Y
+
+
 def stacks(frames):
     """The student's input at each step, rebuilt from the frame sequence exactly as present() sees it live."""
     out = []; S = [frames[0]] * G.BUF
@@ -93,23 +131,36 @@ def main(a):
     wide = 200000 if os.environ.get("ARENA_WIDE", "1") == "1" else 0
     test_vars = [TEST0 + k for k in range(a.test)]                          # the same 20 bosses for every seed and arm
     watch = [fight(g, rng, WATCH0 + 100 * a.seed + k, 7000 + 100 * a.seed + k, net_policy(T)) for k in range(a.demos)]
-    rec = dict(boss=a.boss, teacher=a.teacher, demos=a.demos, labels=a.labels, seed=a.seed, delay=G.DELAY, pmodel=G.PMODEL is not None,
+    rec = dict(busy=a.busy, dummy=a.dummy, freeonly=a.freeonly, babble=a.babble, bco=a.bco, boss=a.boss, teacher=a.teacher, demos=a.demos, labels=a.labels, seed=a.seed, delay=G.DELAY, pmodel=G.PMODEL is not None,
                pnoise=G.PNOISE, teacher_wins_watched=sum(w[2]["win"] for w in watch))
     Xs = torch.from_numpy(np.stack([x for w in watch for x in stacks(w[0])])); Ytrue = torch.tensor([u for w in watch for u in w[1]])
     own = 0
     if a.labels == "true": Y = Ytrue
+    elif a.labels == "effect_true": Y = (Ytrue // 6) * 6 + effect_buttons(watch)
     else:
         idm = IDM((G.NF + 4) * (sum(W) + 1))
         data = [fight(g, rng, 0, 50000 + 100 * a.seed + k, babble_policy(rng)) for k in range(a.babble)]; own += a.babble
+        data += [fight(g, rng, 9999, 55000 + 100 * a.seed + k, babble_policy(rng), max_steps=300) for k in range(a.dummy)]   # 30 s each, no boss attacks
+        rec["dummy_minutes"] = a.dummy * 0.5
         Xw = torch.from_numpy(np.stack([idm_x(w, t) for w in watch for t in range(len(w[1]))]))
         for rnd in range(a.bco + 1):
             Xi = torch.from_numpy(np.stack([idm_x(d, t) for d in data for t in range(len(d[1]))])); Yi = torch.tensor([u for d in data for u in d[1]])
             fit(idm, Xi, Yi, a.idm_epochs)
             with torch.no_grad(): lg = idm(Xw); Y = lg.argmax(1)
+            if a.labels == "effect_idm":   # buttons from the visible event; direction from a reader trained only on own steps
+                fm = free_mask(data)       # where the stick could move the body (elsewhere the direction had no visible effect)
+                dm = nn.Sequential(nn.Linear(Xi.shape[1], 512), nn.ReLU(), nn.Linear(512, 512), nn.ReLU(), nn.Linear(512, 9))
+                fit(dm, Xi[fm], Yi[fm] // 6, a.idm_epochs)
+                with torch.no_grad(): dl = dm(Xw).argmax(1)
+                Y = dl * 6 + effect_buttons(watch); wf = free_mask(watch)
+                rec[f"dir_acc_free_r{rnd}"] = round(float((dl[wf] == Ytrue[wf] // 6).float().mean()), 3)
             rec[f"idm_acc_r{rnd}"] = round(float((Y == Ytrue).float().mean()), 3); rec[f"idm_frames_r{rnd}"] = len(Xi)
             if rnd < a.bco:      # BCO(alpha): play the current clone, learn the IDM on states like the expert's
                 S = fit(G.Net(Xs.shape[1]), Xs, Y, a.epochs); S.eval()
                 data += [fight(g, rng, 0, 60000 + 1000 * a.seed + 100 * rnd + k, net_policy(S)) for k in range(a.bco_fights)]; own += a.bco_fights
+    if a.busy == "next": Y = busy_to_next_free(Y, watch); rec["busy_label_acc"] = round(float((Y == Ytrue).float().mean()), 3)
+    if a.freeonly:
+        m = free_mask(watch); rec["free_frac"] = round(float(m.float().mean()), 3); Xs, Y = Xs[m], Y[m]
     S = fit(G.Net(Xs.shape[1]), Xs, Y, a.epochs); S.eval()
     res = [fight(g, rng, v, 9000 + k, net_policy(S))[2] for k, v in enumerate(test_vars)]
     rec.update(own_fights=own, test=a.test, student_wins=sum(r["win"] for r in res), student_dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
@@ -126,9 +177,9 @@ def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--teacher", default="results/rl/gen9.pt"); ap.add_argument("--boss", type=int, default=10)
-    ap.add_argument("--demos", type=int, default=20); ap.add_argument("--labels", default="idm", choices=["idm", "true"])
+    ap.add_argument("--demos", type=int, default=20); ap.add_argument("--labels", default="idm", choices=["idm", "true", "effect_true", "effect_idm"])
     ap.add_argument("--babble", type=int, default=10); ap.add_argument("--bco", type=int, default=1); ap.add_argument("--bco_fights", type=int, default=5)
     ap.add_argument("--idm_epochs", type=int, default=20); ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--test", type=int, default=20)
-    ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
+    ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--dummy", type=int, default=0); ap.add_argument("--freeonly", action="store_true"); ap.add_argument("--busy", default="idm", choices=["idm", "next"]); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     main(ap.parse_args())

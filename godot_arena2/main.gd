@@ -141,6 +141,7 @@ var b_hold_at := -1.0
 var b_lunge_dir := Vector3.ZERO
 var b_lunge := 0.0
 var b_recover := 0
+var DUMMY := false        # H40: variant 9999 = practice dummy, the boss never attacks (learning one's own controls)
 var b_strafe := 1.0
 var b_serial := 0
 var phase := 1
@@ -206,6 +207,7 @@ func apply_variant(v: int):
     # minor moveset changes (H26/H28): each move's speed, lunge, damage and delay perturbed, strings reversed/extended.
     # v = 0 restores the base boss. The measured active windows are in clip time, so they stay valid.
     MOVES = MOVES_BASE.duplicate(true); STRINGS_NEAR = SN_BASE.duplicate(true); STRINGS_MID = SM_BASE.duplicate(true)
+    DUMMY = v == 9999
     if v <= 0: return
     if v >= 9000:   # beyond the training range (review): 9001 all swings x1.4 faster, 9002 x0.7 slower, 9003 strings shuffled
         if v == 9001 or v == 9002 or v == 9004 or v == 9005:     # 9004 x1.7 and 9005 x0.5: beyond even the wide range
@@ -571,6 +573,8 @@ func step_player():
 
 func boss_choose():
     var d := (p_pos - b_pos).length()
+    if DUMMY:
+        b_recover = 30; b_state = "idle"; b_t = 0; return
     if b_queue.size() > 0:
         start_move(b_queue.pop_front()); return
     if b_recover > 0:

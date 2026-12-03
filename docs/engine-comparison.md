@@ -1597,3 +1597,21 @@ IDM accuracy on 10 held-out expert fights (offline pilot):
 
 Two changes were needed to get there. Player-motion features took accuracy from 0.07 to 0.18: the policy's features
 describe the boss, not the player. A factorised direction x button head took it to 0.26.
+
+H40 pilot, cloning K=20 watched fights (seed 1), wins of 20 on the unseen test bosses (gen9 itself wins 19/20 there):
+
+| labels | cold wins | damage |
+|---|---|---|
+| expert's true actions (H39 setup) | 12 | 0.82 |
+| IDM read-off, 10-30 own fights (+ 10 min with a practice dummy, BCO rounds) | 0 | 0.08-0.16 |
+| true actions, but only steps where the player can act | 0 | 0.62 |
+| true buttons replaced by the visible event + true directions | 7 | 0.70 |
+| visible event + IDM direction | 2-3 | 0.57-0.66 |
+
+Why read-off labels failed: on about half the steps the player is locked in a swing, roll or stagger. There the
+expert presses guard (43%) or roll (18%), which only fill the 0.33 s input buffer, and a roll queued in a swing fires
+when the swing ends. No video shows that press, so an IDM can't read it (4% accuracy on locked steps vs 49% on free
+ones), and garbage labels there wreck the clone. Fix: label buttons by the visible event instead ("a roll starts on
+this step", "guarding"). Pressing at that step still starts it, through the buffer. A person watching a guide does the
+same: "roll right after the third swing", not the frame of the press. Added a practice dummy (variant 9999: the boss
+never attacks) so the student can learn its own controls without a boss fight; it is reported in minutes, not fights.
