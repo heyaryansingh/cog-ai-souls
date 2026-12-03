@@ -30,7 +30,8 @@ from .env import NONE, ROLL, LIGHT, GUARD, HEAL, HEAVY, BACKSTEP, N_BUTTONS, REA
 from .boss import heading
 
 DT = 3                       # decision period in frames (SoulsGym steps are 0.1 s)
-TB, DB, AB = 3, 0.5, 8       # hit-table bins: 3 frames, 0.5 m, 8 bearings
+TB, DB, AB = 3, 0.5, 8
+CONTACT = os.environ.get("LP_CONTACT") == "1"       # hit-table bins: 3 frames, 0.5 m, 8 bearings
 NT, ND = 60, 18              # up to 180 frames into an animation, up to 9 m
 
 
@@ -110,6 +111,12 @@ class WorldModel:
             hit = o["player_hp"] < o_prev["player_hp"] - 0.5 and o_prev["player_act"] != HEAL
             i0_, i1_ = getattr(self, "ifr", (1, 14))
             vuln = not (o_prev["player_act"] == ROLL and i0_ <= o_prev["player_act_t"] <= i1_) and o_prev["player_act"] != GUARD
+            # H37 (sample efficiency): a swing that I rolled through or blocked still REACHED me. The tables learned only
+            # from frames where I could be hurt, so every dodge or block threw its evidence away, and the blade-passed
+            # frames after it were counted as misses. On boss 10 that left p(hit) at 1.6 m near 0.05 for swings that hit
+            # a standing player every time. With LP_CONTACT=1 a dodged / blocked contact counts as a hit of the geometry.
+            if CONTACT and o.get("contact") and not c["hit"]:
+                hit = True; vuln = True
             if vuln and not c["hit"] and tau < NT * self.tb:
                 rel = _rot(o_prev["player_xy"] - o_prev["boss_xy"], -o_prev["boss_yaw"])
                 k = (a, min(tau // self.tb, NT - 1), min(int(np.linalg.norm(rel) / DB), ND - 1),
@@ -120,7 +127,8 @@ class WorldModel:
                 if getattr(self, "tom", None) is not None: self.tom.obs_hit(a, k[1], k[2], k[3], hit)
                 if hit:
                     self.hh.setdefault(a, np.zeros((NT, ND, AB)))[k[1:]] += 1
-                    s = self.dmg.setdefault(a, [0.0, 0]); s[0] += o_prev["player_hp"] - o["player_hp"]; s[1] += 1
+                    if o["player_hp"] < o_prev["player_hp"] - 0.5:
+                        s = self.dmg.setdefault(a, [0.0, 0]); s[0] += o_prev["player_hp"] - o["player_hp"]; s[1] += 1
             if hit: c["hit"] = True
             self._log_body(o, o_prev)
 

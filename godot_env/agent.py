@@ -67,7 +67,7 @@ def convert(o):
                 boss_yaw=byaw, boss_anim=MOVE_IDS[mv], boss_anim_t=anim_t, inst=inst,
                 player_hp=float(o["player_hp"]), boss_hp=float(o["boss_hp"]), player_act=STATE2ACT.get(o["player_state"], NONE),
                 player_act_t=int(o["player_t"]), free=bool(o["free"]), stamina=float(o["stamina"]), flasks=int(o["flasks"]),
-                t=int(o["t"]), phase=o["phase"] == 2,
+                t=int(o["t"]), phase=o["phase"] == 2, contact=bool({"dodged", "blocked"} & set(o.get("events", {}) or {})),
                 blade3=o.get("blade") if VISION is None else None, hand3=o["boss_bones"][1] if VISION is None and o.get("boss_bones") else None,
                 boss_loco=((mv if VISION is not None else o["boss_move"]) in LOCO) if inst is None else inst[0] == "loco")
 

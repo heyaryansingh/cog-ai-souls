@@ -1462,3 +1462,22 @@ boss 10. The planner fails on boss 10 because its model is missing pieces, not d
 - Half the hits landed on roll frames 15-24, after its i-frames (2-14) ended. Its rolls are timed to the strike, but
   boss 10's long active windows keep hitting after that.
 Next: give the planner's imagination the ring hazard and active-window length, so the 6-fight learner covers boss 10.
+
+## H37: the planner's hit tables ignored dodged and blocked contacts (a learning bug), and fixing it made boss 10 worse
+
+`learned_planner.observe` learned P(hit) only on frames where I could be hurt. A swing I rolled through or blocked
+added no evidence that it reached me, and the frames after it counted as misses. The a2b10c tables gave p(hit) at
+1.6 m of 0.03-0.05 for slice and spin, swings that hit a standing player every time (H24 probe). Fix (`LP_CONTACT=1`):
+a dodged or blocked contact counts as a hit of the geometry. From scratch on boss 10, 43 fights each:
+
+| | damage by blocks of 10 fights | wins |
+|---|---|---|
+| contact fix, seed 1 / 2 / 3 | 0.00 0.04 0.05 0.09 / all 0.00 / 0.01 0.06 0.05 0.06 | 0 |
+| no fix, seed 1 | 0.02 0.17 0.29 0.22 | 0 |
+
+With correct beliefs about boss 10, the planner sees close range as too dangerous and stops engaging. Its decision
+rule (damage dealt minus risk x damage taken over a 1.5 s imagination) finds no positive plan there, because the
+winning pattern (roll through the swing, then punish the recovery) pays off beyond its horizon and depends on
+i-frame timing it can't imagine precisely. The wrong beliefs were what let it engage at all. So the planner's sample
+efficiency comes with a ceiling: it covers bosses whose rewards are reachable within its imagination, and boss 10
+isn't one of them. `LP_CONTACT` stays off by default; the fix is correct but exposes the decision-rule limit.
