@@ -1523,3 +1523,28 @@ H38b (running, meta2): make memory necessary in the way a real souls boss does.
 - Human 0.2 s perceptual delay (`RL_DELAY=2`). Reacting to the release is then too late, so the agent must predict the
   delay from experience. This is what people learn across attempts at a boss.
 - Init from gen11 (trained with the delay); 4M steps. Smoke test: 0/22 wins, damage 0.37, so there's room to adapt.
+
+H38b result (meta2: RL² from gen11, 3.8M steps = 6.8k fights, 0.2 s delay, rhythm variants; training log 51/60 wins,
+almost all of them on bosses 6 and 8). Frozen weights, tested through the training workers on unseen variants
+(`--evalw`, worker seeds 900+, knight), 8 trials x 5 fights per boss. Wins by fight index:
+
+| boss | memory kept | memory wiped |
+|---|---|---|
+| 10 | 1 0 0 0 1 (damage 0.59-0.71) | 1 0 0 1 0 (0.42-0.70) |
+| 9 | 1 2 4 0 2 | 1 2 6 1 1 |
+| 6, 8 | 8/8 every fight | 8/8 every fight |
+
+No adaptation across fights, and memory makes no difference. The rhythm holds also don't hurt: boss 10 with holds and
+the delay (0.62 damage, ~5% wins) matches gen11 on boss 10 without holds (0.61, 2/30). So there was nothing for memory
+to learn. What limits boss 10 under a human delay is motor skill (rolling through long active windows, then
+punishing), not missing knowledge about this boss's timing. The eval through `evaluate()` (own reward signal and
+arena path) agreed: boss 10 v700500 1-2/10 per fight index, boss 9 0-4/10, flat.
+
+What H36-H38 add up to, in fights:
+- Learning a new boss on top of prior skill already takes 0 fights when it falls inside the trained family: meta1 wins
+  27/50 first attempts on unseen boss 9, and all bosses 6/8 variants. Online PPO needed 5-35 deaths.
+- Fights a boss needs beyond that are motor-skill practice, which neither memory (RL²) nor replay shortens on boss 10.
+- The cost that's still far from human is the one-time prior: about 50k fights for the gen line, plus 6.6k for meta1.
+  People build that prior from other games and from watching others play. The next lever is learning from watching:
+  imitation from demonstrations (the planner, which learns bosses 6/8/9 in 6-31 fights, or recorded play) to cut the
+  prior, instead of trial and error.

@@ -95,6 +95,39 @@ def train(a):
     torch.save(net.state_dict(), a.out + ".pt")
 
 
+def evaluate_w(a):
+    """Frozen-weights test through the training workers (identical inputs and reward signal), on unseen variants
+    (worker seeds 900+). Memory kept across each trial's fights (or wiped with --nomem). Stats by fight index."""
+    torch.manual_seed(a.seed); bl = [int(x) for x in a.bosses.split(",")]; E = a.envs; pipes = []
+    st = torch.load(a.evalw); T = int(os.environ["RL_TRIAL"])
+    for i in range(E):
+        c1, c2 = mp.Pipe()
+        mp.Process(target=G.worker, args=(c2, i, bl[i % len(bl)], a.port + i, [a.emb], 900 + a.seed * 10 + i), daemon=True).start(); pipes.append(c1)
+    for c in pipes: c.send(("obs", None))
+    obs = np.stack([c.recv() for c in pipes]); net = RNet(obs.shape[1]); net.load_state_dict(st); net.eval()
+    hx = torch.zeros(E, net.gru.hidden_size); pa = torch.zeros(E, dtype=torch.long); pr = torch.zeros(E); pd = torch.zeros(E)
+    nf = [0] * E; per = {}; need = a.trials * T
+    while min(nf) < need:
+        with torch.no_grad(): lg, _, hx = net.step(torch.from_numpy(obs), pa, pr, pd, hx)
+        act = torch.distributions.Categorical(logits=lg).sample()
+        for c, ac in zip(pipes, act.numpy()): c.send(("step", int(ac)))
+        res = [c.recv() for c in pipes]; keep = torch.ones(E)
+        for i, x in enumerate(res):
+            if x[3] is not None:
+                if nf[i] < need: per.setdefault((bl[i % len(bl)], nf[i] % T), []).append(x[3])
+                nf[i] += 1
+                if x[3].get("trial_end") or a.nomem: keep[i] = 0
+        obs = np.stack([x[0] for x in res]); pa = act; pr = torch.tensor([x[1] for x in res], dtype=torch.float32).clamp(-5, 5)
+        pd = torch.tensor([float(x[2]) for x in res]); hx = hx * keep[:, None]
+        if a.nomem:
+            m = keep[:, None] == 0; pa = torch.where(m[:, 0], torch.zeros_like(pa), pa); pr = pr * keep; pd = pd * keep
+    for c in pipes: c.send(("close", None))
+    out = dict(ckpt=a.evalw, nomem=a.nomem, trials_per_env=a.trials, by=[dict(boss=b, fight=k + 1, n=len(v), wins=sum(x["outcome"] == "win" for x in v),
+               dmg=round(float(np.mean([x["dmg"] for x in v])), 3)) for (b, k), v in sorted(per.items())])
+    print(json.dumps(out))
+    if a.log: open(a.log, "a").write(json.dumps(out) + "\n")
+
+
 def evaluate(a):
     """Trials of `a.fights` fights on one fixed variant, memory kept across them, no learning. Per-fight-index stats."""
     os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_VAR"] = str(a.var); os.environ.pop("ARENA_VARMIX", None)
@@ -130,6 +163,6 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
-    ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
+    ap.add_argument("--evalw", default=""); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
-    evaluate(a) if a.eval else train(a)
+    evaluate_w(a) if a.evalw else evaluate(a) if a.eval else train(a)
