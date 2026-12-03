@@ -1704,3 +1704,13 @@ What this changes:
   the teacher had trained on. What H39/H40 show is learning boss 10 from watching it, which is still the fewer-fights
   claim. They don't show generalisation to new variants. Rerun on real variants started (H40v2).
 - The x1.7 / x0.5 results (9004, 9005) were real.
+
+H40v2, rerun on real boss 10 variants (after the fix). Teacher gen9; it trained on what was almost only the base boss.
+K=20 watched, 5 seeds, 20 test variants (300100-300119, now real):
+- gen9 itself wins 7/20 on the test variants, and 1-8 of its 20 watched fights.
+- Student with the expert's true actions: 6 / 4 / 2 / 2 / 5, rate **0.19** [0.07, 0.34], damage 0.60.
+- Student with read-off labels: 1 / 1 / 0 / 0 / 1, rate **0.03** [0.00, 0.09], damage 0.44.
+Across real variants, a clone of a 35% teacher keeps about half the teacher's rate with true labels, and the
+read-off clone drops much further. Watching an expert who mostly loses gives fewer clean examples for the reader and
+the clone. The H40 numbers (44% vs 49%) were for boss 10 itself, watched and tested. Next: retrain the teacher on real
+variants (genW), then repeat.
