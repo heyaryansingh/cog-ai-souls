@@ -1745,3 +1745,26 @@ The bigger finding: the prior isn't robust. gen9 wins about 95% on the base boss
 really changes, the failure Aryan set as the bar on Dec 1. Watching can only pass on what the teacher has. So the
 priority is a generalist trained on real variants (genN: gen9 + 3M steps on real normal-range variants, running), and
 then the watching and RL² experiments on top of it.
+
+## H41: what breaks the generalist on real variants (Dec 3)
+
+`ARENA_VARMASK` applies only some kinds of change, with the same random draws, so a variant keeps its other values
+(s speed, l lunge, d damage, h delayed swings, t strings). genN (gen9 + 3M PPO steps on real normal-range variants),
+20 held-out variants x 3 fights per mask, Wilson 95% CI:
+
+| change applied | wins | damage |
+|---|---|---|
+| none (base boss, 60 fights) | 41/60 = 0.68 [0.56, 0.79] | 0.85 |
+| lunge only | 39/60 = 0.65 [0.52, 0.76] | 0.85 |
+| strings only | 37/60 = 0.62 [0.49, 0.73] | 0.82 |
+| delayed swings only | 34/60 = 0.57 [0.44, 0.68] | 0.82 |
+| damage only | 31/60 = 0.52 [0.39, 0.64] | 0.81 |
+| **swing speed only** | **25/60 = 0.42** [0.30, 0.54] | 0.78 |
+| all together (H40v2 test, 6 fights per variant) | 43/120 = 0.36 [0.28, 0.45] | 0.72 |
+
+Speed is the biggest single factor, and the changes compound. Over 39 speed-only variants (3 fights each), wins fall
+with the moves' mean speed (r = -0.29): 0.56 for variants with mean speed 0.97-1.03, 0.31 for variants faster than 1.03.
+Damage-only (the boss hits 0.8-1.2x as hard) costs more than expected; with 60 fights it overlaps the others' CIs.
+No scripted oracle gives a ceiling for boss 10 (Outside review item 1), so the per-variant ceiling is the best learned
+agent: genN's per-variant win rate over 6 fights ranges 0/6 to 6/6, and 17 of 20 variants are beaten at least once.
+Each obs now also carries the variant's mean and max speed ratio (`var_spd`, `var_spdmax`) for this kind of analysis.

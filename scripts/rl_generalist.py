@@ -285,9 +285,9 @@ def evaluate(a):
                     ev=list(o2.get("events", {})), hp=round(o2["player_hp"]), bhp=round(o2["boss_hp"]),
                     pr=round(float(np.linalg.norm(o2["player_xy"])), 2))) + "\n")
             S = S[1:] + [feats(o2, o)]; o = o2
-        out.append(dict(outcome=o["outcome"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), hp=o["player_hp"], var_fp=o.get("var_fp")))
+        out.append(dict(outcome=o["outcome"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), hp=o["player_hp"], var_fp=o.get("var_fp"), var_spd=o.get("var_spd"), var_spdmax=o.get("var_spdmax")))
     g.close()
-    r = dict(boss=a.boss, var=a.var, var_fp=sorted({x["var_fp"] for x in out if x["var_fp"] is not None}), emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
+    r = dict(boss=a.boss, var=a.var, var_fp=sorted({x["var_fp"] for x in out if x["var_fp"] is not None}), var_spd=out[0].get("var_spd") if out else None, var_spdmax=out[0].get("var_spdmax") if out else None, emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
              wins=sum(x["outcome"] == "win" for x in out), deaths=sum(x["outcome"] == "death" for x in out))
     if PNERR: r["pose_err_m_mean"] = round(float(np.mean(PNERR)), 3); r["pose_err_m_median"] = round(float(np.median(PNERR)), 3)
     print(json.dumps(r))

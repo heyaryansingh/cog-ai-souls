@@ -143,6 +143,8 @@ var b_lunge := 0.0
 var b_recover := 0
 var VAR_FP := 0          # fingerprint of the moveset actually in force (hash of MOVES + strings), reported in every obs
 var VAR_ERR := ""
+var VAR_SPD := 1.0        # diagnostic: mean speed ratio of the moves vs the base boss, and the fastest
+var VAR_SPDMAX := 1.0
 var DUMMY := false        # H40: variant 9999 = practice dummy, the boss never attacks (learning one's own controls)
 var b_strafe := 1.0
 var b_serial := 0
@@ -212,6 +214,10 @@ func apply_variant(v: int):
         VAR_ERR = "unknown variant %d" % v      # no silent fallback to the base boss
     _apply_variant(v)
     VAR_FP = (str(MOVES) + str(STRINGS_NEAR) + str(STRINGS_MID)).hash()
+    var tot := 0.0; VAR_SPDMAX = 0.0
+    for m in MOVES:
+        var r := float(MOVES[m]["speed"]) / float(MOVES_BASE[m]["speed"]); tot += r; VAR_SPDMAX = maxf(VAR_SPDMAX, r)
+    VAR_SPD = tot / MOVES.size()
 
 func _apply_variant(v: int):
     # minor moveset changes (H26/H28): each move's speed, lunge, damage and delay perturbed, strings reversed/extended.
@@ -856,7 +862,7 @@ func obs() -> Dictionary:
         var w := b_skel.global_transform * b_skel.get_bone_global_pose(bi).origin
         bones.append([w.x, w.y, w.z])
     var bl := blade(b_axe, b_skel, "RightHand")
-    var o := {"var_fp": VAR_FP, "var_err": VAR_ERR, "t": t, "player_xy": [p_pos.x, p_pos.z], "player_yaw": p_yaw, "player_state": p_state, "player_t": p_t,
+    var o := {"var_fp": VAR_FP, "var_err": VAR_ERR, "var_spd": VAR_SPD, "var_spdmax": VAR_SPDMAX, "t": t, "player_xy": [p_pos.x, p_pos.z], "player_yaw": p_yaw, "player_state": p_state, "player_t": p_t,
         "free": p_free(), "iframes": p_iframes(), "player_hp": p_hp, "stamina": p_st, "flasks": p_flasks,
         "boss_xy": [b_pos.x, b_pos.z], "boss_yaw": b_yaw, "boss_anim": ANIM_IDS.get(b_anim, -1), "boss_anim_name": b_anim,
         "boss_move": b_move if b_state == "attack" else b_state, "boss_t": b_t, "boss_anim_time": b_anim_t, "boss_serial": b_serial,
