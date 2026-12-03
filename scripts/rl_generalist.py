@@ -74,7 +74,13 @@ DELAY = int(os.environ.get("RL_DELAY", 0))
 # 0.2 s later, so it is a learnable target), and the policy acts on [delayed stack, prediction]. The target rides at
 # the end of the observation vector and is never an input to the policy.
 FWD = os.environ.get("RL_FWD") == "1"
-def present(st): return np.concatenate(st[:STACK] + ([st[-1]] if FWD else []))
+# H35c: memory of the boss's string. RL_LONG = extra past frames at these lags (steps before the newest delayed frame),
+# e.g. 6,10,15,20 = 0.6-2 s back, so the policy can tell where in a string the boss is (people know when a combo ends).
+LONG = [int(x) for x in os.environ.get("RL_LONG", "").split(",") if x]
+BUF = STACK + DELAY + (max(LONG) if LONG else 0)
+def present(st):
+    n = len(st); short = st[n - DELAY - STACK:n - DELAY]; long = [st[n - 1 - DELAY - l] for l in LONG]
+    return np.concatenate(short + long + ([st[-1]] if FWD else []))
 # H33: perception gap proxy. The generalist reads exact engine bones; a pose net reads them with error (H17c: distance
 # MAE 0.64 m, clock MAE 0.5 s on the old arena). RL_PNOISE = sigma (m) of per-keypoint noise, growing with distance
 # (sigma * (1 + d/5), like pixels), plus a per-fight bias of the same size and RL_PDROP = share of frames where the
@@ -130,7 +136,7 @@ def worker(conn, wid, boss, port, embs, seed):
             try:
                 if ep % 150 == 0 or attempt > 0: start()
                 ep += 1; o = perceive(g.reset(int(seed * 100000 + ep)), rng, new=True); fs = feats(o, None)
-                return o, [fs] * (STACK + DELAY)
+                return o, [fs] * BUF
             except (ConnectionError, OSError, ValueError, AttributeError, KeyError):     # KeyError: arena sent an error reply
                 continue
         raise RuntimeError("arena failed 5 times")
@@ -183,6 +189,8 @@ def train(a):
     net = Net(obs.shape[1]); opt = torch.optim.Adam(net.parameters(), lr=3e-4)
     if a.init and os.path.exists(a.init):
         sd = torch.load(a.init); w = sd["body.0.weight"]; want = net.state_dict()["body.0.weight"].shape[1]
+        if LONG and w.shape[1] == NF * STACK and want == NF * (STACK + len(LONG)):   # long-lag frames added: zero weights
+            sd["body.0.weight"] = torch.cat([w, torch.zeros(w.shape[0], NF * len(LONG))], 1); w = sd["body.0.weight"]
         if FWD and w.shape[1] == NF * STACK and want == NF * (STACK + 1):   # forward model added: zero weights on its prediction
             sd["body.0.weight"] = torch.cat([w, torch.zeros(w.shape[0], NF)], 1); w = sd["body.0.weight"]
             sd.update({k: v for k, v in net.state_dict().items() if k.startswith("fm.")})
@@ -217,8 +225,8 @@ def train(a):
         ret = adv + B["v"]
         O = torch.from_numpy(B["o"].reshape(T * E, -1)); A = torch.from_numpy(B["a"].reshape(-1)); LP = torch.from_numpy(B["lp"].reshape(-1))
         AD = torch.from_numpy(adv.reshape(-1)); RT = torch.from_numpy(ret.reshape(-1)); AD = (AD - AD.mean()) / (AD.std() + 1e-8)
-        for _ in range(4):
-            for idx in torch.randperm(T * E).split(512):
+        for _ in range(int(os.environ.get("RL_EPOCHS", 4))):        # H36d: more passes over each fight's data
+            for idx in torch.randperm(T * E).split(int(os.environ.get("RL_MB", 512))):
                 lg, v = net(O[idx]); dist = torch.distributions.Categorical(logits=lg); lp = dist.log_prob(A[idx])
                 ratio = torch.exp(lp - LP[idx]); s1 = ratio * AD[idx]; s2 = torch.clamp(ratio, 0.8, 1.2) * AD[idx]
                 loss = -torch.min(s1, s2).mean() + 0.5 * ((v - RT[idx]) ** 2).mean() - a.ent * dist.entropy().mean() + 5.0 * net.aux
@@ -260,7 +268,7 @@ def evaluate(a):
     g = GodotArena(port=a.port, boss=a.boss, movie=a.movie or None, render=bool(a.posenet) and not a.movie); st = torch.load(a.eval); net = Net(st["body.0.weight"].shape[1]); net.load_state_dict(st); net.eval()
     rng = np.random.default_rng(a.seed); out = []; tf = open(a.trace, "w") if a.trace else None
     for k in range(a.episodes):
-        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); o = see(o) if PN else o; S = [feats(o, None)] * (STACK + DELAY)
+        o = perceive(g.reset(1000 * a.seed + 3000 + k), rng, new=True); o = see(o) if PN else o; S = [feats(o, None)] * BUF
         while not o["done"]:
             with torch.no_grad(): lg, _ = net(torch.from_numpy(present(S))[None])
             act = int(torch.distributions.Categorical(logits=lg[0]).sample())

@@ -24,11 +24,14 @@ class QNet(nn.Module):
     def __init__(s, n_in, nf, na, h=512):
         super().__init__(); s.nf = nf
         s.enc = nn.Sequential(nn.Linear(n_in, h), nn.LayerNorm(h), nn.ReLU(), nn.Linear(h, h), nn.LayerNorm(h), nn.ReLU())
-        s.val = nn.Linear(h, 1); s.adv = nn.Linear(h, na)
+        s.na = na; s.nh = int(os.environ.get("EFF_HEADS", 1))
+        s.val = nn.Linear(h, s.nh); s.adv = nn.Linear(h, na * s.nh)
         s.act_emb = nn.Embedding(na, 64)
         s.model = nn.Sequential(nn.Linear(h + 64, h), nn.ReLU(), nn.Linear(h, nf + 2))     # next percept, reward, done
+    def qall(s, x):     # (B, heads, actions): bootstrapped ensemble (Osband et al. 2016) for deep exploration
+        z = s.enc(x); a = s.adv(z).view(-1, s.nh, s.na); return s.val(z)[:, :, None] + a - a.mean(2, keepdim=True), z
     def q(s, x):
-        z = s.enc(x); a = s.adv(z); return s.val(z) + a - a.mean(1, keepdim=True), z
+        qa, z = s.qall(x); return qa.mean(1), z
     def predict(s, z, a):
         y = s.model(torch.cat([z, s.act_emb(a)], 1)); return y[:, :s.nf], y[:, s.nf], y[:, s.nf + 1]
 
@@ -77,6 +80,8 @@ def main(a):
     tgt = copy.deepcopy(net); opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
     N = 400_000; O = np.zeros((N, n_in), np.float32); A = np.zeros(N, np.int64); R = np.zeros(N, np.float32); D = np.zeros(N, np.float32)
     NX = np.zeros((N, n_in), np.float32); size = 0; ptr = 0
+    MASK = (np.random.rand(N, net.nh) < (0.7 if net.nh > 1 else 1.0)).astype(np.float32)     # which heads train on each transition
+    head = np.random.randint(0, net.nh, a.envs)
     nbuf = [[] for _ in range(a.envs)]; gamma = a.gamma; nstep = a.nstep
     fights = []; t0 = time.time(); steps = 0; upd = 0; logf = open(a.out + ".log.jsonl", "w"); first_win = None
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
@@ -85,8 +90,8 @@ def main(a):
         nonlocal size, ptr
         O[ptr], A[ptr], R[ptr], D[ptr], NX[ptr] = o, act, ret, done, nx; ptr = (ptr + 1) % N; size = min(size + 1, N)
     while len(fights) < a.fights:
-        with torch.no_grad(): qv, _ = net.q(torch.from_numpy(obs))
-        act = qv.argmax(1).numpy()
+        with torch.no_grad(): qh, _ = net.qall(torch.from_numpy(obs))
+        act = qh[torch.arange(a.envs), torch.from_numpy(head)].argmax(1).numpy()        # each fight follows one sampled head
         for i in range(a.envs):
             if np.random.rand() < eps(): act[i] = np.random.randint(NA)
         racc = np.zeros(a.envs, np.float32); dn = np.zeros(a.envs, bool); res = [None] * a.envs
@@ -114,28 +119,31 @@ def main(a):
                     nbuf[i].pop(0)
                     if not done: break
             if info is not None:
-                fights.append(info); w = info["outcome"] == "win"
+                fights.append(info); w = info["outcome"] == "win"; head[i] = np.random.randint(0, net.nh)
                 if w and first_win is None: first_win = len(fights)
         obs = nobs
         if size < a.warmup: continue
         for _ in range(a.utd):                                   # replay ratio: many updates per step of play
             idx = np.random.randint(0, size, a.batch)
             o, ac, r, d, nx = (torch.from_numpy(x[idx]) for x in (O, A, R, D, NX))
-            q, z = net.q(o); qa = q.gather(1, ac[:, None]).squeeze(1)
+            qh, z = net.qall(o); qa = qh.gather(2, ac[:, None, None].expand(-1, net.nh, 1)).squeeze(2)      # (B, heads)
             with torch.no_grad():
-                qn, zn = net.q(nx); an = qn.argmax(1); qt, _ = tgt.q(nx)
-                y = r + (gamma ** (K * nstep)) * (1 - d) * qt.gather(1, an[:, None]).squeeze(1)
+                if a.mc: y = r[:, None].expand(-1, net.nh)          # H36e: truncated Monte-Carlo (nstep chunks ahead, no bootstrap)
+                else:
+                    qn, _ = net.qall(nx); an = qn.argmax(2, keepdim=True); qt, _ = tgt.qall(nx)
+                    y = r[:, None] + (gamma ** (K * nstep)) * (1 - d[:, None]) * qt.gather(2, an).squeeze(2)
+            mask = torch.from_numpy(MASK[idx])
             pf, pr, pd = net.predict(z, ac)                       # self-predictive world model (n-step: predicts the percept n steps on)
             nf_true = nx[:, (G.STACK - 1) * nf:G.STACK * nf] if nx.shape[1] >= G.STACK * nf else nx[:, :nf]
-            loss = nn.functional.smooth_l1_loss(qa, y) + a.wm * (((pf - nf_true) ** 2).mean() + ((pr - r) ** 2).mean() * 0.1
+            loss = (nn.functional.smooth_l1_loss(qa, y, reduction="none") * mask).sum() / mask.sum().clamp(min=1) + a.wm * (((pf - nf_true) ** 2).mean() + ((pr - r) ** 2).mean() * 0.1
                                                                 + nn.functional.binary_cross_entropy_with_logits(pd, d))
             opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 10); opt.step(); upd += 1
             with torch.no_grad():
                 for p, pt in zip(net.parameters(), tgt.parameters()): pt.mul_(1 - a.tau).add_(a.tau * p)
             if a.reset_every and upd % a.reset_every == 0:
                 shrink_perturb(net, QNet(n_in, nf, NA)); tgt.load_state_dict(net.state_dict())
-        if len(fights) and len(fights) % a.block == 0 and (not hasattr(main, "_last") or main._last != len(fights)):
-            main._last = len(fights); blk = fights[-a.block:]
+        if len(fights) // a.block > getattr(main, "_last", 0):      # print once per block, even if a chunk skips the exact count
+            main._last = len(fights) // a.block; blk = fights[-a.block:]
             rec = dict(fights=len(fights), steps=steps, updates=upd, first_win=first_win, wins_block=sum(x["outcome"] == "win" for x in blk),
                        dmg_block=round(float(np.mean([x["dmg"] for x in blk])), 3), eps=round(eps(), 3), min=round((time.time() - t0) / 60, 1))
             print(json.dumps(rec), flush=True); logf.write(json.dumps(rec) + "\n"); logf.flush(); torch.save(net.state_dict(), a.out + ".pt")
@@ -152,5 +160,5 @@ if __name__ == "__main__":
     ap.add_argument("--gamma", type=float, default=0.97); ap.add_argument("--nstep", type=int, default=5); ap.add_argument("--tau", type=float, default=0.005)
     ap.add_argument("--warmup", type=int, default=2000); ap.add_argument("--eps_steps", type=int, default=60000); ap.add_argument("--eps_end", type=float, default=0.02)
     ap.add_argument("--reset_every", type=int, default=40000); ap.add_argument("--wm", type=float, default=1.0); ap.add_argument("--block", type=int, default=20)
-    ap.add_argument("--dyna", type=int, default=0); ap.add_argument("--options", action="store_true")
+    ap.add_argument("--dyna", type=int, default=0); ap.add_argument("--options", action="store_true"); ap.add_argument("--mc", action="store_true")
     main(ap.parse_args())

@@ -1,0 +1,8 @@
+{"fights": 20, "steps": 7095, "updates": 1480, "first_win": null, "wins_block": 0, "dmg_block": 0.106, "eps": 0.113, "min": 0.5}
+{"fights": 40, "steps": 17700, "updates": 15648, "first_win": null, "wins_block": 0, "dmg_block": 0.285, "eps": 0.0, "min": 4.6}
+{"fights": 60, "steps": 28917, "updates": 30632, "first_win": null, "wins_block": 0, "dmg_block": 0.404, "eps": 0.0, "min": 8.9}
+{"fights": 80, "steps": 39446, "updates": 44696, "first_win": null, "wins_block": 0, "dmg_block": 0.382, "eps": 0.0, "min": 12.7}
+{"fights": 100, "steps": 51443, "updates": 60720, "first_win": 86, "wins_block": 2, "dmg_block": 0.51, "eps": 0.0, "min": 17.3}
+{"fights": 120, "steps": 65814, "updates": 79904, "first_win": 86, "wins_block": 6, "dmg_block": 0.66, "eps": 0.0, "min": 22.4}
+{"fights": 140, "steps": 78633, "updates": 97016, "first_win": 86, "wins_block": 6, "dmg_block": 0.672, "eps": 0.0, "min": 27.2}
+{"fights": 160, "steps": 92169, "updates": 115096, "first_win": 86, "wins_block": 7, "dmg_block": 0.645, "eps": 0.0, "min": 32.7}

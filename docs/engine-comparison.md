@@ -1443,3 +1443,22 @@ PPO is on-policy: each fight feeds a few gradient steps and is then thrown away.
    still (or guard) and roll sideways the moment any blade point's time to contact drops under 0.3 s; `close_strike`
    walks in and swings. Sanity check on boss 10, reflex alone with no learning: 6 fights survived 303-1572 steps, with
    2-18 dodges each (walk-in-and-stand: 141-318 steps, 0 dodges). The learner only chooses when to use them.
+
+H36c-e results, all from scratch, fights to first win (one seed each unless stated):
+- Reflex options on boss 10 (2 seeds): no win in 160-180 fights, damage about 0.06. The reflex keeps it alive (a reflex-only
+  policy survives 2-7x longer) but doesn't give it offence.
+- Bootstrapped ensemble for exploration (5 heads, a head per fight, 70% masks; Osband et al. 2016) on boss 6:
+  **first win at fight 55** (single head: 80), 15/20 wins by fight 160.
+- Same with truncated Monte-Carlo targets over 1.5 s (the planner's objective, but learned): first win at 86, 7/20 by 160.
+- PPO adapting to the unseen boss 9 with 16 passes per batch and small batches (3 seeds): 1 first win (fight 16), then
+  collapse. Worse than the default (5 / 10 / 35).
+
+Conclusion so far: the fast learner is the model-based planner (6-31 fights), and its speed comes from structure: a
+boss model keyed by move and clock, imagination over 1.5 s, and Bayesian counts that need few examples. Model-free
+learners, even with replay, ensembles, motor chunks and reflexes, need 55-80 fights on the easiest boss and fail on
+boss 10. The planner fails on boss 10 because its model is missing pieces, not data:
+- Traced over 4 fights: 9 of 16 swings at 1.6 m hit it. 7 hits were the stomp shockwave, an expanding ring its
+  hit table (move, clock, distance, bearing) cannot represent well.
+- Half the hits landed on roll frames 15-24, after its i-frames (2-14) ended. Its rolls are timed to the strike, but
+  boss 10's long active windows keep hitting after that.
+Next: give the planner's imagination the ring hazard and active-window length, so the 6-fight learner covers boss 10.
