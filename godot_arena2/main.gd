@@ -141,6 +141,8 @@ var b_hold_at := -1.0
 var b_lunge_dir := Vector3.ZERO
 var b_lunge := 0.0
 var b_recover := 0
+var VAR_FP := 0          # fingerprint of the moveset actually in force (hash of MOVES + strings), reported in every obs
+var VAR_ERR := ""
 var DUMMY := false        # H40: variant 9999 = practice dummy, the boss never attacks (learning one's own controls)
 var b_strafe := 1.0
 var b_serial := 0
@@ -202,8 +204,16 @@ func _ready():
     if mode == "human": human_start()
     MOVES_BASE = MOVES.duplicate(true); SN_BASE = STRINGS_NEAR.duplicate(true); SM_BASE = STRINGS_MID.duplicate(true)
     if VAR > 0: apply_variant(VAR)
+    else: VAR_FP = (str(MOVES) + str(STRINGS_NEAR) + str(STRINGS_MID)).hash()
 
 func apply_variant(v: int):
+    VAR_ERR = ""
+    if v >= 9000 and v < 10000 and not v in [9001, 9002, 9003, 9004, 9005, 9999]:
+        VAR_ERR = "unknown variant %d" % v      # no silent fallback to the base boss
+    _apply_variant(v)
+    VAR_FP = (str(MOVES) + str(STRINGS_NEAR) + str(STRINGS_MID)).hash()
+
+func _apply_variant(v: int):
     # minor moveset changes (H26/H28): each move's speed, lunge, damage and delay perturbed, strings reversed/extended.
     # v = 0 restores the base boss. The measured active windows are in clip time, so they stay valid.
     MOVES = MOVES_BASE.duplicate(true); STRINGS_NEAR = SN_BASE.duplicate(true); STRINGS_MID = SM_BASE.duplicate(true)
@@ -222,16 +232,28 @@ func apply_variant(v: int):
         return
     var vr := RandomNumberGenerator.new(); vr.seed = v
     var wide := v >= 200000      # H31d: wide variants, speed x0.6-1.5 per move (gen6 failed on x1.4 swings)
-    for m in MOVES:
-        MOVES[m]["speed"] = float(MOVES[m]["speed"]) * (vr.randf_range(0.6, 1.5) if wide else vr.randf_range(0.8, 1.25))
-        MOVES[m]["lunge"] = float(MOVES[m]["lunge"]) * (vr.randf_range(0.7, 1.4) if float(MOVES[m]["lunge"]) > 0 else 1.0)
-        MOVES[m]["dmg"] = float(MOVES[m]["dmg"]) * vr.randf_range(0.8, 1.2)
-        if MOVES[m].has("delay"): MOVES[m]["delay"] = int(MOVES[m]["delay"] * vr.randf_range(0.5, 1.6))
-        elif vr.randf() < 0.25: MOVES[m]["delay"] = vr.randi_range(8, 20)
+    var mask := OS.get_environment("ARENA_VARMASK")    # diagnosis: apply only some kinds of change (s speed, l lunge, d damage, h delays, t strings)
+    if mask == "": mask = "sldht"
+    for m in MOVES:      # the random draws happen regardless of the mask, so a variant's other changes stay the same
+        var sp := vr.randf_range(0.6, 1.5) if wide else vr.randf_range(0.8, 1.25)
+        var lu := vr.randf_range(0.7, 1.4) if float(MOVES[m]["lunge"]) > 0 else 1.0
+        var dg := vr.randf_range(0.8, 1.2)
+        if "s" in mask: MOVES[m]["speed"] = float(MOVES[m]["speed"]) * sp
+        if "l" in mask: MOVES[m]["lunge"] = float(MOVES[m]["lunge"]) * lu
+        if "d" in mask: MOVES[m]["dmg"] = float(MOVES[m]["dmg"]) * dg
+        if MOVES[m].has("delay"):
+            var f := vr.randf_range(0.5, 1.6)
+            if "h" in mask: MOVES[m]["delay"] = int(MOVES[m]["delay"] * f)
+        elif vr.randf() < 0.25:
+            var nd := vr.randi_range(8, 20)
+            if "h" in mask: MOVES[m]["delay"] = nd
     for pool in [STRINGS_NEAR, STRINGS_MID]:
         for st in pool:
-            if st.size() > 1 and vr.randf() < 0.5: st.reverse()
-            if vr.randf() < 0.2: st.append(pool[vr.randi() % pool.size()][0])
+            var rv: bool = st.size() > 1 and vr.randf() < 0.5
+            if rv and "t" in mask: st.reverse()
+            if vr.randf() < 0.2:
+                var ex = pool[vr.randi() % pool.size()][0]
+                if "t" in mask: st.append(ex)
     if v >= 400000:   # H38b rhythm variants: each move has its own fixed hold before the strike, the same every time,
         for m in MOVES:   # like a real boss's delayed attack. Unknown in fight 1; remembered after.
             MOVES[m]["fixhold"] = vr.randi_range(0, 3) * 8      # 0 / 8 / 16 / 24 frames = 0 to 0.8 s at 30 Hz
@@ -834,7 +856,7 @@ func obs() -> Dictionary:
         var w := b_skel.global_transform * b_skel.get_bone_global_pose(bi).origin
         bones.append([w.x, w.y, w.z])
     var bl := blade(b_axe, b_skel, "RightHand")
-    var o := {"t": t, "player_xy": [p_pos.x, p_pos.z], "player_yaw": p_yaw, "player_state": p_state, "player_t": p_t,
+    var o := {"var_fp": VAR_FP, "var_err": VAR_ERR, "t": t, "player_xy": [p_pos.x, p_pos.z], "player_yaw": p_yaw, "player_state": p_state, "player_t": p_t,
         "free": p_free(), "iframes": p_iframes(), "player_hp": p_hp, "stamina": p_st, "flasks": p_flasks,
         "boss_xy": [b_pos.x, b_pos.z], "boss_yaw": b_yaw, "boss_anim": ANIM_IDS.get(b_anim, -1), "boss_anim_name": b_anim,
         "boss_move": b_move if b_state == "attack" else b_state, "boss_t": b_t, "boss_anim_time": b_anim_t, "boss_serial": b_serial,

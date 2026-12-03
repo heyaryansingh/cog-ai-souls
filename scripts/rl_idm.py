@@ -34,7 +34,7 @@ def fight(g, rng, var, seed, policy, max_steps=10**9):
     while not o["done"] and t < max_steps:
         a = policy(S, t); acts.append(a)
         o2 = G.perceive(g.step(a, 3), rng); f = G.feats(o2, o); S = S[1:] + [f]; frames.append(f); mot.append(motion(o2, o)); o = o2; t += 1
-    return frames, acts, dict(win=o["outcome"] == "win", dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3)), mot
+    return frames, acts, dict(win=o["outcome"] == "win", dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), var_fp=o.get("var_fp")), mot
 
 
 OWN = False     # set in main: the student knows its own body state now (efference copy), only its view of the boss is delayed
@@ -204,6 +204,7 @@ def main(a):
     if a.busy == "next": Y = busy_to_next_free(Y, watch); rec["busy_label_acc"] = round(float((Y == Ytrue).float().mean()), 3)
     if a.freeonly:
         m = free_mask(watch); rec["free_frac"] = round(float(m.float().mean()), 3); Xs, Y = Xs[m], Y[m]
+    assert not (a.save_demos and a.freeonly), "--save_demos with --freeonly would misalign transitions (Xs is masked)"
     if a.save_demos:      # for the DQfD rival: transitions with the labels used here and rewards read off the video
         R, Dn, NX = [], [], []; i0 = 0; hp, bf = OFF + len(G.STATES) + 2, OFF + len(G.STATES) + 4
         for w in watch:
@@ -226,7 +227,8 @@ def main(a):
     S = fit(G.Net(Xs.shape[1]), Xs, Y, a.epochs, neg=neg if a.outcome == "avoid" else None); S.eval()
     res = [fight(g, rng, v, 9000 + k, net_policy(S))[2] for k, v in enumerate(test_vars)]
     rec.update(own_fights=own, test=a.test, student_wins=sum(r["win"] for r in res), student_dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
-               student_win_list=[int(r["win"]) for r in res])
+               student_win_list=[int(r["win"]) for r in res], test_fps=[r["var_fp"] for r in res],
+               watched_fps=[w[2]["var_fp"] for w in watch])
     if a.teacher_test:
         tr = [fight(g, rng, v, 9000 + k, net_policy(T, student=False))[2] for k, v in enumerate(test_vars)]
         rec.update(teacher_wins_test=sum(r["win"] for r in tr), teacher_win_list=[int(r["win"]) for r in tr])

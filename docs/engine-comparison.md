@@ -1,5 +1,26 @@
 # Engine comparison for a realistic souls-like training arena (Nov 28)
 
+## Claims table after the variant bug (updated Dec 3)
+
+Before Dec 3, every boss variant id of 9000 or above loaded the base boss (see ERRATUM near the end). Variants now carry
+a fingerprint (`var_fp`) in every observation and results row, `tests/test_variants.py` checks that ids from each range
+give distinct movesets, and unknown special ids raise instead of falling back. "Event-labelled" below means the
+buttons come from game-state events (a roll or swing starts) and the direction from a learned IDM. A real video would
+need an event detector on keypoints for the buttons.
+
+| result | status |
+|---|---|
+| H28 held-out v1-v3 tests (variants 1-99) | stands (real variants); its training mix was ~9% real variants, not 100% |
+| H31c gen6 on v1-v3, bodies | stands |
+| H31d+ "wide" training (gen7-gen13) | trained on the base boss only; held-out v1-v3 and 9001-9005 tests stand |
+| H32 deaths to first win on boss 9 | stands |
+| H33-H35 perception / delay results on v1-v3 and boss 9 | stand |
+| H36-H37 sample efficiency (planner, DQN, options) | stand where run on a fixed variant < 9000 or on bosses 6/8/9; boss 10 VARMIX runs were mostly base boss |
+| H38 / H38b RL² | void (trials never changed the boss; rhythm holds never existed). Rerun needed |
+| H39 learning from watching | stands for boss 10 itself, not for new variants (watched and tested on the base boss) |
+| H40 (event labels, efference copy, DQfD) | stands for boss 10 itself; on real variants: teacher 35-40%, true-label clone 15-19%, event-labelled 3-10% (H40v2) |
+| "unseen variants" wording in H39/H40 | withdrawn; read as "unseen seeds of boss 10" |
+
 Constraint: no licensed Dark Souls III or Elden Ring is available, so the arena has to be built from free,
 legitimately licensed tools and assets.
 
@@ -1497,7 +1518,7 @@ first win on boss 9, even from a strong prior). People don't retrain between att
 - Trained with PPO (backprop through time) over thousands of variants of bosses 10, 6 and 8, starting from gen9's
   weights. The outer loop is slow, but what it learns is a fast inner loop: how to use the first fights' outcomes to
   play better in later ones.
-- Test, with no weight updates at all: held-out boss 9 and unseen boss 10 variants. Measure wins and damage by fight
+- Test, with no weight updates at all: held-out boss 9 and boss 10 variants (void: those ids were the base boss). Measure wins and damage by fight
   index 1-5 within a trial. Success means fight 5 beats fight 1, and fights to first win on boss 9 go below the 5-35 of
   online PPO.
 Smoke test: init from gen9 keeps its skill (22/25 wins on boss 10 wide variants in the first 20k steps). Training
@@ -1525,7 +1546,7 @@ H38b (running, meta2): make memory necessary in the way a real souls boss does.
 - Init from gen11 (trained with the delay); 4M steps. Smoke test: 0/22 wins, damage 0.37, so there's room to adapt.
 
 H38b result (meta2: RL² from gen11, 3.8M steps = 6.8k fights, 0.2 s delay, rhythm variants; training log 51/60 wins,
-almost all of them on bosses 6 and 8). Frozen weights, tested through the training workers on unseen variants
+almost all of them on bosses 6 and 8). Frozen weights, tested through the training workers on "unseen variants" (void: the base boss)
 (`--evalw`, worker seeds 900+, knight), 8 trials x 5 fights per boss. Wins by fight index:
 
 | boss | memory kept | memory wiped |
@@ -1554,7 +1575,7 @@ What H36-H38 add up to, in fights:
 People build their prior partly by watching others play (observational learning, Bandura 1977; for agents,
 behaviour cloning and VPT, Baker et al. 2022). `scripts/rl_imitate.py`: a student network with no prior watches K
 fights of an expert on boss 10 (gen9, standing in for recorded play), copies its actions by supervised learning (no
-reward), and is tested on 20 unseen wide boss 10 variants with no practice. Then it practises with PPO
+reward), and is tested on 20 fresh boss 10 fights (variant ids that were silently the base boss) with no practice. Then it practises with PPO
 (`rl_generalist.py --init`, 2 envs, per-fight log).
 
 | watched fights | student wins of 20 with no practice (seed 1 / seed 2) | damage |
@@ -1598,17 +1619,17 @@ IDM accuracy on 10 held-out expert fights (offline pilot):
 Two changes were needed to get there. Player-motion features took accuracy from 0.07 to 0.18: the policy's features
 describe the boss, not the player. A factorised direction x button head took it to 0.26.
 
-H40 pilot, cloning K=20 watched fights (seed 1), wins of 20 on the unseen test bosses (gen9 itself wins 19/20 there):
+H40 pilot, cloning K=20 watched fights (seed 1), wins of 20 on the test fights (base boss, see erratum; gen9 itself wins 19/20 there):
 
 | labels | cold wins | damage |
 |---|---|---|
 | expert's true actions (H39 setup) | 12 | 0.82 |
-| IDM read-off, 10-30 own fights (+ 10 min with a practice dummy, BCO rounds) | 0 | 0.08-0.16 |
+| IDM event-labelled, 10-30 own fights (+ 10 min with a practice dummy, BCO rounds) | 0 | 0.08-0.16 |
 | true actions, but only steps where the player can act | 0 | 0.62 |
 | true buttons replaced by the visible event + true directions | 7 | 0.70 |
 | visible event + IDM direction | 2-3 | 0.57-0.66 |
 
-Why read-off labels failed: on about half the steps the player is locked in a swing, roll or stagger. There the
+Why event-labelled labels failed: on about half the steps the player is locked in a swing, roll or stagger. There the
 expert presses guard (43%) or roll (18%), which only fill the 0.33 s input buffer, and a roll queued in a swing fires
 when the swing ends. No video shows that press, so an IDM can't read it (4% accuracy on locked steps vs 49% on free
 ones), and garbage labels there wreck the clone. Fix: label buttons by the visible event instead ("a roll starts on
@@ -1616,19 +1637,19 @@ this step", "guarding"). Pressing at that step still starts it, through the buff
 same: "roll right after the third swing", not the frame of the press. Added a practice dummy (variant 9999: the boss
 never attacks) so the student can learn its own controls without a boss fight; it is reported in minutes, not fights.
 
-H40 main result: 5 seeds per arm, cold wins on the same 20 unseen test bosses, 95% bootstrap CI over seeds and bosses.
-The read-off arm also uses 20 own fights (10 random + 2 BCO rounds of 5) and 10 minutes with the practice dummy.
+H40 main result: 5 seeds per arm, cold wins on the same 20 test fights (base boss, see erratum), 95% bootstrap CI over seeds and bosses.
+The event-labelled arm also uses 20 own fights (10 random + 2 BCO rounds of 5) and 10 minutes with the practice dummy.
 
-| watched | expert's true actions | visible event + true direction | read off the video (no actions) |
+| watched | expert's true actions | visible event + true direction | event-labelled (no actions) |
 |---|---|---|---|
 | 5 | 0.12 [0.03, 0.24], damage 0.62 | 0.05 [0.00, 0.14], 0.42 | 0.01 [0.00, 0.06], 0.37 |
 | 20 | **0.49** [0.34, 0.64], 0.81 | 0.36 [0.20, 0.53], 0.72 | **0.44** [0.26, 0.63], 0.74 |
 
 With 20 watched fights, labels read from the video lose almost nothing against the true buttons (0.44 vs 0.49, CIs
 overlap heavily). The direction reader gets 0.71-0.79 of free-step directions right. With 5 watched fights the
-read-off clone rarely wins cold (1 of 100). Practice from those clones is running next.
+event-labelled clone rarely wins cold (1 of 100). Practice from those clones is running next.
 
-Practice after watching with read-off labels (PPO, 2 envs, boss 10 wide variants), fights to first win over 5 seeds:
+Practice after watching with event-labelled labels (PPO, 2 envs, boss 10 wide variants), fights to first win over 5 seeds:
 - watched 5: 5, 5, 35, 46, 56 (median 35).
 - watched 20: 1, 4, 4, 4, 23 (median **4**); win rate per 20 practice fights mostly 2-8.
 Total own fights for the K=20 arm: 20 for learning the controls and the reader (10 random + 10 BCO) + a median of 4
@@ -1651,20 +1672,20 @@ error model); the student and the test use the same delay and noise. gen11 itsel
 
 What went wrong: when the student sees its own body 0.2 s late as well, it can't tell when its own swing or roll
 ends. Locked and free moments look alike to it. Then labels that say "do nothing while locked" teach passivity in
-states that look free, and the read-off clone stops engaging (damage 0.2). Re-timing the labels into the input buffer
+states that look free, and the event-labelled clone stops engaging (damage 0.2). Re-timing the labels into the input buffer
 didn't fix it. What fixed it is how people work: the visual delay applies to the boss, but your own body is known now,
 from the motor command (efference copy; Wolpert, Ghahramani & Jordan 1995). With that, both true and event labels work
 again under the delay (`rl_idm.py --own 1`, default when RL_DELAY > 0). One limit: the pose-net noise is applied to the
 boss keypoints but not to the player's own motion, which a video IDM would also have to read.
 
-Read-off labels under human conditions, with the efference copy (K=20, seeds 1 / 2 / 3, cold wins of 20):
-true actions 5 / 4 / 2 (18%), visible event + true direction 1 / 4 / 0 (8%), **read off the video 5 / 2 / 1 (13%)**,
+Event-labelled labels under human conditions, with the efference copy (K=20, seeds 1 / 2 / 3, cold wins of 20):
+true actions 5 / 4 / 2 (18%), visible event + true direction 1 / 4 / 0 (8%), **event-labelled 5 / 2 / 1 (13%)**,
 damage 0.51-0.64; the direction reader gets 0.74-0.83 of free-step directions right. The teacher itself (gen11) wins
 8/20 (40%). Watching without actions still works under a human delay and pose noise, at a lower level that follows the
 weaker delayed teacher.
 
-H40b, the DQfD-style rival (item 2): `rl_efficient.py --demos`. The watched fights, labelled by the read-off reader,
-with rewards read off the video (boss and player health, outcome), stay in their own replay. They get n-step TD and a
+H40b, the DQfD-style rival (item 2): `rl_efficient.py --demos`. The watched fights, labelled by the event-labelled reader,
+with rewards event-labelled (boss and player health, outcome), stay in their own replay. They get n-step TD and a
 large-margin loss (the watched action must beat the others by 0.8; Hester et al. 2018), 5,000 updates on them alone
 before the first own fight, then 25% of every batch. Same 3 seeds and watched fights as the BC arm (cold clones there:
 8 / 13 / 5 wins of 20). Practice on boss 10 wide variants, 2 envs:
@@ -1709,15 +1730,15 @@ H40v2, rerun on real boss 10 variants (after the fix). Teacher gen9; it trained 
 K=20 watched, 5 seeds, 20 test variants (300100-300119, now real):
 - gen9 itself wins 7/20 on the test variants, and 1-8 of its 20 watched fights.
 - Student with the expert's true actions: 6 / 4 / 2 / 2 / 5, rate **0.19** [0.07, 0.34], damage 0.60.
-- Student with read-off labels: 1 / 1 / 0 / 0 / 1, rate **0.03** [0.00, 0.09], damage 0.44.
+- Student with event-labelled labels: 1 / 1 / 0 / 0 / 1, rate **0.03** [0.00, 0.09], damage 0.44.
 Across real variants, a clone of a 35% teacher keeps about half the teacher's rate with true labels, and the
-read-off clone drops much further. Watching an expert who mostly loses gives fewer clean examples for the reader and
+event-labelled clone drops much further. Watching an expert who mostly loses gives fewer clean examples for the reader and
 the clone. The H40 numbers (44% vs 49%) were for boss 10 itself, watched and tested. Next: retrain the teacher on real
 variants (genW), then repeat.
 
 H40v2 on normal-range variants (x0.8-1.25 speeds, variants 100100+, never seen in training since every variant >= 9000
 used to be the base boss). K=20, 3 seeds: gen9 itself wins 8/20 of the test variants and 5-9 of its 20 watched
-fights. Students: true actions 2 / 3 / 4 (15%), read-off 2 / 2 / 2 (10%). On wide variants (x0.6-1.5), genW (gen9 + 3M
+fights. Students: true actions 2 / 3 / 4 (15%), event-labelled 2 / 2 / 2 (10%). On wide variants (x0.6-1.5), genW (gen9 + 3M
 steps on real wide variants, ending around 13-22% training wins) also wins 8/20; its true-label clone gets 3/20.
 
 The bigger finding: the prior isn't robust. gen9 wins about 95% on the base boss 10 but 35-40% once the moveset

@@ -162,7 +162,7 @@ def worker(conn, wid, boss, port, embs, seed):
         info = None
         if o2["done"]:
             r += 5.0 if o2["outcome"] == "win" else (-KDEATH if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too
-            info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss, trial_end=bool(TRIAL and ep % TRIAL == 0))
+            info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss, var_fp=o2.get("var_fp"), trial_end=bool(TRIAL and ep % TRIAL == 0))
             o, st = reset()
         else:
             st = st[1:] + [feats(o2, o)]; o = o2
@@ -285,9 +285,9 @@ def evaluate(a):
                     ev=list(o2.get("events", {})), hp=round(o2["player_hp"]), bhp=round(o2["boss_hp"]),
                     pr=round(float(np.linalg.norm(o2["player_xy"])), 2))) + "\n")
             S = S[1:] + [feats(o2, o)]; o = o2
-        out.append(dict(outcome=o["outcome"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), hp=o["player_hp"]))
+        out.append(dict(outcome=o["outcome"], dmg=round(1 - o["boss_hp"] / o["boss_hp_max"], 3), hp=o["player_hp"], var_fp=o.get("var_fp")))
     g.close()
-    r = dict(boss=a.boss, var=a.var, emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
+    r = dict(boss=a.boss, var=a.var, var_fp=sorted({x["var_fp"] for x in out if x["var_fp"] is not None}), emb=a.emb, episodes=len(out), dmg=round(float(np.mean([x["dmg"] for x in out])), 3),
              wins=sum(x["outcome"] == "win" for x in out), deaths=sum(x["outcome"] == "death" for x in out))
     if PNERR: r["pose_err_m_mean"] = round(float(np.mean(PNERR)), 3); r["pose_err_m_median"] = round(float(np.median(PNERR)), 3)
     print(json.dumps(r))

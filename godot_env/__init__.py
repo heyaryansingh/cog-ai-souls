@@ -43,7 +43,9 @@ class GodotArena:
             var = 100 + (seed * 7919) % 100000                         # variants 1-99 are held out for testing
             if os.environ.get("ARENA_WIDE") == "1": var += 200000     # H31d: wide speed range (x0.6-1.5)
         if var is not None: m["var"] = int(var)
-        return self._rpc(m)
+        o = self._rpc(m)
+        if o.get("var_err"): raise ValueError(f"arena: {o['var_err']}")      # never fall back to the base boss silently
+        return o
 
     def step(self, a, n=1):
         return self._rpc({"cmd": "step", "a": int(a), "n": int(n)})
