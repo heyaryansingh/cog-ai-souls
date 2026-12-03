@@ -1548,3 +1548,33 @@ What H36-H38 add up to, in fights:
   People build that prior from other games and from watching others play. The next lever is learning from watching:
   imitation from demonstrations (the planner, which learns bosses 6/8/9 in 6-31 fights, or recorded play) to cut the
   prior, instead of trial and error.
+
+## H39: learning from watching cuts boss 10 from "never" to about 10 fights (Dec 3)
+
+People build their prior partly by watching others play (observational learning, Bandura 1977; for agents,
+behaviour cloning and VPT, Baker et al. 2022). `scripts/rl_imitate.py`: a student network with no prior watches K
+fights of an expert on boss 10 (gen9, standing in for recorded play), copies its actions by supervised learning (no
+reward), and is tested on 20 unseen wide boss 10 variants with no practice. Then it practises with PPO
+(`rl_generalist.py --init`, 2 envs, per-fight log).
+
+| watched fights | student wins of 20 with no practice (seed 1 / seed 2) | damage |
+|---|---|---|
+| 5 | 0 / 1 | 0.37 / 0.56 |
+| 20 | 6 / **15** | 0.73 / 0.95 |
+| 50 | 13 / - | 0.87 |
+
+Practice after watching (seed 1), wins per block of 20 fights:
+- watched 5: **first win at practice fight 6** (11 fights in all); 2 1 0 3 2 1 6 4 7 6.
+- watched 20: first win at practice fight 8 (it already wins 6/20 cold); 4 3 3 2 9 10 8 11 10, so about half by
+  practice fight 100.
+- same PPO from scratch: **0 wins in 428 fights** (and replay DQN: 0 in 300, H36).
+
+Copy accuracy is only about 50% (the expert samples its actions, so half of its choices are near-ties), yet the copy
+plays nearly as well. Boss 9 with 5 watched fights gives 0/20, because the expert itself wins 0/5 there: watching only
+helps when the watched player is good.
+
+This is the first method that gets boss 10, which no from-scratch learner had beaten, into a human number of attempts:
+5-20 watched fights plus 6-8 tries. Caveats: the expert's own actions are used. Learning from real footage needs an
+inverse-dynamics step that reads the actions off the video (VPT); the pose net (H34) already reads the boss, and the
+same approach can label the player. And the expert here was itself expensive to train. For a person that cost is
+someone else's skill, which is how a YouTube guide works.
