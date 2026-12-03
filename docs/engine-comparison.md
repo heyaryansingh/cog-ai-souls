@@ -1627,3 +1627,11 @@ The read-off arm also uses 20 own fights (10 random + 2 BCO rounds of 5) and 10 
 With 20 watched fights, labels read from the video lose almost nothing against the true buttons (0.44 vs 0.49, CIs
 overlap heavily). The direction reader gets 0.71-0.79 of free-step directions right. With 5 watched fights the
 read-off clone rarely wins cold (1 of 100). Practice from those clones is running next.
+
+Practice after watching with read-off labels (PPO, 2 envs, boss 10 wide variants), fights to first win over 5 seeds:
+- watched 5: 5, 5, 35, 46, 56 (median 35).
+- watched 20: 1, 4, 4, 4, 23 (median **4**); win rate per 20 practice fights mostly 2-8.
+Total own fights for the K=20 arm: 20 for learning the controls and the reader (10 random + 10 BCO) + a median of 4
+practice fights, plus 20 watched fights and 10 minutes with the dummy. From scratch the same PPO had 0 wins in 428.
+PPO practice doesn't raise the win rate above the cold clone's (on-policy updates from 2 envs are noisy). That's
+the job of the DQfD-style rival (demos kept in replay), still to do.
