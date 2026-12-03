@@ -1419,3 +1419,27 @@ Where this leaves the delay question: with human latency, the agent anticipates 
 but it wins 2-9 of 30 instead of 20. The gap is in offence, since punishing needs a current view of the boss's
 recovery. People close that gap with the boss's rhythm (they know when a string ends), which points to memory of the
 string (a recurrent policy) rather than a better one-step predictor. Next step on this line: a GRU policy with the delay.
+
+## H36: sample efficiency, measured in fights (Aryan, Dec 2: "20k fights is way too much - fix the learning method, strategy and architecture")
+
+Audit: the PPO generalist line used about 52,000 fights in total (gen1 3.7k, gen2 19.5k, then 3-5k per generation).
+PPO is on-policy: each fight feeds a few gradient steps and is then thrown away. Fights to first win, from scratch:
+
+| learner | boss 6 | boss 8 | boss 9 | boss 10 (real hitboxes) |
+|---|---|---|---|---|
+| model-based planner (Bayesian boss model + imagination) | **6, 6, 7** | 9-12 | 12-31 | none in 40-63 (x 3 seeds, 10 variants) |
+| PPO generalist | | | (gen1 thousands) | ~1k+ fights even from a 20k-fight prior |
+| replay + high-UTD DQN on 0.1 s buttons (`scripts/rl_efficient.py`) | | | | none in 300 |
+| same with 0.3 s motor chunks (`--options`) | **80** (17/20 wins by 200) | | | none in 180 (2 seeds) |
+| chunks, curriculum boss 6 -> 10 | | | | none in 100 (2 seeds), damage decays |
+
+1. The planner is already human-scale on the bosses whose rules its world model can represent (6-31 fights).
+   What fails on boss 10 is the model, not the amount of data.
+2. Keeping and replaying every fight, plus committing to 0.3 s motor chunks, takes the model-free learner from
+   thousands of fights to 80 on boss 6. Boss 10 stays out of reach for it: getting hit before learning to roll
+   through swings is a credit-assignment wall, which is also where gen4/5 collapsed into fleeing.
+3. H36c (running): innate reflexes as options. Newborns respond defensively to looming objects before any learning
+   (Ball & Tronick 1971), and a first-time player brings that to their first boss. `loom_wait` / `loom_guard` hold
+   still (or guard) and roll sideways the moment any blade point's time to contact drops under 0.3 s; `close_strike`
+   walks in and swings. Sanity check on boss 10, reflex alone with no learning: 6 fights survived 303-1572 steps, with
+   2-18 dodges each (walk-in-and-stand: 141-318 steps, 0 dodges). The learner only chooses when to use them.
