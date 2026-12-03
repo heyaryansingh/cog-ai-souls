@@ -1677,3 +1677,9 @@ before the first own fight, then 25% of every batch. Same 3 seeds and watched fi
 Both reach a first win within a handful of own fights. Neither gets better with practice: DQfD drifts down as its own
 transitions outnumber the demos, and PPO hovers at the clone's level. Fast first wins are solved; improving through
 practice is the open problem now.
+
+Learning from deaths as well as wins (item 2), human conditions, true labels, K=20, seeds 1 / 2 / 3, cold wins of 20:
+plain cloning 5 / 4 / 2; dropping the last 2 s before each watched death 5 / 3 / 5; pushing those actions away
+(unlikelihood loss) 4 / 5 / 3. Within noise. The last 2 s of lost fights are only 1% of watched steps, so outcome
+weighting this narrow changes little. A wider credit window, or inferring which earlier choice caused the death, is
+the version worth trying (planner-side, item 5).

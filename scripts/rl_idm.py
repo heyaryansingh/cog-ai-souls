@@ -140,13 +140,17 @@ def stacks(frames):
     return out
 
 
-def fit(model, X, Y, epochs, lr=1e-3, w=None):
+def fit(model, X, Y, epochs, lr=1e-3, w=None, neg=None):
     opt = torch.optim.Adam(model.parameters(), lr=lr); n = len(X)
     for _ in range(epochs):
         perm = torch.randperm(n)
         for i in range(0, n, 256):
             idx = perm[i:i + 256]; out = model(X[idx]); lg = out[0] if isinstance(out, tuple) else out
-            l = nn.functional.cross_entropy(lg, Y[idx], reduction="none"); l = (l * w[idx]).mean() if w is not None else l.mean()
+            l = nn.functional.cross_entropy(lg, Y[idx], reduction="none")
+            if neg is not None:     # unlikelihood on the last moves before a death (Welleck et al. 2020): push p(a) down
+                p = torch.softmax(lg, 1).gather(1, Y[idx][:, None]).squeeze(1)
+                l = torch.where(neg[idx], -torch.log((1 - p).clamp(min=1e-4)) * 0.5, l)
+            l = (l * w[idx]).mean() if w is not None else l.mean()
             opt.zero_grad(); l.backward(); opt.step()
     return model
 
@@ -161,7 +165,7 @@ def main(a):
     wide = 200000 if os.environ.get("ARENA_WIDE", "1") == "1" else 0
     test_vars = [TEST0 + k for k in range(a.test)]                          # the same 20 bosses for every seed and arm
     watch = [fight(g, rng, WATCH0 + 100 * a.seed + k, 7000 + 100 * a.seed + k, net_policy(T, student=False)) for k in range(a.demos)]
-    rec = dict(own=OWN, queue=a.queue, busy=a.busy, dummy=a.dummy, freeonly=a.freeonly, babble=a.babble, bco=a.bco, boss=a.boss, teacher=a.teacher, demos=a.demos, labels=a.labels, seed=a.seed, delay=G.DELAY, pmodel=G.PMODEL is not None,
+    rec = dict(outcome=a.outcome, own=OWN, queue=a.queue, busy=a.busy, dummy=a.dummy, freeonly=a.freeonly, babble=a.babble, bco=a.bco, boss=a.boss, teacher=a.teacher, demos=a.demos, labels=a.labels, seed=a.seed, delay=G.DELAY, pmodel=G.PMODEL is not None,
                pnoise=G.PNOISE, teacher_wins_watched=sum(w[2]["win"] for w in watch))
     Xs = torch.from_numpy(np.stack([x for w in watch for x in stacks(w[0])])); Ytrue = torch.tensor([u for w in watch for u in w[1]])
     own = 0
@@ -210,7 +214,15 @@ def main(a):
                 R.append(r); Dn.append(float(last)); NX.append(xs[t + 1].numpy() if not last else xs[t].numpy())
             i0 += n
         np.savez_compressed(a.save_demos, o=Xs.numpy(), a=Y.numpy(), r=np.array(R, np.float32), d=np.array(Dn, np.float32), nx=np.stack(NX))
-    S = fit(G.Net(Xs.shape[1]), Xs, Y, a.epochs); S.eval()
+    if a.outcome != "none":      # learn from deaths too: what the watched player did just before dying is a lesson to avoid
+        neg = torch.zeros(len(Y), dtype=torch.bool); i0 = 0
+        for w in watch:
+            n = len(w[1])
+            if not w[2]["win"]: neg[i0 + max(0, n - a.tail):i0 + n] = True
+            i0 += n
+        rec["neg_frac"] = round(float(neg.float().mean()), 3)
+        if a.outcome == "filter": Xs, Y = Xs[~neg], Y[~neg]
+    S = fit(G.Net(Xs.shape[1]), Xs, Y, a.epochs, neg=neg if a.outcome == "avoid" else None); S.eval()
     res = [fight(g, rng, v, 9000 + k, net_policy(S))[2] for k, v in enumerate(test_vars)]
     rec.update(own_fights=own, test=a.test, student_wins=sum(r["win"] for r in res), student_dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
                student_win_list=[int(r["win"]) for r in res])
@@ -229,6 +241,6 @@ if __name__ == "__main__":
     ap.add_argument("--demos", type=int, default=20); ap.add_argument("--labels", default="idm", choices=["idm", "true", "effect_true", "effect_idm", "true_busynone", "true_freeeffect", "true_busykeep1", "true_busykeep3", "true_busykeep4", "true_busykeep13"])
     ap.add_argument("--babble", type=int, default=10); ap.add_argument("--bco", type=int, default=1); ap.add_argument("--bco_fights", type=int, default=5)
     ap.add_argument("--idm_epochs", type=int, default=20); ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--test", type=int, default=20)
-    ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--dummy", type=int, default=0); ap.add_argument("--freeonly", action="store_true"); ap.add_argument("--queue", type=int, default=0); ap.add_argument("--own", type=int, default=1); ap.add_argument("--save_demos", default=""); ap.add_argument("--busy", default="idm", choices=["idm", "next"]); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
+    ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--dummy", type=int, default=0); ap.add_argument("--freeonly", action="store_true"); ap.add_argument("--queue", type=int, default=0); ap.add_argument("--own", type=int, default=1); ap.add_argument("--save_demos", default=""); ap.add_argument("--outcome", default="none", choices=["none", "filter", "avoid"]); ap.add_argument("--tail", type=int, default=20); ap.add_argument("--busy", default="idm", choices=["idm", "next"]); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     main(ap.parse_args())
