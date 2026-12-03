@@ -1635,3 +1635,24 @@ Total own fights for the K=20 arm: 20 for learning the controls and the reader (
 practice fights, plus 20 watched fights and 10 minutes with the dummy. From scratch the same PPO had 0 wins in 428.
 PPO practice doesn't raise the win rate above the cold clone's (on-policy updates from 2 envs are noisy). That's
 the job of the DQfD-style rival (demos kept in replay), still to do.
+
+H40 under human conditions (item 2 of the notes): the teacher is gen11 (trained with the 0.2 s delay and the pose-net
+error model); the student and the test use the same delay and noise. gen11 itself wins 8/20 on the test bosses.
+
+| labels (K=20, seeds 1 / 2 / 3) | cold wins of 20 | damage |
+|---|---|---|
+| true actions, student fully delayed | 3 / 2 / 4 | 0.53-0.62 |
+| visible event + true direction, fully delayed | 0 / 0 / 0 | 0.21-0.29 |
+| read off, fully delayed | 0 / 0 / 0 | 0.21-0.26 |
+| ablation: true actions with presses made while locked set to none | 0 | 0.18 |
+| ablation: true, locked steps keep only roll + guard presses | 0 / 0 | 0.44-0.47 |
+| true actions + efference copy (own body state current, boss view delayed) | 5 / 4 | 0.67-0.68 |
+| visible event + true direction + efference copy | 1 / 4 | 0.60-0.62 |
+
+What went wrong: when the student sees its own body 0.2 s late as well, it can't tell when its own swing or roll
+ends. Locked and free moments look alike to it. Then labels that say "do nothing while locked" teach passivity in
+states that look free, and the read-off clone stops engaging (damage 0.2). Re-timing the labels into the input buffer
+didn't fix it. What fixed it is how people work: the visual delay applies to the boss, but your own body is known now,
+from the motor command (efference copy; Wolpert, Ghahramani & Jordan 1995). With that, both true and event labels work
+again under the delay (`rl_idm.py --own 1`, default when RL_DELAY > 0). One limit: the pose-net noise is applied to the
+boss keypoints but not to the player's own motion, which a video IDM would also have to read.
