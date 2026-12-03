@@ -85,7 +85,32 @@ def main(a):
     nbuf = [[] for _ in range(a.envs)]; gamma = a.gamma; nstep = a.nstep
     fights = []; t0 = time.time(); steps = 0; upd = 0; logf = open(a.out + ".log.jsonl", "w"); first_win = None
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
-    def eps(): return max(a.eps_end, 1.0 - steps / a.eps_steps) if not a.init else a.eps_end
+    def eps(): return max(a.eps_end, 1.0 - steps / a.eps_steps) if not (a.init or a.demos) else a.eps_end
+    DM = None
+    if a.demos:     # H40b, DQfD (Hester et al. 2018): watched fights stay in their own replay, with n-step returns and a
+        z = np.load(a.demos); dr = z["r"]; dd = z["d"]; n = len(dr); ret = np.zeros(n, np.float32); dnx = np.zeros_like(z["nx"]); dend = np.zeros(n, np.float32)
+        for t in range(n):        # n-step return inside each watched fight
+            g_, k = 0.0, 0
+            while k < nstep and t + k < n:
+                g_ += gamma ** k * dr[t + k]
+                if dd[t + k]: break
+                k += 1
+            end = min(t + k, n - 1); ret[t] = g_; dend[t] = float(dd[end] > 0 and end - t < nstep); dnx[t] = z["nx"][end]
+        DM = dict(o=torch.from_numpy(z["o"]), a=torch.from_numpy(z["a"]).long(), r=torch.from_numpy(ret), d=torch.from_numpy(dend), nx=torch.from_numpy(dnx))
+    def dqfd_loss(bs):
+        """TD loss on demo transitions + large-margin loss: the demonstrated action must beat every other by `margin`."""
+        idx = torch.randint(0, len(DM["a"]), (bs,)); o, ac = DM["o"][idx], DM["a"][idx]
+        q, _ = net.q(o); qa = q.gather(1, ac[:, None]).squeeze(1)
+        with torch.no_grad():
+            qn, _ = net.q(DM["nx"][idx]); an = qn.argmax(1, keepdim=True); qt, _ = tgt.q(DM["nx"][idx])
+            y = DM["r"][idx] + (gamma ** nstep) * (1 - DM["d"][idx]) * qt.gather(1, an).squeeze(1)
+        marg = (q + a.margin * (torch.arange(q.shape[1])[None] != ac[:, None]).float()).max(1)[0] - qa
+        return nn.functional.smooth_l1_loss(qa, y) + a.lam_e * marg.mean()
+    if DM is not None:
+        for _ in range(a.pretrain):           # learn from the watched fights alone before the first own fight
+            loss = dqfd_loss(a.batch); opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 10); opt.step()
+            with torch.no_grad():
+                for p_, pt in zip(net.parameters(), tgt.parameters()): pt.mul_(1 - a.tau).add_(a.tau * p_)
     def add(o, act, ret, done, nx):
         nonlocal size, ptr
         O[ptr], A[ptr], R[ptr], D[ptr], NX[ptr] = o, act, ret, done, nx; ptr = (ptr + 1) % N; size = min(size + 1, N)
@@ -119,10 +144,11 @@ def main(a):
                     nbuf[i].pop(0)
                     if not done: break
             if info is not None:
+                if a.eplog: open(a.eplog, "a").write(json.dumps(dict(ep=len(fights) + 1, **info)) + "\n")
                 fights.append(info); w = info["outcome"] == "win"; head[i] = np.random.randint(0, net.nh)
                 if w and first_win is None: first_win = len(fights)
         obs = nobs
-        if size < a.warmup: continue
+        if size < (a.warmup if DM is None else a.batch): continue
         for _ in range(a.utd):                                   # replay ratio: many updates per step of play
             idx = np.random.randint(0, size, a.batch)
             o, ac, r, d, nx = (torch.from_numpy(x[idx]) for x in (O, A, R, D, NX))
@@ -137,6 +163,7 @@ def main(a):
             nf_true = nx[:, (G.STACK - 1) * nf:G.STACK * nf] if nx.shape[1] >= G.STACK * nf else nx[:, :nf]
             loss = (nn.functional.smooth_l1_loss(qa, y, reduction="none") * mask).sum() / mask.sum().clamp(min=1) + a.wm * (((pf - nf_true) ** 2).mean() + ((pr - r) ** 2).mean() * 0.1
                                                                 + nn.functional.binary_cross_entropy_with_logits(pd, d))
+            if DM is not None: loss = loss + dqfd_loss(max(16, int(a.batch * a.demo_frac)))
             opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 10); opt.step(); upd += 1
             with torch.no_grad():
                 for p, pt in zip(net.parameters(), tgt.parameters()): pt.mul_(1 - a.tau).add_(a.tau * p)
@@ -160,5 +187,7 @@ if __name__ == "__main__":
     ap.add_argument("--gamma", type=float, default=0.97); ap.add_argument("--nstep", type=int, default=5); ap.add_argument("--tau", type=float, default=0.005)
     ap.add_argument("--warmup", type=int, default=2000); ap.add_argument("--eps_steps", type=int, default=60000); ap.add_argument("--eps_end", type=float, default=0.02)
     ap.add_argument("--reset_every", type=int, default=40000); ap.add_argument("--wm", type=float, default=1.0); ap.add_argument("--block", type=int, default=20)
+    ap.add_argument("--demos", default=""); ap.add_argument("--eplog", default=""); ap.add_argument("--demo_frac", type=float, default=0.25); ap.add_argument("--margin", type=float, default=0.8)
+    ap.add_argument("--lam_e", type=float, default=1.0); ap.add_argument("--pretrain", type=int, default=5000)
     ap.add_argument("--dyna", type=int, default=0); ap.add_argument("--options", action="store_true"); ap.add_argument("--mc", action="store_true")
     main(ap.parse_args())

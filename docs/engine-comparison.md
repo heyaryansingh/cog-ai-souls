@@ -1662,3 +1662,18 @@ true actions 5 / 4 / 2 (18%), visible event + true direction 1 / 4 / 0 (8%), **r
 damage 0.51-0.64; the direction reader gets 0.74-0.83 of free-step directions right. The teacher itself (gen11) wins
 8/20 (40%). Watching without actions still works under a human delay and pose noise, at a lower level that follows the
 weaker delayed teacher.
+
+H40b, the DQfD-style rival (item 2): `rl_efficient.py --demos`. The watched fights, labelled by the read-off reader,
+with rewards read off the video (boss and player health, outcome), stay in their own replay. They get n-step TD and a
+large-margin loss (the watched action must beat the others by 0.8; Hester et al. 2018), 5,000 updates on them alone
+before the first own fight, then 25% of every batch. Same 3 seeds and watched fights as the BC arm (cold clones there:
+8 / 13 / 5 wins of 20). Practice on boss 10 wide variants, 2 envs:
+
+| | fights to first win (seeds 1 / 2 / 3) | wins per 20 practice fights |
+|---|---|---|
+| DQfD (demos in replay) | **2 / 6 / 3** | 6 2 1 1 0 / 5 1 0 1 2 / 4 5 2 3 4 |
+| BC clone + PPO practice | 23 / 4 / 1 | 0 3 4 5 6 6 8 / 7 5 7 4 4 7 8 / 5 4 6 4 8 2 |
+
+Both reach a first win within a handful of own fights. Neither gets better with practice: DQfD drifts down as its own
+transitions outnumber the demos, and PPO hovers at the clone's level. Fast first wins are solved; improving through
+practice is the open problem now.

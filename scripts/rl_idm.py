@@ -199,6 +199,17 @@ def main(a):
     if a.busy == "next": Y = busy_to_next_free(Y, watch); rec["busy_label_acc"] = round(float((Y == Ytrue).float().mean()), 3)
     if a.freeonly:
         m = free_mask(watch); rec["free_frac"] = round(float(m.float().mean()), 3); Xs, Y = Xs[m], Y[m]
+    if a.save_demos:      # for the DQfD rival: transitions with the labels used here and rewards read off the video
+        R, Dn, NX = [], [], []; i0 = 0; hp, bf = OFF + len(G.STATES) + 2, OFF + len(G.STATES) + 4
+        for w in watch:
+            fr = w[0]; n = len(w[1]); xs = Xs[i0:i0 + n]
+            for t in range(n):
+                r = G.KD * (fr[t][bf] - fr[t + 1][bf]) - G.KH * (fr[t][hp] - fr[t + 1][hp])
+                last = t == n - 1
+                if last: r += 5.0 if w[2]["win"] else -G.KDEATH
+                R.append(r); Dn.append(float(last)); NX.append(xs[t + 1].numpy() if not last else xs[t].numpy())
+            i0 += n
+        np.savez_compressed(a.save_demos, o=Xs.numpy(), a=Y.numpy(), r=np.array(R, np.float32), d=np.array(Dn, np.float32), nx=np.stack(NX))
     S = fit(G.Net(Xs.shape[1]), Xs, Y, a.epochs); S.eval()
     res = [fight(g, rng, v, 9000 + k, net_policy(S))[2] for k, v in enumerate(test_vars)]
     rec.update(own_fights=own, test=a.test, student_wins=sum(r["win"] for r in res), student_dmg=round(float(np.mean([r["dmg"] for r in res])), 3),
@@ -218,6 +229,6 @@ if __name__ == "__main__":
     ap.add_argument("--demos", type=int, default=20); ap.add_argument("--labels", default="idm", choices=["idm", "true", "effect_true", "effect_idm", "true_busynone", "true_freeeffect", "true_busykeep1", "true_busykeep3", "true_busykeep4", "true_busykeep13"])
     ap.add_argument("--babble", type=int, default=10); ap.add_argument("--bco", type=int, default=1); ap.add_argument("--bco_fights", type=int, default=5)
     ap.add_argument("--idm_epochs", type=int, default=20); ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--test", type=int, default=20)
-    ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--dummy", type=int, default=0); ap.add_argument("--freeonly", action="store_true"); ap.add_argument("--queue", type=int, default=0); ap.add_argument("--own", type=int, default=1); ap.add_argument("--busy", default="idm", choices=["idm", "next"]); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
+    ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--dummy", type=int, default=0); ap.add_argument("--freeonly", action="store_true"); ap.add_argument("--queue", type=int, default=0); ap.add_argument("--own", type=int, default=1); ap.add_argument("--save_demos", default=""); ap.add_argument("--busy", default="idm", choices=["idm", "next"]); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     main(ap.parse_args())
