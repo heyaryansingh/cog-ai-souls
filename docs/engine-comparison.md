@@ -1481,3 +1481,24 @@ winning pattern (roll through the swing, then punish the recovery) pays off beyo
 i-frame timing it can't imagine precisely. The wrong beliefs were what let it engage at all. So the planner's sample
 efficiency comes with a ceiling: it covers bosses whose rewards are reachable within its imagination, and boss 10
 isn't one of them. `LP_CONTACT` stays off by default; the fix is correct but exposes the decision-rule limit.
+
+H35c (gen13 = gen12 + long-lag frames for string memory, `RL_LONG`, 0.2 s delay): held out, 30 fights each: v1 0.62 / 6
+wins, v2 0.62 / 1, v3 0.50 / 2, boss 9 0.18 / 0. No better than gen12. Stacked past frames don't give it the boss's
+rhythm either; the remaining step on this line is a recurrent policy, folded into H38 below.
+
+## H38: learning a new boss from memory, without gradient steps (RL², Duan et al. 2016; Wang et al. 2018)
+
+Every learner above adapts to a new boss by changing its weights, which is slow and noisy (H32: 5 / 10 / 35 deaths to
+first win on boss 9, even from a strong prior). People don't retrain between attempts. They remember what killed them
+("the stomp comes after the second slice") and play the next attempt differently. RL² trains that directly:
+- A GRU policy (`scripts/rl_meta.py`) also sees its previous action, previous reward and whether the fight just ended.
+- Its memory carries across the fights of one trial: 5 fights against the same randomly drawn boss variant
+  (`RL_TRIAL=5`, x0.6-1.5 swing speeds). It is reset only when a new variant starts.
+- Trained with PPO (backprop through time) over thousands of variants of bosses 10, 6 and 8, starting from gen9's
+  weights. The outer loop is slow, but what it learns is a fast inner loop: how to use the first fights' outcomes to
+  play better in later ones.
+- Test, with no weight updates at all: held-out boss 9 and unseen boss 10 variants. Measure wins and damage by fight
+  index 1-5 within a trial. Success means fight 5 beats fight 1, and fights to first win on boss 9 go below the 5-35 of
+  online PPO.
+Smoke test: init from gen9 keeps its skill (22/25 wins on boss 10 wide variants in the first 20k steps). Training
+started: 3M steps, 6 envs, ~550 steps/s.

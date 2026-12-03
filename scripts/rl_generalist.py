@@ -69,6 +69,7 @@ TAU = os.environ.get("RL_TAU") == "1"
 # visual reaction time. gen6-10 roll at the strike itself (median lead 0.0 s), which only a zero-latency agent can do;
 # with a delay, being on time means anticipating, which is what pros do (rolls 0.1-0.3 s early).
 DELAY = int(os.environ.get("RL_DELAY", 0))
+TRIAL = int(os.environ.get("RL_TRIAL", 0))
 # H35b: an internal forward model (Miall & Wolpert 1996; the cerebellum as a Smith predictor). With RL_FWD=1 a head
 # predicts the current percept from the delayed stack, trained by supervision (the true current percept arrives
 # 0.2 s later, so it is a learnable target), and the policy acts on [delayed stack, prediction]. The target rides at
@@ -135,7 +136,12 @@ def worker(conn, wid, boss, port, embs, seed):
         for attempt in range(5):
             try:
                 if ep % 150 == 0 or attempt > 0: start()
-                ep += 1; o = perceive(g.reset(int(seed * 100000 + ep)), rng, new=True); fs = feats(o, None)
+                ep += 1
+                if TRIAL:      # H38 (RL^2): the same boss variant for TRIAL fights in a row, then a new one
+                    tid = (ep - 1) // TRIAL; var = 100 + ((seed * 1000 + tid) * 7919) % 100000 + (200000 if os.environ.get("ARENA_WIDE") == "1" else 0)
+                    o = perceive(g.reset(int(seed * 100000 + ep), var=var), rng, new=True)
+                else: o = perceive(g.reset(int(seed * 100000 + ep)), rng, new=True)
+                fs = feats(o, None)
                 return o, [fs] * BUF
             except (ConnectionError, OSError, ValueError, AttributeError, KeyError):     # KeyError: arena sent an error reply
                 continue
@@ -156,7 +162,7 @@ def worker(conn, wid, boss, port, embs, seed):
         info = None
         if o2["done"]:
             r += 5.0 if o2["outcome"] == "win" else (-KDEATH if o2["outcome"] == "death" else -KT)     # running out the clock is a loss too
-            info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss)
+            info = dict(outcome=o2["outcome"], dmg=1 - o2["boss_hp"] / o2["boss_hp_max"], boss=boss, trial_end=bool(TRIAL and ep % TRIAL == 0))
             o, st = reset()
         else:
             st = st[1:] + [feats(o2, o)]; o = o2
