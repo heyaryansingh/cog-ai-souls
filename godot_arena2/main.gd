@@ -209,7 +209,7 @@ func apply_variant(v: int):
     MOVES = MOVES_BASE.duplicate(true); STRINGS_NEAR = SN_BASE.duplicate(true); STRINGS_MID = SM_BASE.duplicate(true)
     DUMMY = v == 9999
     if v <= 0: return
-    if v >= 9000:   # beyond the training range (review): 9001 all swings x1.4 faster, 9002 x0.7 slower, 9003 strings shuffled
+    if v >= 9000 and v < 10000:   # (fixed Dec 3: was `v >= 9000`, which sent every variant >= 9000 back to the base boss) beyond the training range (review): 9001 all swings x1.4 faster, 9002 x0.7 slower, 9003 strings shuffled
         if v == 9001 or v == 9002 or v == 9004 or v == 9005:     # 9004 x1.7 and 9005 x0.5: beyond even the wide range
             var sm := {9001: 1.4, 9002: 0.7, 9004: 1.7, 9005: 0.5}
             for m in MOVES: MOVES[m]["speed"] = float(MOVES[m]["speed"]) * float(sm[v])

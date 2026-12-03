@@ -1683,3 +1683,24 @@ plain cloning 5 / 4 / 2; dropping the last 2 s before each watched death 5 / 3 /
 (unlikelihood loss) 4 / 5 / 3. Within noise. The last 2 s of lost fights are only 1% of watched steps, so outcome
 weighting this narrow changes little. A wider credit window, or inferring which earlier choice caused the death, is
 the version worth trying (planner-side, item 5).
+
+## ERRATUM (Dec 3): every boss variant numbered 9000 or above was the base boss
+
+`apply_variant` in godot_arena2/main.gd handled the special tests 9001-9005 in a branch `if v >= 9000: ... return`.
+That branch caught every larger variant too, which returned with no change, so each variant >= 9000 was the plain
+base boss. Found because rhythm variants and normal ones gave identical results, fight for fight (H38b recheck).
+Fixed (`9000 <= v < 10000`), and checked: standing still on one seed, the first hits land at steps 28/31/47 on the base
+boss, 57/78/97 on variant 300100, and 57/83/125 on 300101.
+
+What this changes:
+- Training "variant mixes" (ARENA_VARMIX: variants 100-100099) were about 91% base boss, and every "wide" variant
+  (ARENA_WIDE, 200000+) was the base boss. So gen7-gen13, meta1/meta2 (H38) and the H39/H40 teachers trained on far
+  less boss variety than stated.
+- Held-out tests on variants 1-99 (v1, v2, v3: H28, H31c and later), the 9001-9005 speed tests and boss 9 v1 were real
+  and stand.
+- H38/H38b (RL²): its trials were never on different bosses, and the rhythm holds never existed. Those results are
+  void, not negative. They need rerunning.
+- H39/H40: the 20 "unseen test variants" (300100+) and the watched variants (305000+) were all the base boss 10, which
+  the teacher had trained on. What H39/H40 show is learning boss 10 from watching it, which is still the fewer-fights
+  claim. They don't show generalisation to new variants. Rerun on real variants started (H40v2).
+- The x1.7 / x0.5 results (9004, 9005) were real.
