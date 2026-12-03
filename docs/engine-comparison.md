@@ -1656,3 +1656,9 @@ didn't fix it. What fixed it is how people work: the visual delay applies to the
 from the motor command (efference copy; Wolpert, Ghahramani & Jordan 1995). With that, both true and event labels work
 again under the delay (`rl_idm.py --own 1`, default when RL_DELAY > 0). One limit: the pose-net noise is applied to the
 boss keypoints but not to the player's own motion, which a video IDM would also have to read.
+
+Read-off labels under human conditions, with the efference copy (K=20, seeds 1 / 2 / 3, cold wins of 20):
+true actions 5 / 4 / 2 (18%), visible event + true direction 1 / 4 / 0 (8%), **read off the video 5 / 2 / 1 (13%)**,
+damage 0.51-0.64; the direction reader gets 0.74-0.83 of free-step directions right. The teacher itself (gen11) wins
+8/20 (40%). Watching without actions still works under a human delay and pose noise, at a lower level that follows the
+weaker delayed teacher.
