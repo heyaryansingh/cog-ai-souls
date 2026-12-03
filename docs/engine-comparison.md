@@ -1578,3 +1578,22 @@ This is the first method that gets boss 10, which no from-scratch learner had be
 inverse-dynamics step that reads the actions off the video (VPT); the pose net (H34) already reads the boss, and the
 same approach can label the player. And the expert here was itself expensive to train. For a person that cost is
 someone else's skill, which is how a YouTube guide works.
+
+## H40: watching without the expert's actions (Aryan's watch notes, Dec 3, item 1), in progress
+
+`scripts/rl_idm.py`. The student first learns an inverse dynamics model (IDM) from its own fights: the frames around
+a step (boss features plus the player's own displacement and facing, t-1 .. t+2) map to the action taken. Then it labels
+the watched fights with it and clones the labels. BCO(alpha) rounds play the clone and add those fights to the IDM
+data. Watched bosses are variants 305000+ and the 20 test bosses are 300100-300119. Neither is reachable by the training
+variant hash (100-100099, +200000 wide), so the test bosses were never seen in training and never watched.
+
+IDM accuracy on 10 held-out expert fights (offline pilot):
+
+| IDM trained on | exact action | button | direction |
+|---|---|---|---|
+| 10 own random fights (motor babbling) | 0.12 | 0.41 | 0.23 |
+| 40 own random fights | 0.26 | 0.53 | 0.36 |
+| ceiling: 20 expert fights with true labels | 0.63 | 0.80 | 0.69 |
+
+Two changes were needed to get there. Player-motion features took accuracy from 0.07 to 0.18: the policy's features
+describe the boss, not the player. A factorised direction x button head took it to 0.26.
