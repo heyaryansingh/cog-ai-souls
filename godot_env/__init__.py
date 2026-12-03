@@ -41,6 +41,7 @@ class GodotArena:
         m = {"cmd": "reset", "seed": seed}
         if var is None and os.environ.get("ARENA_VARMIX") == "1":     # H28: a fresh boss variant every fight
             var = 100 + (seed * 7919) % 100000                         # variants 1-99 are held out for testing
+            if 9000 <= var < 10000: var += 1000                        # 9000-9999 are reserved for special tests
             if os.environ.get("ARENA_WIDE") == "1": var += 200000     # H31d: wide speed range (x0.6-1.5)
         if var is not None: m["var"] = int(var)
         o = self._rpc(m)
