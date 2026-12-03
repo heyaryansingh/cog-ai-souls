@@ -230,6 +230,9 @@ func apply_variant(v: int):
         for st in pool:
             if st.size() > 1 and vr.randf() < 0.5: st.reverse()
             if vr.randf() < 0.2: st.append(pool[vr.randi() % pool.size()][0])
+    if v >= 400000:   # H38b rhythm variants: each move has its own fixed hold before the strike, the same every time,
+        for m in MOVES:   # like a real boss's delayed attack. Unknown in fight 1; remembered after.
+            MOVES[m]["fixhold"] = vr.randi_range(0, 3) * 8      # 0 / 8 / 16 / 24 frames = 0 to 0.8 s at 30 Hz
 
 # ---------------------------------------------------------------- world
 func mat(c: Color, rough := 0.9) -> StandardMaterial3D:
@@ -597,7 +600,9 @@ func start_move(m: String):
     b_state = "attack"; b_move = m; b_t = 0; b_anim_t = 0.0; b_hit_done = false; b_serial += 1; b_read = false; b_loop = 0; b_prev_hb = []
     var mv: Dictionary = MOVES[m]
     b_hold = 0; b_hold_at = -1.0
-    if mv.has("delay") and rng.randf() < 0.65:
+    if mv.has("fixhold"):
+        b_hold = int(mv["fixhold"]); b_hold_at = max(0.0, active[mv["anim"]][0] - 0.12) if b_hold > 0 else -1.0
+    elif mv.has("delay") and rng.randf() < 0.65:
         b_hold = rng.randi_range(6, int(mv["delay"])); b_hold_at = max(0.0, active[mv["anim"]][0] - 0.12)
     var d := (p_pos - b_pos).length()
     if float(mv["lunge"]) < 0: b_lunge = clamp(d - 1.8, 0.0, 12.0)        # leap: land on the player

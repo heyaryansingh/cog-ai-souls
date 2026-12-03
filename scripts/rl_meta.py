@@ -105,6 +105,7 @@ def evaluate(a):
     for tr in range(a.trials):
         hx = torch.zeros(1, net.gru.hidden_size); pa = torch.zeros(1, dtype=torch.long); pr = torch.zeros(1); pd = torch.zeros(1)
         for k in range(a.fights):
+            if a.nomem: hx = torch.zeros(1, net.gru.hidden_size); pa = torch.zeros(1, dtype=torch.long); pr = torch.zeros(1); pd = torch.zeros(1)
             o = g.reset(100000 * a.seed + 100 * tr + k); S = [G.feats(o, None)] * G.BUF
             while not o["done"]:
                 with torch.no_grad(): lg, _, hx = net.step(torch.from_numpy(G.present(S))[None], pa, pr, pd, hx)
@@ -115,7 +116,7 @@ def evaluate(a):
                 S = S[1:] + [G.feats(o2, o)]; o = o2
             per[k].append(dict(win=o["outcome"] == "win", dmg=1 - o["boss_hp"] / o["boss_hp_max"]))
     g.close()
-    out = dict(boss=a.boss, var=a.var, emb=a.emb, trials=a.trials, by_fight=[dict(fight=k + 1, wins=sum(x["win"] for x in p), dmg=round(float(np.mean([x["dmg"] for x in p])), 3)) for k, p in enumerate(per)])
+    out = dict(boss=a.boss, var=a.var, emb=a.emb, nomem=a.nomem, trials=a.trials, by_fight=[dict(fight=k + 1, wins=sum(x["win"] for x in p), dmg=round(float(np.mean([x["dmg"] for x in p])), 3)) for k, p in enumerate(per)])
     print(json.dumps(out))
     if a.log: open(a.log, "a").write(json.dumps(out) + "\n")
 
@@ -129,5 +130,6 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
+    ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
     evaluate(a) if a.eval else train(a)

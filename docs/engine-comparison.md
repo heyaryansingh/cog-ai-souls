@@ -1502,3 +1502,24 @@ first win on boss 9, even from a strong prior). People don't retrain between att
   online PPO.
 Smoke test: init from gen9 keeps its skill (22/25 wins on boss 10 wide variants in the first 20k steps). Training
 started: 3M steps, 6 envs, ~550 steps/s.
+
+H38 result (meta1: RL² from gen9, 3M steps = 6.6k fights, trials of 5 fights on wide boss 10/6/8 variants; ends at 56/60
+training wins). Held out, 10 trials x 5 fights, memory kept across a trial vs wiped before every fight:
+
+| test | memory kept: wins by fight 1-5 (of 10) | memory wiped | 
+|---|---|---|
+| boss 9 v1 (never trained on) | 8 6 6 3 4 = 27/50, damage 0.84 -> 0.71 | 6 4 1 5 7 = 23/50 |
+| boss 10, all swings x1.7 faster | 0 in 50, damage 0.08-0.13 | 0 in 50 |
+
+1. Generalization improved: on boss 9 it wins about half its fights zero-shot (gen9: 7/30), from training on more
+   variants with memory. That counts as zero fights to first win on boss 9 (online PPO from gen8 needed 5-35).
+2. No in-trial adaptation: fight 5 is no better than fight 1, and wiping memory costs about nothing. Diagnosis: with
+   instant perception every boss variant can be handled by reacting to what's visible, and the training trials were
+   95% wins, so nothing pushed the memory to carry information between fights.
+
+H38b (running, meta2): make memory necessary in the way a real souls boss does.
+- Rhythm variants (`ARENA_RHYTHM=1`, variant >= 400000): every move gets a fixed, per-variant hold before its strike
+  (0, 0.27, 0.53 or 0.8 s), the same every time, like Elden Ring's delayed attacks. Unknown in fight 1, learnable.
+- Human 0.2 s perceptual delay (`RL_DELAY=2`). Reacting to the release is then too late, so the agent must predict the
+  delay from experience. This is what people learn across attempts at a boss.
+- Init from gen11 (trained with the delay); 4M steps. Smoke test: 0/22 wins, damage 0.37, so there's room to adapt.

@@ -138,7 +138,7 @@ def worker(conn, wid, boss, port, embs, seed):
                 if ep % 150 == 0 or attempt > 0: start()
                 ep += 1
                 if TRIAL:      # H38 (RL^2): the same boss variant for TRIAL fights in a row, then a new one
-                    tid = (ep - 1) // TRIAL; var = 100 + ((seed * 1000 + tid) * 7919) % 100000 + (200000 if os.environ.get("ARENA_WIDE") == "1" else 0)
+                    tid = (ep - 1) // TRIAL; var = 100 + ((seed * 1000 + tid) * 7919) % 100000 + (200000 if os.environ.get("ARENA_WIDE") == "1" else 0) + (400000 if os.environ.get("ARENA_RHYTHM") == "1" else 0)
                     o = perceive(g.reset(int(seed * 100000 + ep), var=var), rng, new=True)
                 else: o = perceive(g.reset(int(seed * 100000 + ep)), rng, new=True)
                 fs = feats(o, None)
