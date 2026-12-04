@@ -1,0 +1,11 @@
+{"upd": 5, "steps": 5120, "fights": 23, "sps": 44.5, "rotten": 0.043}
+{"upd": 10, "steps": 10240, "fights": 44, "sps": 48.9, "rotten": 0.068}
+{"upd": 15, "steps": 15360, "fights": 66, "sps": 49.2, "rotten": 0.12}
+{"upd": 20, "steps": 20480, "fights": 90, "sps": 51.1, "rotten": 0.1}
+{"upd": 25, "steps": 25600, "fights": 116, "sps": 52.5, "rotten": 0.06}
+{"upd": 30, "steps": 30720, "fights": 141, "sps": 51.9, "rotten": 0.08}
+{"upd": 35, "steps": 35840, "fights": 169, "sps": 51.8, "rotten": 0.14}
+{"upd": 40, "steps": 40960, "fights": 195, "sps": 52.8, "rotten": 0.16}
+{"upd": 45, "steps": 46080, "fights": 222, "sps": 52.8, "rotten": 0.18}
+{"upd": 50, "steps": 51200, "fights": 248, "sps": 52.4, "rotten": 0.24}
+{"upd": 55, "steps": 56320, "fights": 277, "sps": 52.3, "rotten": 0.26}

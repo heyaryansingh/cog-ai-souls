@@ -2074,3 +2074,36 @@ Same slow-regime PPO everywhere: full batch, 3 epochs, lr 2e-4, MLP 256×2.
 - The turtle bot is learned perfectly in about 1000 fights.
 - Rotten Souls hard is learnable from scratch in hundreds of fights (first win at 8), unlike our arena's boss 10 (0 of 583). Our boss is the hardest of the engines so far, which is useful: the engines span a difficulty range.
 - No cross-engine transfer yet. Each engine has its own observations and actions, so a shared agent needs a game-agnostic interface. That is the next architecture step: per-game adapters into a shared core, trained on several engines, with one held out.
+
+## X2: one agent across games, holding out Rotten Souls (Dec 4)
+
+**Shared interface** (`scripts/multigame.py`). In every game the agent receives:
+- 14 semantic inputs, stacked over 4 frames: distance, the opponent's offset in my frame, whether it faces me, whether it's attacking, how much of its wind-up has elapsed, whether its active window is open, both health bars, my stamina, and whether I'm busy, evading, attacking or the opponent is staggered.
+- That game's own raw features, through a small per-game adapter.
+
+It acts through 54 semantic actions: 9 opponent-relative directions × 6 buttons (none, evade, light, guard, heal, heavy), each mapped to whatever the game has. The core (MLP plus policy and value heads) is shared across games.
+
+**Step 1: our arena's skill into the shared agent** (`scripts/distill_godot.py`). The teacher is abl_ffnoprev on boss 10 real variants: 40 teacher fights, then 2 DAgger rounds.
+
+| attempt | student test wins |
+|---|---|
+| first try, 20 actions (no guard/heal, diagonals merged) | 0/20 |
+| teacher's own actions pushed through that 20-action map | 0/10 (teacher with raw actions: 10/10) |
+| 54 actions, after BC | 7/20 |
+| 54 actions, after DAgger round 1 | 15/20 |
+| 54 actions, after DAgger round 2 | 14/20 |
+
+The teacher relies on guard (button 3) and heal, so a reduced action set destroyed its skill. With the full set the shared agent holds about 70%, matching the teacher.
+
+**Step 2: held-out game.** Rotten Souls hard (never seen), 4 browser instances, 300 fights, seed 1. The transfer arm keeps the distilled core and starts a fresh zero adapter. Wins per 30 fights:
+
+| arm | first win | rolling-30 ≥ 30% at fight | wins / 300 | wins per 30 fights | damage dealt, first 30 fights |
+|---|---|---|---|---|---|
+| scratch | 23 | 231 | 46 | 2 3 3 1 3 5 6 8 6 9 | 0.52 |
+| transfer from our arena | 9 | **68** | **127** | 2 5 16 15 16 23 22 19 9 0 | 0.13 |
+
+**Reading.**
+- Skill from our arena carries into a different game built on a different engine by a different author. The agent learns the new boss about 3.4× faster (30% reached at fight 68 vs 231) and wins 2.8× as often over 300 fights, peaking at 23/30.
+- It starts worse (damage 0.13 vs 0.52): our arena's habits such as guarding and healing do nothing in Rotten Souls and have to be unlearned first.
+- It then collapses after about fight 240 (0/30 in the last bin). This is the same late instability as the continued-training decay (H45, H47), so keeping the best checkpoint by held-out evaluation is needed.
+- One seed per arm; seed 2 is running.
