@@ -1,0 +1,7 @@
+ARENA_WIDE=0 RL_TAU=1 python scripts/rl_idm.py --demos 20 --labels true --seed 1 --teacher_test --port 46050 --log results/rl/idm/h40n.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/rl_idm.py --demos 20 --labels effect_idm --seed 1 --babble 10 --dummy 20 --bco 2 --bco_fights 5 --port 46100 --log results/rl/idm/h40n.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/rl_idm.py --demos 20 --labels true --seed 2  --port 46150 --log results/rl/idm/h40n.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/rl_idm.py --demos 20 --labels effect_idm --seed 2 --babble 10 --dummy 20 --bco 2 --bco_fights 5 --port 46200 --log results/rl/idm/h40n.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/rl_idm.py --demos 20 --labels true --seed 3  --port 46250 --log results/rl/idm/h40n.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/rl_idm.py --demos 20 --labels effect_idm --seed 3 --babble 10 --dummy 20 --bco 2 --bco_fights 5 --port 46300 --log results/rl/idm/h40n.jsonl
+ARENA_WIDE=1 RL_TAU=1 python scripts/rl_idm.py --teacher results/rl/genW.pt --demos 20 --labels true --teacher_test --seed 1 --port 46900 --log results/rl/idm/h40n.jsonl

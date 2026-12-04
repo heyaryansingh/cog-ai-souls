@@ -1,0 +1,1 @@
+{"ckpt": "results/rl/meta3.pt", "nomem": true, "trials_per_env": 12, "by": [{"boss": 10, "fight": 1, "n": 36, "wins": 28, "dmg": 0.951}, {"boss": 10, "fight": 2, "n": 36, "wins": 23, "dmg": 0.928}, {"boss": 10, "fight": 3, "n": 36, "wins": 27, "dmg": 0.965}, {"boss": 10, "fight": 4, "n": 36, "wins": 25, "dmg": 0.944}, {"boss": 10, "fight": 5, "n": 36, "wins": 26, "dmg": 0.931}]}

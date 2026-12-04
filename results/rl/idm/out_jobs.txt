@@ -1,0 +1,6 @@
+RL_TAU=1 RL_DELAY=2 RL_PMODEL=results/models/pose2_err.json python scripts/rl_idm.py --teacher results/rl/gen11.pt --demos 20 --labels true --outcome filter --seed 1 --port 42050 --log results/rl/idm/h40_outcome.jsonl
+RL_TAU=1 RL_DELAY=2 RL_PMODEL=results/models/pose2_err.json python scripts/rl_idm.py --teacher results/rl/gen11.pt --demos 20 --labels true --outcome filter --seed 2 --port 42100 --log results/rl/idm/h40_outcome.jsonl
+RL_TAU=1 RL_DELAY=2 RL_PMODEL=results/models/pose2_err.json python scripts/rl_idm.py --teacher results/rl/gen11.pt --demos 20 --labels true --outcome filter --seed 3 --port 42150 --log results/rl/idm/h40_outcome.jsonl
+RL_TAU=1 RL_DELAY=2 RL_PMODEL=results/models/pose2_err.json python scripts/rl_idm.py --teacher results/rl/gen11.pt --demos 20 --labels true --outcome avoid --seed 1 --port 42200 --log results/rl/idm/h40_outcome.jsonl
+RL_TAU=1 RL_DELAY=2 RL_PMODEL=results/models/pose2_err.json python scripts/rl_idm.py --teacher results/rl/gen11.pt --demos 20 --labels true --outcome avoid --seed 2 --port 42250 --log results/rl/idm/h40_outcome.jsonl
+RL_TAU=1 RL_DELAY=2 RL_PMODEL=results/models/pose2_err.json python scripts/rl_idm.py --teacher results/rl/gen11.pt --demos 20 --labels true --outcome avoid --seed 3 --port 42300 --log results/rl/idm/h40_outcome.jsonl

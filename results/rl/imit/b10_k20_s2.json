@@ -1,0 +1,1 @@
+{"boss": 10, "demos": 20, "frames": 18544, "teacher_wins": 19, "bc_loss": 1.587, "bc_acc": 0.507, "test": 20, "student_wins": 15, "student_dmg": 0.947}

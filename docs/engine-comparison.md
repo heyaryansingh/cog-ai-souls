@@ -1830,3 +1830,17 @@ rl_meta takes 3 full-batch steps (3 epochs x 1, lr 2e-4), so each rollout moves 
 updates that small, training on real variants adds robustness without forgetting the base boss. The fast regime
 overfits each rollout and forgets: genN dropped on the base boss as well. abl_ffnoprev, a plain feed-forward policy,
 is the new prior and the teacher for the watching experiments.
+
+## H40w: watching with the robust teacher (abl_ffnoprev) on real normal variants (Dec 4)
+
+Same protocol as H40v2 (K=20 watched fights per seed, 20 test fights on held-out real variants, 5 seeds, RL_TAU=1), but the teacher is `abl_ffnoprev.pt` (H42b regime) instead of gen9.
+
+| arm | wins / 100 | rate [95% boot CI] | dmg dealt | teacher wins while watched |
+|---|---|---|---|---|
+| true labels | 7,4,6,11,4 = 32 | 0.32 [0.16, 0.51] | 0.68 | 65/100 |
+| event-labelled (effect_idm) | 3,6,5,11,5 = 30 | 0.30 [0.14, 0.50] | 0.66 | 65/100 |
+| teacher on test set | 12/20 | 0.60 | | |
+
+Direction reader accuracy 0.76-0.80.
+
+**Reading.** With a stronger, robust teacher, the watch-only student doubles (H40v2: true 15%, event 10% → 32% / 30%), and the gap between true and event labels shrinks to 2 points, inside noise. Most of H40v2's shortfall was "weak teacher", not "bad labels". The remaining gap is teacher → student (0.60 → 0.31): 20 watched fights isn't enough to clone a policy, which motivates the practice phase and the K sweep.

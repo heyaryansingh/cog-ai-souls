@@ -1,0 +1,10 @@
+{"steps": 20480, "sps": 1336, "episodes": 64, "dmg": 0.382, "wins": 12, "deaths": 48, "n": 60}
+{"steps": 40960, "sps": 1386, "episodes": 123, "dmg": 0.393, "wins": 13, "deaths": 47, "n": 60}
+{"steps": 61440, "sps": 1366, "episodes": 177, "dmg": 0.383, "wins": 15, "deaths": 45, "n": 60}
+{"steps": 81920, "sps": 1378, "episodes": 226, "dmg": 0.365, "wins": 9, "deaths": 51, "n": 60}
+{"steps": 102400, "sps": 1391, "episodes": 279, "dmg": 0.31, "wins": 9, "deaths": 51, "n": 60}
+{"steps": 122880, "sps": 1394, "episodes": 328, "dmg": 0.32, "wins": 13, "deaths": 47, "n": 60}
+{"steps": 143360, "sps": 1401, "episodes": 371, "dmg": 0.242, "wins": 8, "deaths": 51, "n": 60}
+{"steps": 163840, "sps": 1277, "episodes": 407, "dmg": 0.22, "wins": 6, "deaths": 53, "n": 60}
+{"steps": 184320, "sps": 1150, "episodes": 433, "dmg": 0.248, "wins": 8, "deaths": 50, "n": 60}
+{"steps": 204800, "sps": 1121, "episodes": 462, "dmg": 0.192, "wins": 6, "deaths": 49, "n": 60}
