@@ -1,0 +1,176 @@
+diff --git a/src/core/input.ts b/src/core/input.ts
+index 3a0dd73..801802c 100644
+--- a/src/core/input.ts
++++ b/src/core/input.ts
+@@ -38,6 +38,8 @@ export class Input {
+   readonly look = new Vector2()
+ 
+   running = false
++  /** RL bridge (?rl): an agent drives the stick and buttons instead of devices. */
++  readonly rl = { on: false, mx: 0, my: 0, run: false }
+   pointerLocked = false
+   enabled = false
+   /** Em iframe de preview o pointer lock e negado. Ai a camera le o mouse solto. */
+@@ -89,8 +91,14 @@ export class Input {
+   /** Roda no estágio de input, antes de qualquer simulação. */
+   update(dt: number): void {
+     this.now += dt
+-    this.readKeyboardMove()
+-    this.readGamepad()
++    if (this.rl.on) {
++      this.move.set(this.rl.mx, this.rl.my)
++      if (this.move.length() > 1) this.move.normalize()
++      this.running = this.rl.run
++    } else {
++      this.readKeyboardMove()
++      this.readGamepad()
++    }
+     for (const [action, entry] of this.buffer) {
+       if (this.now - entry.time > BUFFER_SECONDS) this.buffer.delete(action)
+     }
+@@ -117,6 +125,11 @@ export class Input {
+     this.look.set(0, 0)
+   }
+ 
++  rlPress(action: Action): void {
++    this.press(action)
++    this.release(action)
++  }
++
+   private press(action: Action): void {
+     if (!this.enabled) return
+     this.buffer.set(action, { time: this.now })
+diff --git a/src/core/loop.ts b/src/core/loop.ts
+index a0c99e5..8c9ada8 100644
+--- a/src/core/loop.ts
++++ b/src/core/loop.ts
+@@ -78,6 +78,18 @@ export class Loop {
+     return this.lastIntervalMs
+   }
+ 
++  /** RL bridge: run n ticks with a fixed dt, synchronously, optionally without the render stage. */
++  stepFixed(n: number, dt: number, render: boolean): void {
++    for (let k = 0; k < n; k++) {
++      const d = dt * this.timeScale
++      for (const stage of ORDER) {
++        if (stage === 'render' && !render) continue
++        const fns = this.stages.get(stage)!
++        for (let i = 0; i < fns.length; i++) fns[i](d, 0)
++      }
++    }
++  }
++
+   start(): void {
+     if (this.running) return
+     this.running = true
+diff --git a/src/entities/boss.ts b/src/entities/boss.ts
+index da2d32b..e43b8b0 100644
+--- a/src/entities/boss.ts
++++ b/src/entities/boss.ts
+@@ -173,6 +173,13 @@ export class Boss implements Damageable {
+     return Math.max(0, 1 - (progress - start) / tail)
+   }
+ 
++  /** RL bridge: the current attack, if any, and how far through its clip it is. */
++  get rlAttack(): { name: string; progress: number; windowStart: number; windowEnd: number } | null {
++    const run = this.attack
++    if (!run || !this.rig) return null
++    return { name: run.def.name, progress: this.rig.progress(), windowStart: run.def.windowStart, windowEnd: run.def.windowEnd }
++  }
++
+   get healthRatio(): number {
+     return this.character.health / this.character.maxHealth
+   }
+diff --git a/src/game.ts b/src/game.ts
+index a2d7fda..2205a16 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -38,6 +38,7 @@ const MODEL_HEIGHT = 1.829
+ const VHAREN_HEIGHT = 4.62
+ 
+ export type Phase = 'exploring' | 'fighting' | 'dead' | 'victory'
++const RL = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('rl')
+ 
+ export interface Game {
+   player: Player
+@@ -49,6 +50,8 @@ export interface Game {
+   fixedUpdate(dt: number): void
+   /** Uma vez por frame. */
+   update(dt: number): void
++  /** RL bridge: skip the walk-in and the cutscene; fresh player and boss, fight on, locked on. */
++  rlStartFight(): void
+ }
+ 
+ /**
+@@ -153,6 +156,7 @@ export async function createGame(options: {
+    * mais ainda, porque é a informação mais importante da tela.
+    */
+   function freeze(seconds: number): void {
++    if (RL) return       // RL bridge: hitstop runs on wall-clock time, which would make stepping non-deterministic
+     // Marca um instante no relógio real, não um contador em segundos de jogo:
+     // durante o congelamento o tempo de jogo anda a um vinte avos, então um
+     // contador descontado com o delta escalado duraria vinte vezes mais.
+@@ -286,6 +290,21 @@ export async function createGame(options: {
+       return performance.now() < state.hitstopUntil ? 0.05 : 1
+     },
+ 
++    rlStartFight() {
++      player.respawn()
++      boss.reset()
++      player.character.teleport({ x: 0, y: 0, z: 2 })
++      player.character.snapTo(Math.PI)
++      cameraRig.cancelCinematic()
++      hud.hideDeath()
++      state.phase = 'fighting'
++      state.cutscene = 0
++      state.respawnTimer = 1e9
++      arena.gate.controls.opacity.value = 0.92
++      beginFight()
++      player.toggleLock([boss.object])
++    },
++
+     fixedUpdate(dt) {
+       player.update(dt)
+       boss.update(dt, player)
+diff --git a/src/main.ts b/src/main.ts
+index 0c61ffe..824d98d 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -317,7 +317,36 @@ async function boot(): Promise<void> {
+     if (input.enabled && !input.pointerLocked) input.requestPointerLock()
+   })
+ 
+-  loop.start()
++  if (new URLSearchParams(window.location.search).has('rl')) {
++    // RL bridge: no free-running loop. An agent calls __rl.reset() and __rl.step(action, n, render).
++    input.rl.on = true
++    input.enabled = true
++    const S = () => {
++      const p = player.object.position, b = game.boss.object.position, at = game.boss.rlAttack
++      return {
++        phase: game.phase, p: [p.x, p.z], pyaw: player.object.rotation.y, php: player.healthRatio, pst: player.staminaRatio,
++        pstate: player.state, b: [b.x, b.z], byaw: game.boss.object.rotation.y, bhp: game.boss.healthRatio,
++        bstate: game.boss.state, bphase: game.boss.phase, tele: game.boss.telegraph,
++        batk: at ? at.name : '', bprog: at ? at.progress : 0, bwin: at ? [at.windowStart, at.windowEnd] : [0, 0],
++        locked: player.lockTarget !== null,
++      }
++    }
++    ;(window as unknown as { __rl: unknown }).__rl = {
++      reset: () => { game.rlStartFight(); loop.stepFixed(1, 1 / 30, false); return S() },
++      // a = { mx, my, run, press: 'dodge' | 'light' | 'heavy' | '' }; n ticks of 1/30 s
++      step: (a: { mx: number; my: number; run: boolean; press: string }, n: number, render: boolean) => {
++        input.rl.mx = a.mx; input.rl.my = a.my; input.rl.run = a.run
++        if (a.press) input.rlPress(a.press as 'dodge' | 'light' | 'heavy')
++        if (game.phase === 'fighting' && !player.lockTarget) player.toggleLock([game.boss.object])
++        loop.stepFixed(n, 1 / 30, render)
++        return S()
++      },
++      state: S,
++    }
++    ;(window as unknown as { __rlReady: boolean }).__rlReady = true
++  } else {
++    loop.start()
++  }
+   console.info(`[boot] backend ${ctx.backend}`)
+ }
+ 

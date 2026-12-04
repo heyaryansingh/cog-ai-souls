@@ -1,0 +1,3 @@
+{"steps": 20480, "sps": 308, "episodes": 24, "dmg": 0.831, "wins": 14, "n": 24}
+{"steps": 40960, "sps": 237, "episodes": 50, "dmg": 0.88, "wins": 31, "n": 50}
+{"steps": 61440, "sps": 217, "episodes": 74, "dmg": 0.915, "wins": 42, "n": 60}

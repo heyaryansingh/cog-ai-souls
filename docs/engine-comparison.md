@@ -2014,3 +2014,36 @@ Continue abl_ffnoprev for 1M steps on wide variants (ARENA_WIDE=1, speeds ×0.6-
 | pooled difference | +0.05 [-0.04, 0.14] | |
 
 **Reading.** Broadening over wide speeds gives at most a small gain that isn't significant. Most snapshots are no better than the prior, and both final checkpoints are worse (75 and 79 of 120 vs 88), the same continued-training decay as H45. abl_ffnoprev stays the prior. The decay across seeds in H45 and H47 suggests the shaped training reward and the win-rate evaluation have come apart, so more of the same training is not the lever. Kept: `results/rl/h47/wide_s1_829440.pt` as an alternative prior.
+
+## H48: reusing past practice fights (Dec 4)
+
+Feed-forward PPO that also trains on the last R rollouts (`rl_meta.py --replay R`), same 4 bosses, 80 fights each. Wins per 20-fight bin, summed over the 4 bosses (max 80 per bin):
+
+| setting | 1-20 | 21-40 | 41-60 | 61-80 | total /320 |
+|---|---|---|---|---|---|
+| no replay, slow regime (H44) | 55 | 64 | 64 | 65 | 248 |
+| replay last 3 rollouts | 52 | 52 | 54 | 46 | 204 |
+| replay last 7 rollouts | 47 | 42 | 61 | 48 | 198 |
+| frozen | 48 | 49 | 52 | 48 | 197 |
+
+Replay removes the gain entirely: both replay arms land on the frozen baseline. Stale on-policy data with old advantages hurts PPO here, the same pattern as the faster settings in H44d. Proper off-policy reuse would need a learner built for it (a Q-learner with a critic, as in RLPD/SAC-discrete), not PPO with replay. The slow on-policy regime stays the best adaptation method at about 40 fights.
+
+## New engines (Dec 4): toward many souls games
+
+Aryan, Dec 4: "expand to more arenas than just godot, learn many different souls games" and "add 5-10 more different games/research environments. make sure theyre comparable to real games like elden ring".
+
+| # | environment | licence | like Elden Ring? | status |
+|---|---|---|---|---|
+| 1 | our Godot arena2 | ours | souls-like | baseline |
+| 2 | FootsiesGym (C port) | GPL-3 | 2D footsies: spacing, whiff punish | wrapper `scripts/footsies_arena.py`, 4 scripted opponents, training from scratch |
+| 3 | Rotten Souls (Three.js browser) | MIT | 3D souls-like boss | RL bridge working (`engines/rotten_souls/`), 190 steps/s headless |
+| 4 | Cat's Godot 4 souls-like template | public domain | souls-like systems | next |
+| 5 | Godot 4 third-person combat prototype | MIT | Sekiro-style posture/deflect | needs Blender for model import |
+| 6 | Craftium (Luanti) | open | 3D survival combat | planned |
+| 7 | ViZDoom | open | 3D FPS combat | planned |
+| 8 | MuJoCo duel arena (ours) | open | physical bodies | planned |
+| 9 | Veloren | GPL | 3D ARPG bosses | stretch |
+
+Real Elden Ring / DS3 via SoulsGym only with copies Aryan owns.
+
+First Rotten Souls probe: a scripted "walk at the boss and press light 20% of the time" policy killed the boss in 202 steps at 62% HP. This boss is much easier than ours, which is useful as an easy end of the difficulty range.
