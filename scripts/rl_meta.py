@@ -111,6 +111,7 @@ def evaluate_w(a):
     hx = torch.zeros(E, net.gru.hidden_size); pa = torch.zeros(E, dtype=torch.long); pr = torch.zeros(E); pd = torch.zeros(E)
     nf = [0] * E; per = {}; need = a.trials * T
     while min(nf) < need:
+        if a.nostep: hx = torch.zeros_like(hx)          # ablation: no memory at all, even within a fight
         with torch.no_grad(): lg, _, hx = net.step(torch.from_numpy(obs), pa, pr, pd, hx)
         act = torch.distributions.Categorical(logits=lg).sample()
         for c, ac in zip(pipes, act.numpy()): c.send(("step", int(ac)))
@@ -125,7 +126,7 @@ def evaluate_w(a):
         if a.nomem:
             m = keep[:, None] == 0; pa = torch.where(m[:, 0], torch.zeros_like(pa), pa); pr = pr * keep; pd = pd * keep
     for c in pipes: c.send(("close", None))
-    out = dict(ckpt=a.evalw, nomem=a.nomem, trials_per_env=a.trials, by=[dict(boss=b, fight=k + 1, n=len(v), wins=sum(x["outcome"] == "win" for x in v),
+    out = dict(ckpt=a.evalw, nomem=a.nomem, nostep=a.nostep, trials_per_env=a.trials, by=[dict(boss=b, fight=k + 1, n=len(v), wins=sum(x["outcome"] == "win" for x in v),
                dmg=round(float(np.mean([x["dmg"] for x in v])), 3)) for (b, k), v in sorted(per.items())])
     print(json.dumps(out))
     if a.log: open(a.log, "a").write(json.dumps(out) + "\n")
@@ -166,6 +167,6 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
-    ap.add_argument("--evalw", default=""); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
+    ap.add_argument("--evalw", default=""); ap.add_argument("--nostep", action="store_true"); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
     evaluate_w(a) if a.evalw else evaluate(a) if a.eval else train(a)
