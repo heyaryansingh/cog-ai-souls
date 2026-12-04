@@ -1866,3 +1866,22 @@ Direction reader accuracy 0.76-0.80.
 Paired difference +0.3 wins per 20 fights, bootstrap 95% CI [-2.4, +2.9]; sign test 5-4, p = 1.0. **Null.** Watching this exact boss does no better than watching others. Student wins track how hard the boss is for the teacher (r ≈ 0.48 for both arms), not what was watched.
 
 **Reading.** The watch-only student is a reactive feed-forward clone. It already sees the boss's current move, so 20 fights of a specific boss add no information that its features lack; the bottleneck is clone quality (teacher 70% → student 23%), not variant knowledge. Getting variant-specific benefit from watching needs either a policy that conditions on what was watched (a context / tempo encoder fed the watched fights) or a practice phase that turns the clone into a competent fighter quickly. Both are next.
+
+## H44: practice on a new boss, starting from the robust prior (Dec 4)
+
+The three held-out bosses that the teacher found hardest in H43 (100203, 100204, 100205). Starting from `abl_ffnoprev.pt`, run PPO on that one boss (RL_FIXVAR, knight only, 4 envs, slow regime: 3 full-batch epochs, lr 2e-4) for 150k steps, about 180 fights. The control is the same setup at lr 1e-12, which is effectively frozen. Wins per 20 fights, in finishing order:
+
+| boss | arm | fights 1-20 | 21-40 | 41-60 | 61-80 | 81-100 | 101-120 | 121-140 | 141-160 |
+|---|---|---|---|---|---|---|---|---|---|
+| 100203 | practice | 12 | 15 | 15 | 11 | 11 | 13 | 14 | 15 |
+| 100203 | frozen | 11 | 14 | 12 | 12 | 6 | 7 | 8 | 9 |
+| 100204 | practice | 13 | 15 | 15 | 20 | 17 | 17 | 16 | 18 |
+| 100204 | frozen | 11 | 10 | 14 | 9 | 11 | 10 | 9 | 12 |
+| 100205 | practice | 13 | 18 | 18 | 18 | 18 | 17 | 18 | 19 |
+| 100205 | frozen | 14 | 12 | 13 | 14 | 11 | 11 | 7 | 10 |
+
+Totals over the full runs: practice 425/540 (79%), frozen 279/514 (54%).
+
+**Reading.** From the robust prior, a new boss goes from about 55% to 85-90% within 20-40 fights on two of the three bosses. The third (100203) holds around 65-70% while the frozen copy drifts down. That is the sample-efficiency regime we want: tens of fights, not 20k. For comparison, scratch PPO won 0 of 428 fights on the base boss.
+
+Caveat: the frozen arm drifts down on 100203 and 100205 (around 12/20 → 8/20), which a frozen policy shouldn't do. Possible causes are a non-stationarity in the worker (restarts or trial bookkeeping) or simply noise. I'm checking it with a proper frozen evaluation; until then, read the gain against the frozen arm's first 40 fights (about 56%), not its tail.

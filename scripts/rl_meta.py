@@ -39,7 +39,7 @@ def train(a):
     bl = [int(x) for x in a.bosses.split(",")]; E = a.envs; pipes = []
     for i in range(E):
         c1, c2 = mp.Pipe()
-        mp.Process(target=G.worker, args=(c2, i, bl[i % len(bl)], a.port + i, ["knight", "duelist", "greatsword"], a.seed * 10 + i), daemon=True).start()
+        mp.Process(target=G.worker, args=(c2, i, bl[i % len(bl)], a.port + i, a.embs.split(","), a.seed * 10 + i), daemon=True).start()
         pipes.append(c1)
     for c in pipes: c.send(("obs", None))
     obs = np.stack([c.recv() for c in pipes]); net = RNet(obs.shape[1])
@@ -65,7 +65,9 @@ def train(a):
             reset = torch.tensor([float(x[3] is not None and x[3].get("trial_end", False)) for x in res])
             B["r"].append(r); B["d"].append(d); B["reset"].append(reset)
             for x in res:
-                if x[3] is not None: hist.append(x[3])
+                if x[3] is not None:
+                    hist.append(x[3])
+                    if a.eplog: open(a.eplog, "a").write(json.dumps(dict(ep=len(hist), step=total + t * E, **x[3])) + "\n")
             obs = np.stack([x[0] for x in res]); pa = act; pr = r.clamp(-5, 5); pd = d
             hx = hx2 * (1 - reset)[:, None]                  # memory survives fight ends inside a trial, not across trials
         total += T * E
@@ -174,6 +176,7 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
+    ap.add_argument("--embs", default="knight,duelist,greatsword"); ap.add_argument("--eplog", default="", help="per-fight log (practice curves)")
     ap.add_argument("--evalw", default=""); ap.add_argument("--ff", action="store_true"); ap.add_argument("--noprev", action="store_true"); ap.add_argument("--nostep", action="store_true"); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
     evaluate_w(a) if a.evalw else evaluate(a) if a.eval else train(a)
