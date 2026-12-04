@@ -1972,3 +1972,19 @@ Init = the H40w event-labelled students (effect_idm, K=20, seeds 1-4; about 30% 
 | scratch, 100204 | 0/583 | all 0 (damage dealt 0.01-0.06) |
 
 **Reading.** Watching 20 fights is worth a lot against scratch (14% vs 0%, with damage dealt 0.5-0.8 vs 0.05). But practice from the clone doesn't climb within 200 fights, and on 100201 it collapses from 8/20 to about 0. The robust prior climbs to 85% in 40 fights. One likely cause: the clone's value head was never trained (BC fits only the policy), so early PPO advantages are noise and the first updates damage the cloned policy. The standard fix is a critic warm-up, training only the value head for the first updates. Testing that next (H46b).
+
+### H46b: critic warm-up doesn't rescue clone + practice
+
+Same as H46, but for the first 15 updates (about 40 fights) only the value head trains, so the cloned policy is unchanged (`--vwarm 15`).
+
+| boss | H46 wins | H46b (warm-up) wins |
+|---|---|---|
+| 100201 | 23/209 | 28/213 |
+| 100203 | 35/206 | 40/223 |
+| 100204 | 7/207 | 6/234 |
+| 100205 | 52/198 | 38/262 |
+| total | 117/820 (14%) | 112/932 (12%) |
+
+No change. During warm-up the frozen clone wins 0-5 per 20 fights, so the clone really is about 10-15% on these hard bosses, and PPO can't climb from there in 200 fights. The untrained critic wasn't the problem.
+
+**Takeaway (H44-H46).** In this arena, fights-to-learn a new boss is set by the prior. From the robust prior it takes about 40 fights, from a 20-fight clone more than 200, and from scratch it never gets there (0 of 583). Watching helps a beginner get started (0% → about 14%) but is no substitute for a broad prior. The practical recipe: a broad prior trained across varied bosses in the slow regime, then about 40 fights of slow practice per new boss.
