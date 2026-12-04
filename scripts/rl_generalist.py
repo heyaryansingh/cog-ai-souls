@@ -39,7 +39,10 @@ KDODGE = float(os.environ.get("RL_KDODGE", 0)); KFAR = float(os.environ.get("RL_
 KHEAL = float(os.environ.get("RL_KHEAL", 0))
 
 
+ORACLE = os.environ.get("RL_ORACLE") == "1"   # H45 (RMA phase 1): privileged boss tempo appended to the policy input
+_ORC = [0.0, 0.0]
 def feats(o, prev):
+    if o.get("var_spd"): _ORC[0] = float(np.log(o["var_spd"])); _ORC[1] = float(np.log(o.get("var_spdmax") or o["var_spd"]))
     p = np.array(o["player_xy"], float); b = np.array(o["boss_xy"], float)
     f = b - p; d = float(np.linalg.norm(f)); f = f / max(d, 1e-6); s = np.array([-f[1], f[0]])
     def rel(q): r = np.array([q[0] - p[0], q[2] - p[1]]); return [float(r @ f) / 5, float(r @ s) / 5, q[1] / 3]
@@ -81,7 +84,7 @@ LONG = [int(x) for x in os.environ.get("RL_LONG", "").split(",") if x]
 BUF = STACK + DELAY + (max(LONG) if LONG else 0)
 def present(st):
     n = len(st); short = st[n - DELAY - STACK:n - DELAY]; long = [st[n - 1 - DELAY - l] for l in LONG]
-    return np.concatenate(short + long + ([st[-1]] if FWD else []))
+    return np.concatenate(short + long + ([st[-1]] if FWD else []) + ([np.array(_ORC, np.float32) * 3] if ORACLE else []))
 # H33: perception gap proxy. The generalist reads exact engine bones; a pose net reads them with error (H17c: distance
 # MAE 0.64 m, clock MAE 0.5 s on the old arena). RL_PNOISE = sigma (m) of per-keypoint noise, growing with distance
 # (sigma * (1 + d/5), like pixels), plus a per-fight bias of the same size and RL_PDROP = share of frames where the

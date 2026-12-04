@@ -45,7 +45,11 @@ def train(a):
     obs = np.stack([c.recv() for c in pipes]); net = RNet(obs.shape[1])
     if a.init:
         sd = torch.load(a.init)
-        if "gru.weight_ih" in sd: net.load_state_dict(sd)      # resume an RNet checkpoint
+        if "gru.weight_ih" in sd:                              # resume an RNet checkpoint
+            w = sd["body.0.weight"]; want = net.body[0].weight.shape[1]
+            if w.shape[1] < want:                              # new observation inputs (e.g. H45 oracle tempo): zero columns before prev-action inputs
+                k = w.shape[1] - G.NA - 2; sd["body.0.weight"] = torch.cat([w[:, :k], torch.zeros(w.shape[0], want - w.shape[1]), w[:, k:]], 1)
+            net.load_state_dict(sd)
         else: init_from(net, a.init)
     opt = torch.optim.Adam(net.parameters(), lr=a.lr); H = net.gru.hidden_size
     hx = torch.zeros(E, H); pa = torch.zeros(E, dtype=torch.long); pr = torch.zeros(E); pd = torch.zeros(E)
