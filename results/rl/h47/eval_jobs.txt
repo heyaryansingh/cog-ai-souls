@@ -1,0 +1,14 @@
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --var0 100100 --n 60 --tag normal --port 35020 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --var0 300100 --n 60 --tag wide --port 35040 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1.pt --var0 100100 --n 60 --tag normal --port 35060 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1.pt --var0 300100 --n 60 --tag wide --port 35080 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1_491520.pt --var0 100100 --n 60 --tag normal --port 35100 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1_491520.pt --var0 300100 --n 60 --tag wide --port 35120 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1_829440.pt --var0 100100 --n 60 --tag normal --port 35140 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1_829440.pt --var0 300100 --n 60 --tag wide --port 35160 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s2.pt --var0 100100 --n 60 --tag normal --port 35180 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s2.pt --var0 300100 --n 60 --tag wide --port 35200 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s2_360960.pt --var0 100100 --n 60 --tag normal --port 35220 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s2_360960.pt --var0 300100 --n 60 --tag wide --port 35240 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s2_729600.pt --var0 100100 --n 60 --tag normal --port 35260 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s2_729600.pt --var0 300100 --n 60 --tag wide --port 35280 --log results/rl/h47/eval.jsonl

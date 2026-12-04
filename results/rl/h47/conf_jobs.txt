@@ -1,0 +1,4 @@
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --var0 100300 --n 60 --tag normal2 --port 35420 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --var0 300300 --n 60 --tag wide2 --port 35440 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1_829440.pt --var0 100300 --n 60 --tag normal2 --port 35460 --log results/rl/h47/eval.jsonl
+RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h47/wide_s1_829440.pt --var0 300300 --n 60 --tag wide2 --port 35480 --log results/rl/h47/eval.jsonl

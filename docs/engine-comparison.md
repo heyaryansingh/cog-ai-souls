@@ -1988,3 +1988,29 @@ Same as H46, but for the first 15 updates (about 40 fights) only the value head 
 No change. During warm-up the frozen clone wins 0-5 per 20 fights, so the clone really is about 10-15% on these hard bosses, and PPO can't climb from there in 200 fights. The untrained critic wasn't the problem.
 
 **Takeaway (H44-H46).** In this arena, fights-to-learn a new boss is set by the prior. From the robust prior it takes about 40 fights, from a 20-fight clone more than 200, and from scratch it never gets there (0 of 583). Watching helps a beginner get started (0% → about 14%) but is no substitute for a broad prior. The practical recipe: a broad prior trained across varied bosses in the slow regime, then about 40 fights of slow practice per new boss.
+
+## H47: broadening the prior over the wide speed range (Dec 4)
+
+Continue abl_ffnoprev for 1M steps on wide variants (ARENA_WIDE=1, speeds ×0.6-1.5), with the slow regime and abl_ffnoprev's own reward and perception noise. Two seeds, snapshots every 20 minutes.
+
+**Selection** (60 fights each on normal 100100+ and wide 300100+, 7 candidates):
+
+| checkpoint | total /120 |
+|---|---|
+| prior | 88 |
+| s1 at 0.49M | 83 |
+| s1 at 0.83M | 99 |
+| s1 final | 75 |
+| s2 at 0.36M | 78 |
+| s2 at 0.73M | 75 |
+| s2 final | 79 |
+
+**Confirmation** of the selected s1 at 0.83M, on fresh variants (100300+ and 300300+, 60 each):
+
+| set | selected checkpoint | prior |
+|---|---|---|
+| normal | 46 | 41 |
+| wide | 39 | 38 |
+| pooled difference | +0.05 [-0.04, 0.14] | |
+
+**Reading.** Broadening over wide speeds gives at most a small gain that isn't significant. Most snapshots are no better than the prior, and both final checkpoints are worse (75 and 79 of 120 vs 88), the same continued-training decay as H45. abl_ffnoprev stays the prior. The decay across seeds in H45 and H47 suggests the shaped training reward and the win-rate evaluation have come apart, so more of the same training is not the lever. Kept: `results/rl/h47/wide_s1_829440.pt` as an alternative prior.
