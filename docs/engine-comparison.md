@@ -2107,3 +2107,19 @@ The teacher relies on guard (button 3) and heal, so a reduced action set destroy
 - It starts worse (damage 0.13 vs 0.52): our arena's habits such as guarding and healing do nothing in Rotten Souls and have to be unlearned first.
 - It then collapses after about fight 240 (0/30 in the last bin). This is the same late instability as the continued-training decay (H45, H47), so keeping the best checkpoint by held-out evaluation is needed.
 - One seed per arm; seed 2 is running.
+
+### X2 seed 2
+
+| arm | first win | rolling-30 ≥ 30% at fight | wins / ~300 | wins per 30 fights |
+|---|---|---|---|---|
+| scratch | 22 | 267 | 43 | 2 2 1 4 1 1 8 5 7 11 |
+| transfer | 17 | **60** | **178** | 2 9 9 10 14 24 22 26 30 30 |
+
+Seed 2 confirms seed 1, and this time there's no collapse: transfer reaches 30/30 wins per 30 fights by fight 270.
+
+| measure (2 seeds) | transfer | scratch |
+|---|---|---|
+| fights to a 30% rolling win rate | 68, 60 | 231, 267 |
+| wins over 300 fights | 127, 178 | 46, 43 |
+
+So skill from our arena makes a different souls game about 4× faster to learn.
