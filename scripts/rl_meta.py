@@ -53,7 +53,7 @@ def train(a):
         else: init_from(net, a.init)
     opt = torch.optim.Adam(net.parameters(), lr=a.lr); H = net.gru.hidden_size
     hx = torch.zeros(E, H); pa = torch.zeros(E, dtype=torch.long); pr = torch.zeros(E); pd = torch.zeros(E)
-    T = a.rollout; total = 0; hist = []; upd = 0; t0 = time.time(); logf = open(a.out + ".log.jsonl", "a")
+    buf = []; T = a.rollout; total = 0; hist = []; upd = 0; t0 = time.time(); logf = open(a.out + ".log.jsonl", "a")
     while total < a.steps:
         h0 = hx.clone(); B = {k: [] for k in ("o", "a", "lp", "v", "r", "d", "pa", "pr", "pd", "reset")}
         for t in range(T):
@@ -86,7 +86,18 @@ def train(a):
         ret = adv + V; advn = (adv - adv.mean()) / (adv.std() + 1e-8)
         O = torch.from_numpy(np.stack(B["o"])); A = torch.stack(B["a"]); LP = torch.stack(B["lp"])
         PA = torch.stack(B["pa"]); PR = torch.stack(B["pr"]); PD = torch.stack(B["pd"]); RS = torch.stack(B["reset"])
-        for _ in range(a.epochs):                              # full-sequence BPTT, chunks of 64 steps
+        if a.replay:                                           # H48: feed-forward PPO that also reuses the last `replay` rollouts
+            assert a.ff and a.noprev
+            if upd == 0: buf.clear()
+            buf.append((O.reshape(T * E, -1), A.reshape(-1), LP.reshape(-1), advn.reshape(-1), ret.reshape(-1)))
+            del buf[:-(a.replay + 1)]
+            Xb, Ab, LPb, ADb, RTb = (torch.cat(z) for z in zip(*buf)); n = len(Xb)
+            for _ in range(a.epochs):
+                lg, v, _h = net.step(Xb, torch.zeros(n, dtype=torch.long), torch.zeros(n), torch.zeros(n), torch.zeros(n, H))
+                dist = torch.distributions.Categorical(logits=lg); ratio = torch.exp(dist.log_prob(Ab) - LPb)
+                pg = -torch.min(ratio * ADb, torch.clamp(ratio, 0.8, 1.2) * ADb).mean() - a.ent * dist.entropy().mean()
+                loss = pg + 0.5 * ((v - RTb) ** 2).mean(); opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
+        for _ in range(0 if a.replay else a.epochs):           # full-sequence BPTT, chunks of 64 steps
             h = h0.clone(); opt.zero_grad(); tot = 0.0
             for c0 in range(0, T, 64):
                 lps, vs, ents = [], [], []
@@ -185,7 +196,7 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
-    ap.add_argument("--vwarm", type=int, default=0, help="updates with policy loss off (critic warm-up)"); ap.add_argument("--embs", default="knight,duelist,greatsword"); ap.add_argument("--eplog", default="", help="per-fight log (practice curves)")
+    ap.add_argument("--replay", type=int, default=0, help="H48: also train on the last N rollouts (ff only)"); ap.add_argument("--vwarm", type=int, default=0, help="updates with policy loss off (critic warm-up)"); ap.add_argument("--embs", default="knight,duelist,greatsword"); ap.add_argument("--eplog", default="", help="per-fight log (practice curves)")
     ap.add_argument("--evalw", default=""); ap.add_argument("--ff", action="store_true"); ap.add_argument("--noprev", action="store_true"); ap.add_argument("--nostep", action="store_true"); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
     evaluate_w(a) if a.evalw else evaluate(a) if a.eval else train(a)
