@@ -43,7 +43,10 @@ def train(a):
         pipes.append(c1)
     for c in pipes: c.send(("obs", None))
     obs = np.stack([c.recv() for c in pipes]); net = RNet(obs.shape[1])
-    if a.init: init_from(net, a.init)
+    if a.init:
+        sd = torch.load(a.init)
+        if "gru.weight_ih" in sd: net.load_state_dict(sd)      # resume an RNet checkpoint
+        else: init_from(net, a.init)
     opt = torch.optim.Adam(net.parameters(), lr=a.lr); H = net.gru.hidden_size
     hx = torch.zeros(E, H); pa = torch.zeros(E, dtype=torch.long); pr = torch.zeros(E); pd = torch.zeros(E)
     T = a.rollout; total = 0; hist = []; upd = 0; t0 = time.time(); logf = open(a.out + ".log.jsonl", "a")

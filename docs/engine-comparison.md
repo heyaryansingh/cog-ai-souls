@@ -1768,3 +1768,21 @@ Damage-only (the boss hits 0.8-1.2x as hard) costs more than expected; with 60 f
 No scripted oracle gives a ceiling for boss 10 (Outside review item 1), so the per-variant ceiling is the best learned
 agent: genN's per-variant win rate over 6 fights ranges 0/6 to 6/6, and 17 of 20 variants are beaten at least once.
 Each obs now also carries the variant's mean and max speed ratio (`var_spd`, `var_spdmax`) for this kind of analysis.
+
+H41b, forgetting check: gen9 through the same masks, variants and seeds (no perception noise, as for genN):
+
+| change applied | gen9 wins of 60 | genN wins of 60 | gen9 - genN, paired per variant, bootstrap 95% CI |
+|---|---|---|---|
+| none (base boss) | 52 (0.87) | 41 (0.68) | |
+| lunge | 54 | 39 | +0.25 [0.10, 0.40] |
+| damage | 53 | 31 | +0.37 [0.23, 0.52] |
+| strings | 47 | 37 | +0.17 [0.03, 0.32] |
+| delayed swings | 43 | 34 | +0.15 [-0.07, 0.35] |
+| swing speed | 39 (0.65) | 25 | +0.23 [0.05, 0.40] |
+| all together | 26 (0.43) | (36% on 120) | |
+
+The reviewer was right: genN is worse than gen9 on every kind of change, including the base boss. 3M PPO steps on
+real variants made it forget and gained nothing. gen9 stays the prior. Its real weak spots are swing speed (0.65) and
+delayed swings (0.72), and the changes compound (0.43 all together). Next steps for robustness, in that order: keep
+gen9 as an anchor (KL / kickstarting) in any further training, and an RMA-style tempo reader (privileged per-move speed
+in training, distilled into a reader of the first swings).
