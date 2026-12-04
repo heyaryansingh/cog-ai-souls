@@ -1,0 +1,5 @@
+{"ep": 1, "step": 3200, "outcome": "death", "dmg": 0.64, "boss": 10, "var_fp": 1939627531, "trial_end": false}
+{"ep": 2, "step": 3752, "outcome": "win", "dmg": 1.0, "boss": 10, "var_fp": 1939627531, "trial_end": false}
+{"ep": 3, "step": 3856, "outcome": "win", "dmg": 1.0, "boss": 10, "var_fp": 1939627531, "trial_end": false}
+{"ep": 4, "step": 4852, "outcome": "win", "dmg": 1.0, "boss": 10, "var_fp": 1939627531, "trial_end": false}
+{"ep": 5, "step": 6028, "outcome": "death", "dmg": 0.7466666666666666, "boss": 10, "var_fp": 1939627531, "trial_end": false}
