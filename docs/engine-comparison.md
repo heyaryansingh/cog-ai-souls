@@ -1945,3 +1945,16 @@ The oracle arm appends privileged tempo, log mean and log max move-speed ratio a
 Side finding: a 1M-step continuation of a good policy can lose 10+ points in one seed even in the slow regime. Any "more training" claim needs several seeds plus a check against the starting checkpoint. This also argues for keeping the best checkpoint by held-out eval, rather than the last one.
 
 Tempo reader step 2 is dropped. Per-move tempo (rather than the global scalar) remains untested.
+
+### H44d: can practice go faster?
+
+Four bosses (100201, 100203-100205), 80 fights each. Total wins per 20-fight bin, summed over the 4 bosses (max 80 per bin):
+
+| setting | 1-20 | 21-40 | 41-60 | 61-80 |
+|---|---|---|---|---|
+| lr 2e-4, 3 epochs (H44) | 55 | 64 | 64 | 65 |
+| lr 2e-4, 8 epochs | 51 | 56 | 55 | 63 |
+| lr 6e-4, 3 epochs | 43 | 46 | 52 | 47 |
+| frozen | 48 | 49 | 52 | 48 |
+
+More aggressive updates don't speed adaptation. lr 6e-4 is *worse than frozen*, which matches the fast regime's forgetting (H42b). The slow regime is already the fastest of the three, adapting within about 20-40 fights. Doing better needs something other than a bigger step, such as reusing each fight's data off-policy, or a better prior.
