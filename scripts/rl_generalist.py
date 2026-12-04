@@ -119,6 +119,16 @@ def perceive(o, rng, key=0, new=False):
 NF = 8 * 3 + 9 + 3 + 2 + len(STATES) + 8 + (6 if TAU else 0)
 
 
+def ctrl_map(cid):
+    """H49: a remapped controller. cid 0 = identity. Otherwise a fixed random scheme: stick rotated by k*45 deg and maybe
+    mirrored (directions 1..8 are boss-relative compass steps), and the five buttons shuffled. Returns agent action -> game action."""
+    if cid == 0: return np.arange(NA)
+    r = np.random.default_rng(10007 * cid); k = int(r.integers(0, 8)); mir = bool(r.integers(0, 2)); bp = np.concatenate([[0], 1 + r.permutation(5)])
+    dm = [0] + [1 + ((((-(d - 1)) if mir else (d - 1)) + k) % 8) for d in range(1, 9)]
+    return np.array([dm[a // 6] * 6 + bp[a % 6] for a in range(NA)])
+CTRL = int(os.environ.get("RL_CTRL", 0)); CTRLMIX = os.environ.get("RL_CTRLMIX") == "1"   # fixed scheme, or a new one per trial
+
+
 def worker(conn, wid, boss, port, embs, seed):
     os.environ["ARENA_PROJECT"] = "godot_arena2"; os.environ["ARENA_VARMIX"] = "1"
     if os.environ.get("RL_FIXVAR"):          # adaptation runs: one fixed boss variant (e.g. 9001) instead of a fresh one per fight
@@ -134,12 +144,14 @@ def worker(conn, wid, boss, port, embs, seed):
             except Exception: pass
         nst += 1                                     # a fresh port each restart (the old process may hold the last one)
         os.environ["ARENA_EMB"] = str(rng.choice(embs)); g = GodotArena(port=port + 1000 * (nst % 20), boss=boss)
+    cmap = ctrl_map(CTRL)
     def reset():
-        nonlocal ep
+        nonlocal ep, cmap
         for attempt in range(5):
             try:
                 if ep % 150 == 0 or attempt > 0: start()
                 ep += 1
+                if CTRLMIX and (not TRIAL or (ep - 1) % TRIAL == 0): cmap = ctrl_map(int(rng.integers(1, 10**6)))   # held-out schemes use ids >= 10**6
                 if TRIAL:      # H38 (RL^2): the same boss variant for TRIAL fights in a row, then a new one
                     tid = (ep - 1) // TRIAL; var = 100 + ((seed * 1000 + tid) * 7919) % 100000; var += 1000 if 9000 <= var < 10000 else 0; var += (200000 if os.environ.get("ARENA_WIDE") == "1" else 0) + (400000 if os.environ.get("ARENA_RHYTHM") == "1" else 0)
                     o = perceive(g.reset(int(seed * 100000 + ep), var=var), rng, new=True)
@@ -154,7 +166,7 @@ def worker(conn, wid, boss, port, embs, seed):
         cmd, a = conn.recv()
         if cmd == "close": g.close(); break
         if cmd == "obs": conn.send(present(st)); continue
-        try: o2 = perceive(g.step(int(a), 3), rng)
+        try: o2 = perceive(g.step(int(cmap[int(a)]), 3), rng)
         except (ConnectionError, OSError, ValueError, AttributeError):          # arena crashed: end the episode, start a fresh one
             o, st = reset(); conn.send((present(st), 0.0, True, None)); continue
         r = KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - KH * (o["player_hp"] - o2["player_hp"]) / 100
