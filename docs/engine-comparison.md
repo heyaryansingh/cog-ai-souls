@@ -2123,3 +2123,18 @@ Seed 2 confirms seed 1, and this time there's no collapse: transfer reaches 30/3
 | wins over 300 fights | 127, 178 | 46, 43 |
 
 So skill from our arena makes a different souls game about 4× faster to learn.
+
+### X3: holding out Footsies (2D fighting game)
+
+Transfer arm: the core from X2 seed 2 (our arena distillation + Rotten Souls RL) with a fresh Footsies adapter. Scratch arm: the same agent from random weights. 8 games vs the BattleAI port, 2000 fights each. Wins per 200 fights:
+
+| arm | 1-200 | 201-400 | 401-600 | 601-800 | 801-1000 | 1001-1200 | 1201-1400 | 1401-1600 | 1601-1800 | 1801-2000 | total |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| scratch | 92 | 92 | 101 | 101 | 89 | 94 | 91 | 102 | 101 | 93 | 956 |
+| transfer | **0** | 40 | 72 | 94 | 115 | 109 | 119 | 125 | 121 | 106 | 902 |
+
+**Reading.** Transfer into a very different game is double-edged:
+- **Strong negative transfer at first.** The souls core loses all of its first 200 fights. Its 3D boss-fighting habits (evade, guard, wait for wind-ups) are wrong in a 1-D footsies game against a bot that whiff-punishes.
+- **A higher ceiling afterwards.** From about fight 800 it settles around 57-62% while scratch stays flat around 47%. Through the shared interface, scratch never learns Footsies at all; the dedicated Footsies agent in X1 reached 59%.
+
+Net: transfer helps a similar game (Rotten Souls: about 4× faster), and in a dissimilar one costs about 600 fights of unlearning before it ends up better. That makes the case for training the core on several games at once, so it doesn't commit to one game's habits. Joint multi-game training is the next step.
