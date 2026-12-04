@@ -1819,3 +1819,14 @@ plays no part, the gain must come from how it was trained. Candidates: PPO with 
 over a 256-step x 6-env rollout (genN takes minibatch steps), a lower learning rate (2e-4 vs 3e-4), and the previous
 action and reward as inputs (an efference copy of its own last command). An ablation (feed-forward net, same update
 regime) will separate them. meta3 is the new prior and teacher.
+
+H42b, what made meta3 robust: two ablations trained exactly like meta3 from genN (2.5M steps, 3 envs, 1 seed each),
+tested on the same 20 variants x 3 fights (all changes, no noise):
+- feed-forward (hidden state reset every step), with previous action / reward inputs: 31/60 (0.52);
+- **feed-forward, no previous action / reward inputs: 45/60 (0.75)**, equal to meta3 (42/57 = 0.74).
+Neither recurrence nor the extra inputs are needed; the extra inputs may even hurt (1 seed). The difference is the
+update regime. genN's PPO takes 24 minibatch gradient steps per rollout (4 epochs x 6 minibatches of 512, lr 3e-4).
+rl_meta takes 3 full-batch steps (3 epochs x 1, lr 2e-4), so each rollout moves the policy about 10x less. With
+updates that small, training on real variants adds robustness without forgetting the base boss. The fast regime
+overfits each rollout and forgets: genN dropped on the base boss as well. abl_ffnoprev, a plain feed-forward policy,
+is the new prior and the teacher for the watching experiments.

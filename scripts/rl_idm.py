@@ -162,7 +162,17 @@ def main(a):
     from godot_env import GodotArena
     global OWN; OWN = bool(a.own and G.DELAY > 0)
     torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed); g = GodotArena(port=a.port, boss=a.boss)
-    st = torch.load(a.teacher); T = G.Net(st["body.0.weight"].shape[1]); T.load_state_dict(st); T.eval()
+    st = torch.load(a.teacher)
+    if "gru.weight_ih" in st:      # an rl_meta RNet trained feed-forward without own-action inputs (H42b): wrap it as a plain policy
+        import rl_meta as M
+        R = M.RNet(st["body.0.weight"].shape[1] - G.NA - 2); R.load_state_dict(st); R.eval()
+        class _FF(torch.nn.Module):
+            def forward(self, x):
+                n = len(x); lg, v, _ = R.step(x, torch.zeros(n, dtype=torch.long), torch.zeros(n), torch.zeros(n), torch.zeros(n, R.gru.hidden_size))
+                return lg, v
+        T = _FF()
+    else:
+        T = G.Net(st["body.0.weight"].shape[1]); T.load_state_dict(st); T.eval()
     wide = 200000 if os.environ.get("ARENA_WIDE", "1") == "1" else 0
     test_vars = [TEST0 + k for k in range(a.test)]                          # the same 20 bosses for every seed and arm
     watch = [fight(g, rng, WATCH0 + 100 * a.seed + k, 7000 + 100 * a.seed + k, net_policy(T, student=False)) for k in range(a.demos)]

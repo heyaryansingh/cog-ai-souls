@@ -53,12 +53,14 @@ def train(a):
     while total < a.steps:
         h0 = hx.clone(); B = {k: [] for k in ("o", "a", "lp", "v", "r", "d", "pa", "pr", "pd", "reset")}
         for t in range(T):
+            if a.ff: hx = torch.zeros_like(hx)                # ablation: no recurrence
+            if a.noprev: pa, pr, pd = torch.zeros_like(pa), torch.zeros_like(pr), torch.zeros_like(pd)   # ablation: no own-action/reward inputs
             with torch.no_grad(): lg, v, hx2 = net.step(torch.from_numpy(obs), pa, pr, pd, hx)
             dist = torch.distributions.Categorical(logits=lg); act = dist.sample()
             for c, ac in zip(pipes, act.numpy()): c.send(("step", int(ac)))
             res = [c.recv() for c in pipes]
             B["o"].append(obs); B["a"].append(act); B["lp"].append(dist.log_prob(act)); B["v"].append(v)
-            B["pa"].append(pa); B["pr"].append(pr); B["pd"].append(pd)
+            B["pa"].append(pa); B["pr"].append(pr); B["pd"].append(pd)   # (already zeroed under --noprev)
             r = torch.tensor([x[1] for x in res], dtype=torch.float32); d = torch.tensor([float(x[2]) for x in res])
             reset = torch.tensor([float(x[3] is not None and x[3].get("trial_end", False)) for x in res])
             B["r"].append(r); B["d"].append(d); B["reset"].append(reset)
@@ -67,6 +69,8 @@ def train(a):
             obs = np.stack([x[0] for x in res]); pa = act; pr = r.clamp(-5, 5); pd = d
             hx = hx2 * (1 - reset)[:, None]                  # memory survives fight ends inside a trial, not across trials
         total += T * E
+        if a.ff: hx = torch.zeros_like(hx)
+        if a.noprev: pa, pr, pd = torch.zeros_like(pa), torch.zeros_like(pr), torch.zeros_like(pd)
         with torch.no_grad(): _, vl, _ = net.step(torch.from_numpy(obs), pa, pr, pd, hx)
         R = torch.stack(B["r"]); D = torch.stack(B["d"]); V = torch.stack(B["v"])
         adv = torch.zeros(T, E); last = torch.zeros(E); nv = vl
@@ -81,6 +85,7 @@ def train(a):
             for c0 in range(0, T, 64):
                 lps, vs, ents = [], [], []
                 for t in range(c0, min(T, c0 + 64)):
+                    if a.ff: h = torch.zeros_like(h)
                     lg, v, h = net.step(O[t], PA[t], PR[t], PD[t], h)
                     dist = torch.distributions.Categorical(logits=lg); lps.append(dist.log_prob(A[t])); vs.append(v); ents.append(dist.entropy())
                     h = h * (1 - RS[t])[:, None]
@@ -145,6 +150,8 @@ def evaluate(a):
             if a.nomem: hx = torch.zeros(1, net.gru.hidden_size); pa = torch.zeros(1, dtype=torch.long); pr = torch.zeros(1); pd = torch.zeros(1)
             o = g.reset(100000 * a.seed + 100 * tr + k); S = [G.feats(o, None)] * G.BUF
             while not o["done"]:
+                if a.nostep or a.ff: hx = torch.zeros_like(hx)
+                if a.noprev: pa, pr, pd = torch.zeros_like(pa), torch.zeros_like(pr), torch.zeros_like(pd)
                 with torch.no_grad(): lg, _, hx = net.step(torch.from_numpy(G.present(S))[None], pa, pr, pd, hx)
                 act = torch.distributions.Categorical(logits=lg).sample(); o2 = g.step(int(act), 3)
                 r = G.KD * (o["boss_hp"] - o2["boss_hp"]) / o2["boss_hp_max"] - G.KH * (o["player_hp"] - o2["player_hp"]) / 100
@@ -167,6 +174,6 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
-    ap.add_argument("--evalw", default=""); ap.add_argument("--nostep", action="store_true"); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
+    ap.add_argument("--evalw", default=""); ap.add_argument("--ff", action="store_true"); ap.add_argument("--noprev", action="store_true"); ap.add_argument("--nostep", action="store_true"); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
     evaluate_w(a) if a.evalw else evaluate(a) if a.eval else train(a)
