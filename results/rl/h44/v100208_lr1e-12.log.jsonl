@@ -1,0 +1,6 @@
+{"steps": 20480, "sps": 195, "episodes": 21, "dmg": 0.874, "wins": 10, "n": 21}
+{"steps": 40960, "sps": 202, "episodes": 42, "dmg": 0.928, "wins": 27, "n": 42}
+{"steps": 61440, "sps": 208, "episodes": 66, "dmg": 0.934, "wins": 41, "n": 60}
+{"steps": 81920, "sps": 205, "episodes": 86, "dmg": 0.953, "wins": 44, "n": 60}
+{"steps": 102400, "sps": 204, "episodes": 109, "dmg": 0.931, "wins": 38, "n": 60}
+{"steps": 122880, "sps": 203, "episodes": 131, "dmg": 0.944, "wins": 40, "n": 60}

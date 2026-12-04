@@ -1885,3 +1885,35 @@ Totals over the full runs: practice 425/540 (79%), frozen 279/514 (54%).
 **Reading.** From the robust prior, a new boss goes from about 55% to 85-90% within 20-40 fights on two of the three bosses. The third (100203) holds around 65-70% while the frozen copy drifts down. That is the sample-efficiency regime we want: tens of fights, not 20k. For comparison, scratch PPO won 0 of 428 fights on the base boss.
 
 Caveat: the frozen arm drifts down on 100203 and 100205 (around 12/20 → 8/20), which a frozen policy shouldn't do. Possible causes are a non-stationarity in the worker (restarts or trial bookkeeping) or simply noise. I'm checking it with a proper frozen evaluation; until then, read the gain against the frozen arm's first 40 fights (about 56%), not its tail.
+
+### H44b: all 10 held-out bosses
+
+Same protocol on the other 7 held-out bosses (130k steps, about 130-180 fights each). Wins per 20 fights, P = practice (lr 2e-4), F = frozen (lr 1e-12); the last bin can be partial:
+
+| boss | P 1-20 | 21-40 | 41-60 | 61-80 | 81-100 | 101-120 | 121-140 | F 1-20 | 21-40 | 41-60 | 61-80 | 81-100 | 101-120 | 121-140 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 100201 | 17 | 16 | 16 | 16 | 16 | 15 | 17 | 12 | 13 | 13 | 13 | 16 | 16 | 11 |
+| 100202 | 13 | 15 | 18 | 20 | 20 | 19 | 10* | 16 | 18 | 13 | 14 | 16 | 13 | 5* |
+| 100203 | 12 | 15 | 15 | 11 | 11 | 13 | 14 | 11 | 14 | 12 | 12 | 6 | 7 | 8 |
+| 100204 | 13 | 15 | 15 | 20 | 17 | 17 | 16 | 11 | 10 | 14 | 9 | 11 | 10 | 9 |
+| 100205 | 13 | 18 | 18 | 18 | 18 | 17 | 18 | 14 | 12 | 13 | 14 | 11 | 11 | 7 |
+| 100206 | 16 | 19 | 19 | 19 | 17 | 19 | 19 | 18 | 14 | 18 | 20 | 16 | 15 | 16 |
+| 100207 | 12 | 15 | 19 | 20 | 16 | 16 | 16 | 16 | 13 | 16 | 14 | 15 | 19 | 18 |
+| 100208 | 16 | 18 | 14 | 18 | 16 | 20 | 19 | 10 | 16 | 14 | 14 | 12 | 14 | 12 |
+| 100209 | 16 | 14 | 17 | 17 | 18 | 14 | 16 | 16 | 16 | 17 | 12 | 13 | 18 | 14 |
+| 100210 | 15 | 17 | 16 | 19 | 16 | 18 | 11* | 9 | 16 | 15 | 16 | 14 | 13 | 11* |
+
+\* partial bin.
+
+Mean win rates:
+
+| measure | win rate |
+|---|---|
+| practice, fights 1-20 | 0.71 |
+| practice, fights 41-140 | **0.85** |
+| frozen, fights 1-140 | 0.68 |
+| frozen, fights 1-40 | 0.69 |
+
+Paired by boss, practice (fights 41-140) minus frozen (fights 1-140) is **+0.17 [0.12, 0.23]**, positive on 10 of 10 bosses (sign test p = 0.002).
+
+**Conclusion.** A robust prior plus about 40 fights of slow-regime practice adapts to a new boss: 0.69 → 0.85. Most of the gain arrives by fight 40, and the frozen drift seen in H44 doesn't recur on most of the new bosses.
