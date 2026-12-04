@@ -1958,3 +1958,17 @@ Four bosses (100201, 100203-100205), 80 fights each. Total wins per 20-fight bin
 | frozen | 48 | 49 | 52 | 48 |
 
 More aggressive updates don't speed adaptation. lr 6e-4 is *worse than frozen*, which matches the fast regime's forgetting (H42b). The slow regime is already the fastest of the three, adapting within about 20-40 fights. Doing better needs something other than a bigger step, such as reusing each fight's data off-policy, or a better prior.
+
+## H46: watch then practise, starting from a 20-fight video clone (Dec 4)
+
+Init = the H40w event-labelled students (effect_idm, K=20, seeds 1-4; about 30% on the test set), then the same practice as H44 on one boss, 150k steps (about 200 fights). Reference: from-scratch practice on 100204.
+
+| boss | wins / fights | wins per 20 fights |
+|---|---|---|
+| 100201 | 23/209 | 8, 2, 0, 2, 0, 0, 1, 3, 4, 3, 0 |
+| 100203 | 35/206 | 3, 5, 7, 1, 0, 0, 6, 1, 4, 6, 2 |
+| 100204 | 7/207 | 1, 0, 0, 0, 0, 3, 0, 0, 2, 1, 0 |
+| 100205 | 52/198 | 2, 3, 9, 6, 3, 7, 7, 4, 4, 7 |
+| scratch, 100204 | 0/583 | all 0 (damage dealt 0.01-0.06) |
+
+**Reading.** Watching 20 fights is worth a lot against scratch (14% vs 0%, with damage dealt 0.5-0.8 vs 0.05). But practice from the clone doesn't climb within 200 fights, and on 100201 it collapses from 8/20 to about 0. The robust prior climbs to 85% in 40 fights. One likely cause: the clone's value head was never trained (BC fits only the policy), so early PPO advantages are noise and the first updates damage the cloned policy. The standard fix is a critic warm-up, training only the value head for the first updates. Testing that next (H46b).

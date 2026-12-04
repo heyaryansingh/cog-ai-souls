@@ -97,9 +97,14 @@ def train(a):
                     h = h * (1 - RS[t])[:, None]
                 lp = torch.stack(lps); vv = torch.stack(vs); en = torch.stack(ents); sl = slice(c0, c0 + len(lps))
                 ratio = torch.exp(lp - LP[sl]); s1 = ratio * advn[sl]; s2 = torch.clamp(ratio, 0.8, 1.2) * advn[sl]
-                loss = (-torch.min(s1, s2).mean() + 0.5 * ((vv - ret[sl]) ** 2).mean() - a.ent * en.mean()) * len(lps) / T
+                pg = -torch.min(s1, s2).mean() - a.ent * en.mean()
+                if upd < a.vwarm: pg = pg * 0.0                # H46b: critic warm-up, train only the value head at first
+                loss = (pg + 0.5 * ((vv - ret[sl]) ** 2).mean()) * len(lps) / T
                 loss.backward(); h = h.detach()
-            nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
+            if upd < a.vwarm:                                  # warm-up touches only the value head, so the cloned policy is unchanged
+                for n_, p_ in net.named_parameters():
+                    if not n_.startswith("v."): p_.grad = None
+            nn.utils.clip_grad_norm_([p_ for p_ in net.parameters() if p_.grad is not None], 0.5); opt.step()
         upd += 1
         if upd % 10 == 0:
             hh = hist[-60:]
@@ -180,7 +185,7 @@ if __name__ == "__main__":
     ap.add_argument("--init", default=""); ap.add_argument("--eval", default=""); ap.add_argument("--boss", type=int, default=10)
     ap.add_argument("--var", type=int, default=1); ap.add_argument("--emb", default="knight"); ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--fights", type=int, default=5); ap.add_argument("--log", default="")
-    ap.add_argument("--embs", default="knight,duelist,greatsword"); ap.add_argument("--eplog", default="", help="per-fight log (practice curves)")
+    ap.add_argument("--vwarm", type=int, default=0, help="updates with policy loss off (critic warm-up)"); ap.add_argument("--embs", default="knight,duelist,greatsword"); ap.add_argument("--eplog", default="", help="per-fight log (practice curves)")
     ap.add_argument("--evalw", default=""); ap.add_argument("--ff", action="store_true"); ap.add_argument("--noprev", action="store_true"); ap.add_argument("--nostep", action="store_true"); ap.add_argument("--nomem", action="store_true", help="ablation: wipe memory before every fight")
     a = ap.parse_args()
     evaluate_w(a) if a.evalw else evaluate(a) if a.eval else train(a)
