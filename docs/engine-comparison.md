@@ -1786,3 +1786,36 @@ real variants made it forget and gained nothing. gen9 stays the prior. Its real 
 delayed swings (0.72), and the changes compound (0.43 all together). Next steps for robustness, in that order: keep
 gen9 as an anchor (KL / kickstarting) in any further training, and an RMA-style tempo reader (privileged per-move speed
 in training, distilled into a reader of the first swings).
+
+## H42: the recurrent-policy run fixes most of the variant brittleness, and memory isn't why (Dec 4)
+
+meta3: the H38 RL² setup (`rl_meta.py`, GRU policy with previous action / reward / done inputs, PPO with full-rollout
+updates, trials of 5 fights per variant) started from genN and trained 4M steps (1.5M + 2.5M after a container
+restart) on real normal-range boss 10 variants with pose noise 0.15. Training wins went from ~15% to ~60% per 60 fights.
+genN, trained 3M steps on the same variants with the feed-forward PPO, stayed at ~30%.
+
+Frozen tests on fresh variants through the training workers (pose noise on, 36 trials x 5 fights, same variants for
+every arm):
+
+| memory | wins by fight 1-5 (of 36) | total |
+|---|---|---|
+| kept across a trial's fights | 24 29 26 31 25 | 135/180 = 0.75 |
+| wiped between fights | 28 23 27 25 26 | 129/180 = 0.72 |
+| none at all (reset every step) | 31 26 27 25 28 | 137/180 = 0.76 |
+
+Memory contributes nothing, within a fight or across fights. The GRU learned to act as a feed-forward policy.
+
+Same test variants and masks as H41 (no noise, 3 fights per variant):
+
+| change applied | meta3 | gen9 | genN |
+|---|---|---|---|
+| none (base boss) | 15/15 | 52/60 (0.87) | 41/60 (0.68) |
+| swing speed | **48/60 (0.80)** | 39/60 (0.65) | 25/60 (0.42) |
+| delayed swings | **58/60 (0.97)** | 43/60 (0.72) | 34/60 (0.57) |
+| all together | **42/57 (0.74)** | 26/60 (0.43) | 43/120 (0.36) |
+
+So the policy is now robust to minor moveset changes (74% vs 43% for gen9, with no loss on the base boss). Since memory
+plays no part, the gain must come from how it was trained. Candidates: PPO with one full-batch gradient step per epoch
+over a 256-step x 6-env rollout (genN takes minibatch steps), a lower learning rate (2e-4 vs 3e-4), and the previous
+action and reward as inputs (an efference copy of its own last command). An ablation (feed-forward net, same update
+regime) will separate them. meta3 is the new prior and teacher.
