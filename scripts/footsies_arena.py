@@ -55,7 +55,7 @@ class Net(nn.Module):
 
 
 def run(a):
-    torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed); E = a.envs
+    torch.manual_seed(a.seed); torch.set_num_threads(1); rng = np.random.default_rng(a.seed); E = a.envs
     env = FootsiesCEnv(num_envs=E, max_t=a.max_t); opp = Opponent(a.opp, E, rng)
     obs = env.reset()["p1"].copy(); net = Net(obs.shape[1])
     if a.init: net.load_state_dict(torch.load(a.init))

@@ -64,10 +64,28 @@ index a0c99e5..8c9ada8 100644
      if (this.running) return
      this.running = true
 diff --git a/src/entities/boss.ts b/src/entities/boss.ts
-index da2d32b..e43b8b0 100644
+index da2d32b..b79ee80 100644
 --- a/src/entities/boss.ts
 +++ b/src/entities/boss.ts
-@@ -173,6 +173,13 @@ export class Boss implements Damageable {
+@@ -81,6 +81,17 @@ const PHASES: [Phase, Phase] = [
+   { speed: 1.22, damage: 1.15, cooldown: [1.15, 1.85], comboChance: 0.38 },
+ ]
+ 
++// RL bridge: boss variants from the URL (?rlspd=1.3&rldmg=2&rlcd=0.6), applied to both phases.
++if (typeof window !== 'undefined') {
++  const q = new URLSearchParams(window.location.search)
++  if (q.has('rl')) {
++    const spd = Number(q.get('rlspd') ?? 1), dmg = Number(q.get('rldmg') ?? 1), cd = Number(q.get('rlcd') ?? 1)
++    for (const ph of PHASES) {
++      ph.speed *= spd; ph.damage *= dmg; ph.cooldown = [ph.cooldown[0] * cd, ph.cooldown[1] * cd]
++    }
++  }
++}
++
+ export class Boss implements Damageable {
+   readonly character: Character
+   state: BossState = 'dormant'
+@@ -173,6 +184,13 @@ export class Boss implements Damageable {
      return Math.max(0, 1 - (progress - start) / tail)
    }
  

@@ -2047,3 +2047,30 @@ Aryan, Dec 4: "expand to more arenas than just godot, learn many different souls
 Real Elden Ring / DS3 via SoulsGym only with copies Aryan owns.
 
 First Rotten Souls probe: a scripted "walk at the boss and press light 20% of the time" policy killed the boss in 202 steps at 62% HP. This boss is much easier than ours, which is useful as an easy end of the difficulty range.
+
+## X1: first from-scratch runs in the new engines (Dec 4)
+
+Same slow-regime PPO everywhere: full batch, 3 epochs, lr 2e-4, MLP 256×2.
+
+**Footsies** (16 parallel games, 3000 fights per opponent). Win rate per decile of fights:
+
+| opponent | first win | rolling-50 ≥ 50% at fight | deciles 1 → 10 |
+|---|---|---|---|
+| BattleAI (port of the official bot) | 5 | 87 | 0.43 0.43 0.49 0.52 0.54 0.53 0.57 0.60 0.55 0.59 |
+| turtle (blocks, punishes whiffs) | 1 | 101 | 0.51 0.75 0.80 0.87 0.95 0.92 0.96 0.98 1.00 1.00 |
+| rush | 1 | 51 | 0.83 0.82 0.84 0.82 0.84 0.90 0.87 0.87 0.90 0.91 |
+| random | 1 | 51 | 0.47 0.53 0.58 0.52 0.60 0.60 0.65 0.71 0.68 0.70 |
+
+**Rotten Souls, hard variant** (rldmg 2.5, rlcd 0.6, rlspd 1.2; a random policy wins 0 of 19). 4 browser instances, 402 fights:
+
+| measure | value |
+|---|---|
+| first win | fight 8 |
+| deciles 1 → 10 | 0.03 0.07 0.03 0.07 0.10 0.10 0.17 0.30 0.28 0.42 |
+| still climbing at fight 400 | 42% (last 50 fights) |
+
+**Reading.**
+- Footsies' BattleAI port is weak: an untrained policy already wins about 45%, and PPO only reaches about 59% in 3000 fights. Spacing and whiff-punishing need many more fights or a better learner.
+- The turtle bot is learned perfectly in about 1000 fights.
+- Rotten Souls hard is learnable from scratch in hundreds of fights (first win at 8), unlike our arena's boss 10 (0 of 583). Our boss is the hardest of the engines so far, which is useful: the engines span a difficulty range.
+- No cross-engine transfer yet. Each engine has its own observations and actions, so a shared agent needs a game-agnostic interface. That is the next architecture step: per-game adapters into a shared core, trained on several engines, with one held out.
