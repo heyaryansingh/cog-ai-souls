@@ -1,0 +1,11 @@
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --port 31020 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100201_lr2e-4.pt --port 31040 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100202_lr2e-4.pt --port 31060 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100203_lr2e-4.pt --port 31080 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100204_lr2e-4.pt --port 31100 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100205_lr2e-4.pt --port 31120 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100206_lr2e-4.pt --port 31140 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100207_lr2e-4.pt --port 31160 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100208_lr2e-4.pt --port 31180 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100209_lr2e-4.pt --port 31200 --log results/rl/h44/retention.jsonl
+ARENA_WIDE=0 RL_TAU=1 python scripts/eval_retention.py --ckpt results/rl/h44/v100210_lr2e-4.pt --port 31220 --log results/rl/h44/retention.jsonl

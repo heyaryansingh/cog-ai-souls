@@ -1917,3 +1917,14 @@ Mean win rates:
 Paired by boss, practice (fights 41-140) minus frozen (fights 1-140) is **+0.17 [0.12, 0.23]**, positive on 10 of 10 bosses (sign test p = 0.002).
 
 **Conclusion.** A robust prior plus about 40 fights of slow-regime practice adapts to a new boss: 0.69 → 0.85. Most of the gain arrives by fight 40, and the frozen drift seen in H44 doesn't recur on most of the new bosses.
+
+### H44c: retention after practice
+
+Each practised checkpoint, plus the prior, played 20 sampled-policy fights on the base boss and 20 on the standard test variants (TEST0..+19), with the same fight seeds for all (`scripts/eval_retention.py`).
+
+| policy | base boss /20 | standard test set /20 |
+|---|---|---|
+| prior (abl_ffnoprev) | 19 | 15 |
+| practised on 100201..100210, mean | 18.6 (16-20) | 14.2 (11-17) |
+
+No meaningful forgetting. The slow regime adapts to the practised boss and keeps the others, which is the property genN's fast regime lacked (H42b).
