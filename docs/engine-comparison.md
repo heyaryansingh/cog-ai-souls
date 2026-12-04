@@ -1844,3 +1844,25 @@ Same protocol as H40v2 (K=20 watched fights per seed, 20 test fights on held-out
 Direction reader accuracy 0.76-0.80.
 
 **Reading.** With a stronger, robust teacher, the watch-only student doubles (H40v2: true 15%, event 10% → 32% / 30%), and the gap between true and event labels shrinks to 2 points, inside noise. Most of H40v2's shortfall was "weak teacher", not "bad labels". The remaining gap is teacher → student (0.60 → 0.31): 20 watched fights isn't enough to clone a policy, which motivates the practice phase and the K sweep.
+
+## H43: headline test, watch the boss you will fight (Dec 4)
+
+10 held-out real normal variants (100201-100210, outside both the teacher's training hashes and the earlier test set). For each: arm **same** watches 20 teacher fights of that boss; arm **other** watches 20 fights of other variants (the H40w protocol). Both then fight that boss 20 times. Event labels (effect_idm), teacher abl_ffnoprev, paired by variant.
+
+| variant | same | other | teacher on it | teacher wins while watched (same) |
+|---|---|---|---|---|
+| 100201 | 6 | 5 | 17 | 16 |
+| 100202 | 4 | 5 | 14 | 15 |
+| 100203 | 2 | 2 | 10 | 10 |
+| 100204 | 1 | 2 | 9 | 6 |
+| 100205 | 10 | 2 | 12 | 15 |
+| 100206 | 12 | 6 | 18 | 18 |
+| 100207 | 3 | 11 | 16 | 17 |
+| 100208 | 2 | 1 | 13 | 11 |
+| 100209 | 3 | 7 | 13 | 14 |
+| 100210 | 4 | 3 | 18 | 16 |
+| total /200 | **47** | **44** | 140 | |
+
+Paired difference +0.3 wins per 20 fights, bootstrap 95% CI [-2.4, +2.9]; sign test 5-4, p = 1.0. **Null.** Watching this exact boss does no better than watching others. Student wins track how hard the boss is for the teacher (r ≈ 0.48 for both arms), not what was watched.
+
+**Reading.** The watch-only student is a reactive feed-forward clone. It already sees the boss's current move, so 20 fights of a specific boss add no information that its features lack; the bottleneck is clone quality (teacher 70% → student 23%), not variant knowledge. Getting variant-specific benefit from watching needs either a policy that conditions on what was watched (a context / tempo encoder fed the watched fights) or a practice phase that turns the clone into a competent fighter quickly. Both are next.

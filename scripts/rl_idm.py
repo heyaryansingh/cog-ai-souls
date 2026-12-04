@@ -175,8 +175,10 @@ def main(a):
         T = G.Net(st["body.0.weight"].shape[1]); T.load_state_dict(st); T.eval()
     wide = 200000 if os.environ.get("ARENA_WIDE", "1") == "1" else 0
     test_vars = [TEST0 + k for k in range(a.test)]                          # the same 20 bosses for every seed and arm
-    watch = [fight(g, rng, WATCH0 + 100 * a.seed + k, 7000 + 100 * a.seed + k, net_policy(T, student=False)) for k in range(a.demos)]
-    rec = dict(outcome=a.outcome, own=OWN, queue=a.queue, busy=a.busy, dummy=a.dummy, freeonly=a.freeonly, babble=a.babble, bco=a.bco, boss=a.boss, teacher=a.teacher, demos=a.demos, labels=a.labels, seed=a.seed, delay=G.DELAY, pmodel=G.PMODEL is not None,
+    if a.test_var: test_vars = [a.test_var] * a.test                        # headline test: many fights against one held-out boss
+    wv = (lambda k: a.watch_var) if a.watch_var else (lambda k: WATCH0 + 100 * a.seed + k)   # watch the boss you'll fight, or others
+    watch = [fight(g, rng, wv(k), 7000 + 100 * a.seed + k, net_policy(T, student=False)) for k in range(a.demos)]
+    rec = dict(test_var=a.test_var, watch_var=a.watch_var, outcome=a.outcome, own=OWN, queue=a.queue, busy=a.busy, dummy=a.dummy, freeonly=a.freeonly, babble=a.babble, bco=a.bco, boss=a.boss, teacher=a.teacher, demos=a.demos, labels=a.labels, seed=a.seed, delay=G.DELAY, pmodel=G.PMODEL is not None,
                pnoise=G.PNOISE, teacher_wins_watched=sum(w[2]["win"] for w in watch))
     Xs = torch.from_numpy(np.stack([x for w in watch for x in stacks(w[0])])); Ytrue = torch.tensor([u for w in watch for u in w[1]])
     own = 0
@@ -255,5 +257,6 @@ if __name__ == "__main__":
     ap.add_argument("--babble", type=int, default=10); ap.add_argument("--bco", type=int, default=1); ap.add_argument("--bco_fights", type=int, default=5)
     ap.add_argument("--idm_epochs", type=int, default=20); ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--test", type=int, default=20)
     ap.add_argument("--teacher_test", action="store_true"); ap.add_argument("--dummy", type=int, default=0); ap.add_argument("--freeonly", action="store_true"); ap.add_argument("--queue", type=int, default=0); ap.add_argument("--own", type=int, default=1); ap.add_argument("--save_demos", default=""); ap.add_argument("--outcome", default="none", choices=["none", "filter", "avoid"]); ap.add_argument("--tail", type=int, default=20); ap.add_argument("--busy", default="idm", choices=["idm", "next"]); ap.add_argument("--emb", default="knight"); ap.add_argument("--port", type=int, default=29100)
+    ap.add_argument("--test_var", type=int, default=0); ap.add_argument("--watch_var", type=int, default=0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     main(ap.parse_args())
