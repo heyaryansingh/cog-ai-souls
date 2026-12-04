@@ -1928,3 +1928,20 @@ Each practised checkpoint, plus the prior, played 20 sampled-policy fights on th
 | practised on 100201..100210, mean | 18.6 (16-20) | 14.2 (11-17) |
 
 No meaningful forgetting. The slow regime adapts to the practised boss and keeps the others, which is the property genN's fast regime lacked (H42b).
+
+## H45: does knowing the boss's true speed help? (RMA phase 1, Dec 4)
+
+The oracle arm appends privileged tempo, log mean and log max move-speed ratio against the base boss, to the policy input (RL_ORACLE=1, new input columns start at zero weight). Control is the same continuation without it. Both start from abl_ffnoprev and run 1M steps under abl_ffnoprev's own training settings (RL_TRIAL=5, shaped reward, PNOISE 0.15), one seed each. Evaluation: 60 fights, one per variant, sampled policy.
+
+| policy | normal variants (100100+) | speed-only (VARMASK=s) | wide (300100+) |
+|---|---|---|---|
+| prior abl_ffnoprev | 43 | 49 | |
+| control (+1M steps) | 32 | 31 | 33 |
+| oracle (+1M steps) | 50 | 51 | 38 |
+| oracle, tempo input zeroed at test | 48 | 51 | |
+
+**Reading.** On paper, oracle beats control by +0.30 [0.15, 0.45]. But zeroing the oracle's tempo input at test costs nothing (48 vs 50, 51 vs 51), so the policy doesn't use the information. The gap comes from the control run getting worse during continued training (43 → 32), not from the oracle helping. So the oracle-vs-inferred gap is about zero, which means a distilled tempo reader would have nothing to recover. Tempo, at least as a global speed scalar, isn't the bottleneck for this policy; the features (move state, TAU time-to-contact) already carry the timing it needs.
+
+Side finding: a 1M-step continuation of a good policy can lose 10+ points in one seed even in the slow regime. Any "more training" claim needs several seeds plus a check against the starting checkpoint. This also argues for keeping the best checkpoint by held-out eval, rather than the last one.
+
+Tempo reader step 2 is dropped. Per-move tempo (rather than the global scalar) remains untested.

@@ -1,0 +1,4 @@
+RL_ORACLE=1 RL_ORACLE_ZERO=1 ARENA_VARMASK= RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h45/oracle.pt --var0 100100 --n 60 --tag normal_zero --port 33220 --log results/rl/h45/eval.jsonl
+ARENA_VARMASK= RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --var0 100100 --n 60 --tag normal_prior --port 33240 --log results/rl/h45/eval.jsonl
+RL_ORACLE=1 RL_ORACLE_ZERO=1 ARENA_VARMASK=s RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/h45/oracle.pt --var0 100100 --n 60 --tag speed_zero --port 33260 --log results/rl/h45/eval.jsonl
+ARENA_VARMASK=s RL_TAU=1 ARENA_WIDE=0 python scripts/eval_retention.py --ckpt results/rl/abl_ffnoprev.pt --var0 100100 --n 60 --tag speed_prior --port 33280 --log results/rl/h45/eval.jsonl

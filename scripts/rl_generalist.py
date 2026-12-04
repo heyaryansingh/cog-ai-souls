@@ -42,7 +42,7 @@ KHEAL = float(os.environ.get("RL_KHEAL", 0))
 ORACLE = os.environ.get("RL_ORACLE") == "1"   # H45 (RMA phase 1): privileged boss tempo appended to the policy input
 _ORC = [0.0, 0.0]
 def feats(o, prev):
-    if o.get("var_spd"): _ORC[0] = float(np.log(o["var_spd"])); _ORC[1] = float(np.log(o.get("var_spdmax") or o["var_spd"]))
+    if o.get("var_spd") and os.environ.get("RL_ORACLE_ZERO") != "1": _ORC[0] = float(np.log(o["var_spd"])); _ORC[1] = float(np.log(o.get("var_spdmax") or o["var_spd"]))
     p = np.array(o["player_xy"], float); b = np.array(o["boss_xy"], float)
     f = b - p; d = float(np.linalg.norm(f)); f = f / max(d, 1e-6); s = np.array([-f[1], f[0]])
     def rel(q): r = np.array([q[0] - p[0], q[2] - p[1]]); return [float(r @ f) / 5, float(r @ s) / 5, q[1] / 3]
