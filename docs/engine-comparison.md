@@ -2282,3 +2282,11 @@ Geometry is taken as visible on first sight. Unseen moves and combos come from t
 3. It closes about a third of the gap to the fair oracle. The rest is unseen moves and combos, imprecise hold ranges and recoveries (phase-2 speed-up), and tracking.
 
 Video: videos/sim_reader_planner.mp4. Two close losses on a held-out boss, the first with the boss at 2% HP; the plan and the number of moves learned are on screen.
+
+### Distilling the reader-planner (non-privileged teacher): also negative
+
+Same setup as the privileged teacher, but the teacher plans with the reader's estimate. In training every fight is a new boss, so the reader starts each fight knowing nothing. Over +3M steps under v2, held-out win stays at 0.37-0.42, against 0.61 for RL alone.
+
+The likely cause is different from the privileged case. Early in each fight the teacher is planning against a vague boss, and the knowledge curve above shows that is *worse* than instinct (0.41-0.45 vs 0.52). The student is being pulled toward a weaker policy most of the time.
+
+**Takeaway.** Planning with the boss reader belongs at decision time, once the read is good. Distilling it into the reflexes doesn't work here. The practical agent is instinct (RL network) + boss reader + planner at test time. Long instinct training continues under v2 (main_v2).
