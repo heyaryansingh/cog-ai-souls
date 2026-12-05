@@ -2206,3 +2206,23 @@ The imagined line is the agent's plan and is drawn in videos. Trained with PPO p
 | ~7.9M | 0.07 | | |
 
 So far the planner learns about twice as fast per step, and search adds on top. Runs continue to 100-200M steps.
+
+### Ablations: what made the planner learn faster? (v1 rules, held-out win rate, 1 seed each)
+
+| steps | full (aux + world model) | no world model (aux only) | no aux (world model only) | plain (neither) | PPO-GRU (2048 envs) |
+|---|---|---|---|---|---|
+| 6.6M | 0.14 | 0.16 | 0.15 | 0.37 | ~0.07 |
+| 8.5M | 0.18 | 0.38 | 0.23 | 0.56 | ~0.07 |
+| 12.5M | 0.34 | 0.62 | 0.40 | 0.56 | ~0.10 |
+| 16-20M | 0.50-0.63 | 0.72-0.73 | | | ~0.12 |
+
+**Honest reading.**
+1. Most of the gain over the PPO baseline is the training setup, not planning. Same network family, 1,024 envs instead of 2,048 (twice the updates per sample), LayerNorm latent. The plain variant gets to 56% by 8.5M steps.
+2. The world-model losses slow learning (full < no-WM at every point), and decision-time search with the learned model never beats the prior: 0.32 vs 0.50 at 16M, ties when regularised toward the prior.
+3. The boss-reading heads look mildly helpful late: no-WM is the best run, at 74% by 22M. Plain plateaus around 56%, but that needs more seeds.
+
+So the "planning" part is not validated yet. The model is accurate enough to shape features, but not to choose actions. Next: use the simulator itself as the planner during training (expert iteration). Search over cloned sim states finds smart lines, such as punishing recoveries and backing off to heal, and the network distils them. At test time the network plays alone.
+
+### Rules v2 continuation (planner from the v1 checkpoint, +36M steps)
+
+Held-out win rate went from 0.40 at the switch to 0.50-0.59, and it plateaus. Same training-from-the-prior effect as before; probes still show little punishing.
