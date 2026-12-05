@@ -43,7 +43,7 @@ class Planner(nn.Module):
         e = s.aemb(a); x = torch.cat([l, e], 1); return s.norm(l + s.dyn(x)), s.rew(x).squeeze(-1)
 
     @torch.no_grad()
-    def search(s, l, k=6, depth=4, gamma=0.995, temp=0.0):
+    def search(s, l, k=6, depth=4, gamma=0.995, temp=0.0, beta=0.0):
         """Batched lookahead from latent l (B, lat). Returns chosen action (B,), Q of the top-k (B, k), the actions (B, k),
         and the imagined line (B, depth+1) for the chosen action."""
         B = l.shape[0]; lg, _ = s.heads(l); top = lg.topk(k, 1).indices                       # (B, k)
@@ -55,6 +55,7 @@ class Planner(nn.Module):
             if d == depth: q = q + disc * v
             else: a = plg.argmax(1); line.append(a)
         q = q.reshape(B, k)
+        if beta: q = q + beta * torch.log_softmax(lg, 1).gather(1, top)      # prior-regularised choice (trust the model only by margin)
         idx = q.argmax(1) if temp == 0 else torch.distributions.Categorical(logits=q / temp).sample()
         act = top.gather(1, idx[:, None]).squeeze(1)
         plan = torch.stack(line, 1).reshape(B, k, -1)[torch.arange(B), idx]

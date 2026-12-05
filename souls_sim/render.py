@@ -30,7 +30,7 @@ def gyaw(th):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--ckpt", required=True); ap.add_argument("--agent", default="planner")
     ap.add_argument("--boss", type=int, default=1000003); ap.add_argument("--fights", type=int, default=2); ap.add_argument("--out", required=True)
-    ap.add_argument("--search", type=int, default=1); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default="")
+    ap.add_argument("--search", type=int, default=1); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default="")
     a = ap.parse_args(); torch.manual_seed(a.seed)
     if a.agent == "planner":
         from souls_sim.planner import Planner; net = Planner(nobs())
@@ -62,7 +62,7 @@ def main():
                 if a.agent == "planner":
                     l, hx = net.belief(o, hx)
                     if a.search:
-                        act, q, top, plan = net.search(l)
+                        act, q, top, plan = net.search(l, a.k, a.depth, beta=a.beta)
                         info_now["txt"] = "PLAN: " + "  >  ".join(aname(x) for x in plan[0][:4].tolist())
                     else:
                         act = torch.distributions.Categorical(logits=net.heads(l)[0]).sample(); info_now["txt"] = "policy: " + aname(act[0])
