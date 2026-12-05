@@ -20,6 +20,11 @@ for f in range(a.fights):
         if a.mode == "instinct": act = net.heads(l)[0].argmax(1)
         elif a.mode == "fair_oracle": reader.perfect = True; act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10, reader=reader)
         elif a.mode == "oracle": act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10)
+        elif a.mode == "hybrid":   # plan only when the boss is mid-move and that move has been read; otherwise instinct
+            act = net.heads(l)[0].argmax(1)
+            known = (reader.seen[torch.arange(n), sim.b_move] > 0) & (sim.b_state == 1)
+            if known.any():
+                ki = known.nonzero().squeeze(1); act[ki] = sim_search(net, sim, ki, o, hx, 6, 10, reader=reader)
         else: act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10, reader=reader)
         hx = hx2; o, r, d, info = sim.step(act); w += (info["win"] & ~fin).float(); fin |= d
     per.append(round(float(w.mean()), 3))

@@ -2290,3 +2290,19 @@ Same setup as the privileged teacher, but the teacher plans with the reader's es
 The likely cause is different from the privileged case. Early in each fight the teacher is planning against a vague boss, and the knowledge curve above shows that is *worse* than instinct (0.41-0.45 vs 0.52). The student is being pulled toward a weaker policy most of the time.
 
 **Takeaway.** Planning with the boss reader belongs at decision time, once the read is good. Distilling it into the reflexes doesn't work here. The practical agent is instinct (RL network) + boss reader + planner at test time. Long instinct training continues under v2 (main_v2).
+
+### Hybrid: plan only for moves already read (v2, 8 fights × 32 bosses, 2 sets)
+
+When the boss is mid-move and the reader has seen that move before, the agent plans with its estimate. Otherwise it uses instinct. This avoids the planning-with-a-vague-model regime.
+
+| mean win | set A | set B | pooled |
+|---|---|---|---|
+| instinct | 0.625 | 0.680 | 0.65 |
+| reader + planner (always plan) | 0.691 | 0.746 | 0.72 |
+| **hybrid (plan when read)** | 0.723 | 0.762 | **0.74** |
+| fair oracle | 0.848 | | 0.85 |
+
+Hybrid helps most in fight 1 (0.63/0.72 vs 0.56/0.69 for instinct) and closes about 45% of the instinct-to-oracle gap.
+
+### Laptop GPU run (RTX 500 Ada), 300M steps from scratch, v2 rules
+7.7k steps/s, 10.8 h. Held-out win plateaus at 0.54-0.56 from about 200M steps, the same level as the CPU instinct runs. More RL steps alone don't raise the ceiling, so the gains come from reading the boss and planning.
