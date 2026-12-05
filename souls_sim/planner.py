@@ -1,0 +1,170 @@
+"""Planning agent for SoulsSim: a recurrent belief over the boss + a learned latent world model + decision-time search.
+
+  belief    GRU over observations -> h (an implicit posterior over which move is coming and when).
+  boss model  auxiliary heads read h and predict the boss's hidden timing: time until the current swing goes active and
+            which segment it is in (wind-up / held / active / recovery / not attacking). Trained with the simulator's
+            privileged labels, so the belief is forced to represent the boss explicitly (the "Reading the Boss" idea);
+            at test time no labels are needed.
+  world model  latent l = proj(h); l' = l + f(l, a); heads r(l, a), v(l), pi(l). Trained MuZero/EfficientZero-style by
+            unrolling K steps along real trajectories (reward, return, action and latent-consistency targets).
+  search    at each decision: take the prior's top-k actions, imagine D steps ahead with the model (following the prior),
+            score each first action by imagined reward + discounted value, act on the best. The chosen imagined line is
+            the agent's "plan" and can be drawn in videos.
+  learning  PPO on the prior (actor-critic), plus the model and boss-model losses on the same data; optional
+            expert iteration: act with search and distil the search choice into the prior.
+"""
+import argparse, json, time
+import torch, torch.nn as nn, torch.nn.functional as F
+from souls_sim.sim import SoulsSim, NA, nobs, B_ATK
+
+NSEG = 5
+
+
+class Planner(nn.Module):
+    def __init__(s, n_in, h=256, lat=256):
+        super().__init__()
+        s.enc = nn.Sequential(nn.Linear(n_in, h), nn.SiLU(), nn.Linear(h, h), nn.SiLU()); s.gru = nn.GRUCell(h, h)
+        s.proj = nn.Sequential(nn.Linear(2 * h, lat), nn.LayerNorm(lat))
+        s.pi = nn.Sequential(nn.Linear(lat, h), nn.SiLU(), nn.Linear(h, NA)); s.v = nn.Sequential(nn.Linear(lat, h), nn.SiLU(), nn.Linear(h, 1))
+        s.aemb = nn.Embedding(NA, 64)
+        s.dyn = nn.Sequential(nn.Linear(lat + 64, h), nn.SiLU(), nn.Linear(h, h), nn.SiLU(), nn.Linear(h, lat))
+        s.rew = nn.Sequential(nn.Linear(lat + 64, h), nn.SiLU(), nn.Linear(h, 1))
+        s.aux_t = nn.Linear(lat, 1); s.aux_seg = nn.Linear(lat, NSEG)
+        s.norm = nn.LayerNorm(lat)
+        nn.init.zeros_(s.pi[-1].weight); nn.init.zeros_(s.pi[-1].bias)
+
+    def belief(s, o, hx):
+        z = s.enc(o); hx = s.gru(z, hx); return s.proj(torch.cat([z, hx], 1)), hx
+
+    def heads(s, l):
+        return s.pi(l), s.v(l).squeeze(-1)
+
+    def step_model(s, l, a):
+        e = s.aemb(a); x = torch.cat([l, e], 1); return s.norm(l + s.dyn(x)), s.rew(x).squeeze(-1)
+
+    @torch.no_grad()
+    def search(s, l, k=6, depth=4, gamma=0.995, temp=0.0):
+        """Batched lookahead from latent l (B, lat). Returns chosen action (B,), Q of the top-k (B, k), the actions (B, k),
+        and the imagined line (B, depth+1) for the chosen action."""
+        B = l.shape[0]; lg, _ = s.heads(l); top = lg.topk(k, 1).indices                       # (B, k)
+        L = l[:, None].expand(B, k, l.shape[1]).reshape(B * k, -1); a = top.reshape(-1)
+        q = torch.zeros(B * k, device=l.device); disc = 1.0; line = [a]
+        for d in range(depth + 1):
+            L, r = s.step_model(L, a); q = q + disc * r; disc *= gamma
+            plg, v = s.heads(L)
+            if d == depth: q = q + disc * v
+            else: a = plg.argmax(1); line.append(a)
+        q = q.reshape(B, k)
+        idx = q.argmax(1) if temp == 0 else torch.distributions.Categorical(logits=q / temp).sample()
+        act = top.gather(1, idx[:, None]).squeeze(1)
+        plan = torch.stack(line, 1).reshape(B, k, -1)[torch.arange(B), idx]
+        return act, q, top, plan
+
+
+def aux_targets(sim):
+    o = sim.oracle(); atk = o["state"] == B_ATK
+    seg = torch.where(atk, o["seg"], torch.full_like(o["seg"], 4))
+    tta = torch.where(atk, o["t_to_active"].clamp(0, 60) / 30, torch.zeros_like(o["t_to_active"]))
+    return tta, seg, atk.float()
+
+
+@torch.no_grad()
+def evaluate(net, n=256, seed=123, ids0=10**6, use_search=False, k=6, depth=4, device="cpu", **kw):
+    ids = torch.arange(ids0, ids0 + n)
+    sim = SoulsSim(n, device=device, seed=seed, boss_seed=lambda m, it=iter([ids]): next(it, ids)[:m], **kw)
+    o = sim.obs(); hx = torch.zeros(n, net.gru.hidden_size, device=device); fin = torch.zeros(n, dtype=torch.bool, device=device)
+    w = torch.zeros(n, device=device); dmg = torch.zeros(n, device=device)
+    while not fin.all():
+        l, hx = net.belief(o, hx)
+        if use_search: a = net.search(l, k, depth)[0]
+        else: a = torch.distributions.Categorical(logits=net.heads(l)[0]).sample()
+        o, r, d, info = sim.step(a)
+        w += (info["win"] & ~fin).float(); dmg = torch.where(d & ~fin, info["dmg_dealt"], dmg); fin |= d
+    return float(w.mean()), float(dmg.mean())
+
+
+def train(a):
+    torch.manual_seed(a.seed); torch.set_num_threads(a.threads); dev = a.device
+    sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff)
+    net = Planner(nobs(), a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
+    if a.init: net.load_state_dict(torch.load(a.init))
+    o = sim.obs(); hx = torch.zeros(a.envs, a.hidden, device=dev)
+    steps = 0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = fights = 0; fights_total = 0; best = -1; it = 0
+    T, E, K = a.rollout, a.envs, a.unroll
+    while steps < a.steps:
+        O, A, LP, V, R, D, TT, SG, AT, H0 = [], [], [], [], [], [], [], [], [], hx.clone()
+        with torch.no_grad():
+            for t in range(T):
+                tt, sg, at = aux_targets(sim)
+                l, hx2 = net.belief(o, hx); lg, v = net.heads(l); dist = torch.distributions.Categorical(logits=lg)
+                if a.search_frac > 0:   # expert iteration: some envs act with search; PPO uses the prior's log-prob of that action
+                    sa = net.search(l, a.k, a.depth)[0]; use = torch.rand(E, device=dev) < a.search_frac
+                    act = torch.where(use, sa, dist.sample())
+                else: act = dist.sample()
+                o2, r, d, info = sim.step(act)
+                O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
+                wins += int(info["win"].sum()); fights += int(d.sum()); fights_total += int(d.sum())
+                if d.any(): sim.reset(d.nonzero().squeeze(1)); o2 = sim.obs()
+                hx = hx2 * (1 - d.float())[:, None]; o = o2
+            l, _ = net.belief(o, hx); _, nv = net.heads(l)
+        O, A, LP, V, R, D = map(torch.stack, (O, A, LP, V, R, D)); TT, SG, AT = map(torch.stack, (TT, SG, AT))
+        adv = torch.zeros_like(R); last = torch.zeros(E, device=dev)
+        for t in reversed(range(T)):
+            nd = 1 - D[t]; delta = R[t] + a.gamma * nv * nd - V[t]; last = delta + a.gamma * a.lam * nd * last; adv[t] = last; nv = V[t]
+        ret = adv + V
+        stats = {}
+        for _ in range(a.epochs):
+            for mb in torch.randperm(E, device=dev).chunk(a.minibatches):
+                h = H0[mb]; Ls = []
+                for t in range(T):
+                    l, h = net.belief(O[t, mb], h); Ls.append(l); h = h * (1 - D[t, mb])[:, None]
+                Lt = torch.stack(Ls)                                            # (T, m, lat)
+                lg, v = net.heads(Lt.reshape(-1, Lt.shape[-1])); lg = lg.reshape(T, len(mb), -1); v = v.reshape(T, len(mb))
+                dd = torch.distributions.Categorical(logits=lg); lp = dd.log_prob(A[:, mb]); ent = dd.entropy()
+                ad = adv[:, mb]; ad = (ad - ad.mean()) / (ad.std() + 1e-8); ratio = torch.exp(lp - LP[:, mb])
+                pg = -torch.min(ratio * ad, ratio.clamp(1 - a.clip, 1 + a.clip) * ad).mean()
+                vl = 0.5 * ((v - ret[:, mb]) ** 2).mean()
+                # boss model (privileged auxiliary targets)
+                at_ = AT[:, mb]; flat = Lt.reshape(-1, Lt.shape[-1])
+                l_t = ((net.aux_t(flat).squeeze(-1) - TT[:, mb].reshape(-1)) ** 2 * at_.reshape(-1)).sum() / at_.sum().clamp_min(1)
+                l_s = F.cross_entropy(net.aux_seg(flat), SG[:, mb].reshape(-1))
+                # world model: unroll K steps from every start (no unroll across episode ends)
+                wm = 0.0; S0 = T - K; lat = Lt[:S0].reshape(-1, Lt.shape[-1]); alive = torch.ones(S0 * len(mb), device=dev)
+                for j in range(K):
+                    aj = A[j:j + S0, mb].reshape(-1); lat, rh = net.step_model(lat, aj)
+                    tgt_r = R[j:j + S0, mb].reshape(-1); tgt_l = Lt[j + 1:j + 1 + S0].reshape(-1, Lt.shape[-1]).detach()
+                    tgt_v = ret[j + 1:j + 1 + S0, mb].reshape(-1)
+                    plg, pv = net.heads(lat)
+                    nxt_a = A[j + 1:j + 1 + S0, mb].reshape(-1)
+                    lr_ = (rh - tgt_r) ** 2; lc = 1 - F.cosine_similarity(lat, tgt_l, dim=1)
+                    lv_ = (pv - tgt_v) ** 2; lpi = F.cross_entropy(plg, nxt_a, reduction="none")
+                    wm = wm + ((lr_ + lc + 0.25 * lv_ + 0.1 * lpi) * alive).sum() / alive.sum().clamp_min(1) / K
+                    alive = alive * (1 - D[j:j + S0, mb].reshape(-1))
+                loss = pg + vl - a.ent * ent.mean() + a.aux * (l_t + l_s) + a.wm * wm
+                opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
+                stats = dict(pg=float(pg), vl=float(vl), tta=float(l_t), seg=float(l_s), wm=float(wm))
+        steps += T * E; it += 1
+        if it % a.eval_every == 0:
+            ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff)
+            rec = dict(steps=steps, fights=fights_total, train_win=round(wins / max(1, fights), 3), heldout_win=ev_w, heldout_dmg=round(ev_d, 3),
+                       sps=round(steps / (time.time() - t0)), min=round((time.time() - t0) / 60, 1), **{k: round(v, 3) for k, v in stats.items()})
+            if it % (a.eval_every * 5) == 0:
+                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff)
+            print(json.dumps(rec), flush=True); wins = fights = 0
+            if log: log.write(json.dumps(rec) + "\n"); log.flush()
+            if a.out:
+                torch.save(net.state_dict(), a.out)
+                if ev_w >= best: best = ev_w; torch.save(net.state_dict(), a.out.replace(".pt", "_best.pt"))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--envs", type=int, default=1024); ap.add_argument("--rollout", type=int, default=64); ap.add_argument("--steps", type=int, default=100_000_000)
+    ap.add_argument("--epochs", type=int, default=3); ap.add_argument("--minibatches", type=int, default=4); ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--gamma", type=float, default=0.995); ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--clip", type=float, default=0.2)
+    ap.add_argument("--ent", type=float, default=0.01); ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--diff", type=float, default=1.0)
+    ap.add_argument("--unroll", type=int, default=5); ap.add_argument("--aux", type=float, default=1.0); ap.add_argument("--wm", type=float, default=1.0)
+    ap.add_argument("--k", type=int, default=6); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--search_frac", type=float, default=0.0)
+    ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
+    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    train(ap.parse_args())
