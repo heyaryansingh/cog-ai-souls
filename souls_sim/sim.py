@@ -43,9 +43,9 @@ def _u(g, shape, lo, hi, dev):
 
 class SoulsSim:
     def __init__(s, B, device="cpu", seed=0, tmax_s=120.0, boss_seed=None, body_seed=None, ctrl_seed=None,
-                 difficulty=1.0, body="knight"):
+                 difficulty=1.0, body="knight", rules="v1"):
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
-        s.tmax = int(tmax_s * FPS); s.diff = difficulty
+        s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules == "v2"
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
         s.ar = torch.arange(B, device=s.dev)
         s.dirs = torch.tensor([[0.0, 0.0]] + [[math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)] for k in range(8)], device=s.dev)
@@ -81,6 +81,7 @@ class SoulsSim:
         P["ring"] = (torch.rand((n, K), generator=g, device=dev) < 0.15).float()   # AoE slam: full circle
         P["lunge"] = _u(g, (n, K), 0.0, 2.5, dev)                     # forward travel during the swing
         P["dmg"] = _u(g, (n, K), 14, 34, dev) * d
+        P["read"] = _u(g, (n,), 0.2, 0.8, dev)                        # v2: chance per decision to punish a greedy heal/attack start
         P["track"] = _u(g, (n, K), 0.05, 0.25, dev) * d                # turn rate (rad/frame) during wind-up
         # move 0 is a gap closer: long lunge, long reach, used from range
         P["lunge"][:, 0] = _u(g, (n,), 4.0, 7.0, dev); P["wind"][:, 0] = _u(g, (n,), 18, 32, dev) / d; P["reach"][:, 0] = 2.5
@@ -239,7 +240,7 @@ class SoulsSim:
             inreach = dist < s.pp_reach + B_RAD
             hit = active & inreach & (s.b_state != B_DEAD)
             broken = s.b_state == B_BROKEN
-            d_ = torch.where(broken, dmg * 3.5, dmg) * torch.where((s.b_state == B_ATK) & (s.b_seg <= SEG_HOLD), 1.2, 1.0)  # counter-hit bonus
+            d_ = torch.where(broken, dmg * 3.5, dmg) * torch.where((s.b_state == B_ATK) & (s.b_seg <= SEG_HOLD), 1.0 if s.v2 else 1.2, 1.0)  # counter-hit bonus (v2: boss hyper-armour, none)
             s.b_hp = s.b_hp - hit * d_
             ev["hit_dealt"] += hit.float(); ev["riposte"] += (hit & broken).float()
             s.b_stance = s.b_stance - hit * (~broken) * stn * (dmg / 40.0)
@@ -277,6 +278,9 @@ class SoulsSim:
         v = want * (s.bp_walk * spd / FPS)[:, None] * stalk[:, None]
         # choose and start a combo
         ready = stalk & (s.b_t >= s.bp_think)
+        if s.v2:   # input reading: a heal or an attack started in front of the boss gets punished (souls bosses do this)
+            greedy = ((s.p_state == HEAL) | (s.p_state == LIGHT) | (s.p_state == HEAVY)) & (s.p_t <= 2) & (dist < 4.5)
+            ready = ready | (stalk & greedy & (s.b_t > 6) & (torch.rand(s.B, generator=s.g, device=s.dev) < s.bp_read))
         far = dist > 5.5
         ci = torch.where(far, 0, torch.randint(1, C, (s.B,), generator=s.g, device=s.dev))
         ready = ready & (far | (dist < 4.2))
@@ -315,7 +319,7 @@ class SoulsSim:
         guarding = (s.p_state == GUARD) & (s._wrap(s.p_yaw - (yaw_to + math.pi)).abs() < 1.0)
         blk = connect & ~iframe & guarding
         hit = connect & ~iframe & ~guarding
-        dmg = s._mv("dmg") * (1 + 0.1 * ph2)
+        dmg = s._mv("dmg") * (1 + 0.1 * ph2) * (1.35 if s.v2 else 1.0)
         s.p_st = torch.where(blk, s.p_st - dmg * 1.6, s.p_st)
         gbreak = blk & (s.p_st <= 0)
         s.p_hp = s.p_hp - torch.where(blk, dmg * 0.15, 0.0) - torch.where(hit, dmg, 0.0)

@@ -97,5 +97,5 @@ def agent_fn(kind, ckpt, search=False):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--agent", default="expert"); ap.add_argument("--ckpt", default=""); ap.add_argument("--search", action="store_true")
-    ap.add_argument("--n", type=int, default=256); a = ap.parse_args(); torch.set_num_threads(1)
-    print(json.dumps(dict(agent=a.agent + ("+search" if a.search else ""), **run(agent_fn(a.agent, a.ckpt, a.search), a.n))))
+    ap.add_argument("--n", type=int, default=256); ap.add_argument("--rules", default="v1"); a = ap.parse_args(); torch.set_num_threads(1)
+    print(json.dumps(dict(agent=a.agent + ("+search" if a.search else ""), **run(agent_fn(a.agent, a.ckpt, a.search), a.n, rules=a.rules))))

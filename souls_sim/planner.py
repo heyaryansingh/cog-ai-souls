@@ -86,7 +86,7 @@ def evaluate(net, n=256, seed=123, ids0=10**6, use_search=False, k=6, depth=4, d
 
 def train(a):
     torch.manual_seed(a.seed); torch.set_num_threads(a.threads); dev = a.device
-    sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff)
+    sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff, rules=a.rules)
     net = Planner(nobs(), a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
     if a.init: net.load_state_dict(torch.load(a.init))
     o = sim.obs(); hx = torch.zeros(a.envs, a.hidden, device=dev)
@@ -148,11 +148,11 @@ def train(a):
                 stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
         steps += T * E; it += 1
         if it % a.eval_every == 0:
-            ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff)
+            ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff, rules=a.rules)
             rec = dict(steps=steps, fights=fights_total, train_win=round(wins / max(1, fights), 3), heldout_win=ev_w, heldout_dmg=round(ev_d, 3),
                        sps=round(steps / (time.time() - t0)), min=round((time.time() - t0) / 60, 1), **{k: round(v, 3) for k, v in stats.items()})
             if it % (a.eval_every * 5) == 0:
-                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff)
+                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff, rules=a.rules)
             print(json.dumps(rec), flush=True); wins = fights = 0
             if log: log.write(json.dumps(rec) + "\n"); log.flush()
             if a.out:
@@ -165,7 +165,7 @@ if __name__ == "__main__":
     ap.add_argument("--envs", type=int, default=1024); ap.add_argument("--rollout", type=int, default=64); ap.add_argument("--steps", type=int, default=100_000_000)
     ap.add_argument("--epochs", type=int, default=3); ap.add_argument("--minibatches", type=int, default=4); ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--gamma", type=float, default=0.995); ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--clip", type=float, default=0.2)
-    ap.add_argument("--ent", type=float, default=0.01); ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--diff", type=float, default=1.0)
+    ap.add_argument("--ent", type=float, default=0.01); ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--diff", type=float, default=1.0); ap.add_argument("--rules", default="v1")
     ap.add_argument("--unroll", type=int, default=5); ap.add_argument("--aux", type=float, default=1.0); ap.add_argument("--wm", type=float, default=1.0); ap.add_argument("--wm_sub", type=float, default=0.25)
     ap.add_argument("--k", type=int, default=6); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--search_frac", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
