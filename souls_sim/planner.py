@@ -63,7 +63,7 @@ class Planner(nn.Module):
 
 
 @torch.no_grad()
-def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None):
+def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None):
     """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior greedily
     for `horizon` steps (1 s), score by return + value. Returns the best action per env. (Training-time teacher only.)"""
     from souls_sim.sim import clone_rep
@@ -72,6 +72,7 @@ def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None):
     if belief is not None:
         from souls_sim.sim import perturb_boss
         perturb_boss(c, **belief)
+    if reader is not None: reader.apply(c, idx, k, sim)
     hh = h.repeat_interleave(k, 0); a = top.reshape(-1)
     G = torch.zeros(c.B, device=o.device); disc = 1.0; alive = torch.ones(c.B, device=o.device)
     for t in range(horizon):
