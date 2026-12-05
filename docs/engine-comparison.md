@@ -2138,3 +2138,15 @@ Transfer arm: the core from X2 seed 2 (our arena distillation + Rotten Souls RL)
 - **A higher ceiling afterwards.** From about fight 800 it settles around 57-62% while scratch stays flat around 47%. Through the shared interface, scratch never learns Footsies at all; the dedicated Footsies agent in X1 reached 59%.
 
 Net: transfer helps a similar game (Rotten Souls: about 4× faster), and in a dissimilar one costs about 600 fights of unlearning before it ends up better. That makes the case for training the core on several games at once, so it doesn't commit to one game's habits. Joint multi-game training is the next step.
+
+### Joint run 1: three games at once (godot ×2, Rotten hard ×2, Footsies battleai/turtle/rush)
+
+Init from the distilled shared agent (our arena teacher, about 70% on boss 10), 600k steps, about 2,500 fights. Rolling-50 win rates at the end: Rotten hard **1.00**, our arena **0.30** (down from about 0.70), Footsies **0.00**.
+
+**Diagnosis.** Advantages were normalised over the whole batch. Rotten's dense damage rewards (±20 per bar, ±5 at the end) dwarf Footsies' ±1 and swamp the arena's, so one game took over the core and the other two were forgotten or never learned. Fix: `--pergame` normalises advantages within each game and scales each game's value loss by its return variance. Joint run 2 (same setup + `--pergame`) is running. multigame.py now also keeps a `_best.pt` checkpoint by the mean win rate across games.
+
+### Engine 4: Cat's Godot 4 souls-like template (public domain)
+
+Bridge in engines/cats_souls. A first random baseline looked absurdly easy (23/37 wins). Logging fight lengths showed why: with 3 copies running, the level rebuilt its enemy after our reset, the bridge lost the node, and a vanished enemy counted as dead. These were fake one-step wins. Fixed: re-acquire the enemy, never report a vanished one as a win, and kill Godot with its Python parent (orphan processes had been holding ports).
+
+Random policy after the fix, medium knobs (enemy HP ×4, enemy attack cooldown ×0.5, player HP ×0.5): **0/30 wins**, best damage dealt 30%. That makes it a fair held-out target. X4 (joint-run-1 core + fresh adapter vs scratch, 300 fights each) is running.

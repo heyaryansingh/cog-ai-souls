@@ -182,7 +182,7 @@ def train(a):
     cur = []
     for e in envs:
         sm, rw = e.reset(); cur.append(([sm] * STACK, [rw] * STACK))
-    fights = []; upd = 0; t0 = time.time(); logf = open(a.eplog, "a") if a.eplog else None; E = len(envs)
+    fights = []; upd = 0; t0 = time.time(); logf = open(a.eplog, "a") if a.eplog else None; E = len(envs); best = -1.0
     while len(fights) < a.fights and (a.steps == 0 or upd * a.rollout * E < a.steps):
         B = collections.defaultdict(list)
         for t in range(a.rollout):
@@ -209,7 +209,11 @@ def train(a):
         nv = torch.stack(nv); T = a.rollout; R = torch.stack(B["r"]).float(); D = torch.stack(B["d"]); V = torch.stack(B["v"]); adv = torch.zeros(T, E); last = torch.zeros(E)
         for t in reversed(range(T)):
             nd = 1 - D[t]; delta = R[t] + a.gamma * nv * nd - V[t]; last = delta + a.gamma * a.lam * nd * last; adv[t] = last; nv = V[t]
-        ret = adv + V; advn = (adv - adv.mean()) / (adv.std() + 1e-8); A = torch.stack(B["a"]); LP = torch.stack(B["lp"])
+        ret = adv + V; advn = (adv - adv.mean()) / (adv.std() + 1e-8)
+        if a.pergame:   # normalise advantages within each game, so a game with small rewards (Footsies +-1) is not drowned out
+            for g in games:
+                idx = [i for i, e in enumerate(envs) if e.name == g]; x = adv[:, idx]; advn[:, idx] = (x - x.mean()) / (x.std() + 1e-8)
+        A = torch.stack(B["a"]); LP = torch.stack(B["lp"])
         if a.lr > 0:
             for _ in range(a.epochs):
                 loss = 0.0
@@ -218,7 +222,7 @@ def train(a):
                     S = torch.cat([torch.stack(B[("s", i)]) for i in idx]); Rw = torch.cat([torch.stack(B[("w", i)]) for i in idx])
                     Ag = torch.cat([A[:, i] for i in idx]); LPg = torch.cat([LP[:, i] for i in idx]); ADg = torch.cat([advn[:, i] for i in idx]); RTg = torch.cat([ret[:, i] for i in idx])
                     lg, v = net(g, S, Rw); d = torch.distributions.Categorical(logits=lg); ratio = torch.exp(d.log_prob(Ag) - LPg)
-                    loss = loss + (-torch.min(ratio * ADg, torch.clamp(ratio, 0.8, 1.2) * ADg).mean() + 0.5 * ((v - RTg) ** 2).mean() - a.ent * d.entropy().mean()) * len(idx) / E
+                    loss = loss + (-torch.min(ratio * ADg, torch.clamp(ratio, 0.8, 1.2) * ADg).mean() + 0.5 * ((v - RTg) ** 2).mean() / ((RTg.var().item() + 1.0) if a.pergame else 1.0) - a.ent * d.entropy().mean()) * len(idx) / E
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
         upd += 1
         if upd % 5 == 0:
@@ -227,6 +231,8 @@ def train(a):
                 h = [x for x in fights if x["game"] == g][-50:]; rec[g] = round(float(np.mean([x["win"] for x in h])), 3) if h else None
             print(json.dumps(rec), flush=True)
             if a.out: torch.save(net.state_dict(), a.out)
+            sc = [rec[g] for g in games]
+            if a.out and None not in sc and float(np.mean(sc)) >= best: best = float(np.mean(sc)); torch.save(net.state_dict(), a.out.replace(".pt", "_best.pt"))
     if a.out: torch.save(net.state_dict(), a.out)
 
 
@@ -238,5 +244,6 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=2e-4); ap.add_argument("--epochs", type=int, default=3); ap.add_argument("--ent", type=float, default=0.01)
     ap.add_argument("--gamma", type=float, default=0.99); ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--init", default=""); ap.add_argument("--keep_adapters", action="store_true"); ap.add_argument("--freeze_core", action="store_true")
+    ap.add_argument("--pergame", action="store_true", help="per-game advantage normalisation and value-loss scaling")
     ap.add_argument("--out", default=""); ap.add_argument("--eplog", default="")
     train(ap.parse_args())
