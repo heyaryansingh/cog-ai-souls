@@ -2240,3 +2240,13 @@ The teacher tries the prior's top-6 actions 1 s ahead in cloned simulators and f
 **Why (best guess).** The teacher is privileged: its clones carry the boss's exact moveset and timing parameters, which the agent can only infer. Its choices depend on information the student can't see, which is the classic imitation gap, so imitating them adds noise.
 
 **Implication.** This is the proposal's own thesis. Planning has to run over the agent's *belief* about the boss: sample candidate bosses from a posterior inferred from what it has seen, and simulate those. Planning over the true boss doesn't transfer. Next step: a particle belief over boss parameters (SMC on observed poses and timings), with sim-search over the particles.
+
+### How much is planning worth, as a function of how well the agent knows the boss? (v2, 64 held-out bosses)
+
+Same sim-search planner (top-6 actions, 1 s lookahead), but the clones get a *belief* about the boss instead of the true parameters. Each timing and geometry parameter (wind-up, hold, active, recovery, gap, reach, arc, lunge, damage, tracking) is multiplied by lognormal noise with spread σ, or redrawn from the prior.
+
+| boss knowledge | exact | σ = 0.05 | σ = 0.15 | σ = 0.30 | σ = 0.60 | generic prior boss | no planning (network) |
+|---|---|---|---|---|---|---|---|
+| win rate | **0.94** | 0.86 | 0.70 | 0.61 | 0.45 | 0.41 | 0.52 |
+
+**Reading.** Planning pays only if the boss model is accurate. Timings must be known to within about 15% for the planner to beat the network clearly. With a vague model (σ ≥ 0.6, or a typical boss) planning is *worse* than instinct. This quantifies the proposal's central claim: reading the boss (system identification) is the bottleneck, and the planner is only as good as the read. It also explains why distilling the exact-boss teacher failed. Next: an online boss estimator that learns each move's timings from what it sees, then plans with its own estimate. The question is how many encounters it takes to get σ down to about 0.15.

@@ -408,3 +408,16 @@ def clone_rep(sim, idx, k):
     c.B = n * k; c.ar = torch.arange(c.B, device=sim.dev); c.g = torch.Generator(device=sim.dev); c.g.manual_seed(int(torch.randint(0, 2**31, (1,))))
     c.recorder = None
     return c
+
+
+def perturb_boss(c, sigma=0.3, resample=False):
+    """Replace the clones' boss parameters by a belief: multiplicative noise on timings and geometry (sigma), or a fresh
+    prior draw (resample=True, i.e. 'plan as if it were a typical boss'). Poses are kept so the move in progress stays the same."""
+    keys = ["wind", "hold", "act", "rec", "gap", "reach", "arc", "lunge", "dmg", "track"]
+    if resample:
+        P = c._boss_params(c.B, c.g)
+        for k in keys + ["combo", "ring", "walk", "think", "pref", "read"]: getattr(c, "bp_" + k).copy_(P[k])
+        return c
+    for k in keys:
+        v = getattr(c, "bp_" + k); v.mul_(torch.exp(sigma * torch.randn(v.shape, generator=c.g, device=c.dev)))
+    return c
