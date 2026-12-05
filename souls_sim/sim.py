@@ -43,9 +43,9 @@ def _u(g, shape, lo, hi, dev):
 
 class SoulsSim:
     def __init__(s, B, device="cpu", seed=0, tmax_s=120.0, boss_seed=None, body_seed=None, ctrl_seed=None,
-                 difficulty=1.0, body="knight", rules="v1"):
+                 difficulty=1.0, body="knight", rules="v1", prev_in=False):
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
-        s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules == "v2"
+        s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules == "v2"; s.prev_in = prev_in
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
         s.ar = torch.arange(B, device=s.dev)
         s.dirs = torch.tensor([[0.0, 0.0]] + [[math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)] for k in range(8)], device=s.dev)
@@ -122,7 +122,15 @@ class SoulsSim:
         n = len(idx)
         if not hasattr(s, "cmap"): s.cmap = torch.arange(NA, device=s.dev).repeat(s.B, 1)
         if s.ctrl_seed is None: s.cmap[idx] = torch.arange(NA, device=s.dev); return
-        g = torch.Generator(device=s.dev); g.manual_seed(s.ctrl_seed)
+        if isinstance(s.ctrl_seed, str):     # "mix": a fresh random scheme per fight (ids < 10^6); "mix_test": held-out ids >= 10^6
+            base = 10**6 if s.ctrl_seed == "mix_test" else 0
+            for i in torch.as_tensor(idx).tolist():
+                s.cmap[i] = s._ctrl_table(base + int(torch.randint(0, 10**6 if base == 0 else 1000, (1,), generator=s.g)))
+            return
+        s.cmap[idx] = s._ctrl_table(s.ctrl_seed)
+
+    def _ctrl_table(s, seed):
+        g = torch.Generator(device=s.dev); g.manual_seed(seed)
         rot = int(torch.randint(0, 8, (1,), generator=g)); mir = bool(torch.rand(1, generator=g) < 0.5)
         bperm = torch.cat([torch.zeros(1, dtype=torch.long), 1 + torch.randperm(NB - 1, generator=g)])
         m = torch.zeros(NA, dtype=torch.long)
@@ -130,7 +138,7 @@ class SoulsSim:
             d, b = a // NB, a % NB
             if d: k = (d - 1) * (-1 if mir else 1); d = 1 + (k + rot) % 8
             m[a] = d * NB + int(bperm[b])
-        s.cmap[idx] = m.to(s.dev)
+        return m.to(s.dev)
 
     # ------------------------------------------------------------------ reset
     def reset_all(s):
@@ -182,6 +190,7 @@ class SoulsSim:
     def step(s, action):
         """action: LongTensor (B,) in [0, 54). Returns obs, reward, done, info (dict of tensors)."""
         a = s.cmap[s.ar, action]; d_i, btn = a // NB, a % NB
+        s.last_act = action; s.st0 = s.p_state.clone(); s.pos0 = s.p_pos.clone()
         hp0, bhp0 = s.p_hp.clone(), s.b_hp.clone()
         ev = {k: torch.zeros(s.B, device=s.dev) for k in ("roll_dodge", "hit_taken", "hit_dealt", "blocked", "heal", "stance_break",
                                                           "riposte", "guard_break", "wall")}
@@ -381,6 +390,11 @@ class SoulsSim:
                        (s.b_hp / s.bp_hp)[:, None], (s.b_stance / s.bp_stance)[:, None],
                        (s.p_hp / 100)[:, None], (s.p_st / 100)[:, None], (s.p_fl / 4)[:, None], pst, (s.p_t / 30).clamp(max=2)[:, None], wall,
                        (s.t / s.tmax)[:, None]], 1)
+        if s.prev_in:   # what I pressed last step and what my body did: lets the agent infer remapped controls in context
+            la = getattr(s, "last_act", None)
+            oh = torch.nn.functional.one_hot(la, NA).float() if la is not None else torch.zeros(s.B, NA, device=s.dev)
+            dp = (s.p_pos - getattr(s, "pos0", s.p_pos)); eff = torch.stack([(dp * fwd).sum(1), (dp * rgt).sum(1)], 1) * 3
+            o = torch.cat([o, oh, eff], 1)
         return o
 
     def oracle(s):
