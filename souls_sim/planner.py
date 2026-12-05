@@ -110,6 +110,10 @@ def train(a):
     sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff, rules=a.rules)
     net = Planner(nobs(), a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
     if a.init: net.load_state_dict(torch.load(a.init))
+    reader = None
+    if a.reader:
+        from souls_sim.reader import BossReader
+        reader = BossReader(a.envs); sim.recorder = reader.observe
     o = sim.obs(); hx = torch.zeros(a.envs, a.hidden, device=dev)
     steps = 0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = fights = 0; fights_total = 0; best = -1; it = 0
     T, E, K = a.rollout, a.envs, a.unroll
@@ -121,7 +125,7 @@ def train(a):
                 l, hx2 = net.belief(o, hx); lg, v = net.heads(l); dist = torch.distributions.Categorical(logits=lg)
                 if a.simsearch > 0:   # expert iteration with the simulator as the planner (teacher), on a subset of envs
                     act = dist.sample(); sidx = torch.randperm(E, device=dev)[:a.simsearch]
-                    act[sidx] = sim_search(net, sim, sidx, o, hx, a.k, a.horizon)
+                    act[sidx] = sim_search(net, sim, sidx, o, hx, a.k, a.horizon, reader=reader)
                     tm = torch.zeros(E, dtype=torch.bool, device=dev); tm[sidx] = True
                 elif a.search_frac > 0:   # expert iteration: some envs act with search; PPO uses the prior's log-prob of that action
                     sa = net.search(l, a.k, a.depth)[0]; use = torch.rand(E, device=dev) < a.search_frac
@@ -131,7 +135,9 @@ def train(a):
                 o2, r, d, info = sim.step(act)
                 TM.append(tm); O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
                 wins += int(info["win"].sum()); fights += int(d.sum()); fights_total += int(d.sum())
-                if d.any(): sim.reset(d.nonzero().squeeze(1)); o2 = sim.obs()
+                if d.any():
+                    di = d.nonzero().squeeze(1); sim.reset(di); o2 = sim.obs()
+                    if reader is not None: reader.reset_rows(di)
                 hx = hx2 * (1 - d.float())[:, None]; o = o2
             l, _ = net.belief(o, hx); _, nv = net.heads(l)
         O, A, LP, V, R, D, TM = map(torch.stack, (O, A, LP, V, R, D, TM)); TT, SG, AT = map(torch.stack, (TT, SG, AT))
@@ -198,7 +204,7 @@ if __name__ == "__main__":
     ap.add_argument("--unroll", type=int, default=5); ap.add_argument("--aux", type=float, default=1.0); ap.add_argument("--wm", type=float, default=1.0); ap.add_argument("--wm_sub", type=float, default=0.25)
     ap.add_argument("--k", type=int, default=6); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--search_frac", type=float, default=0.0)
     ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
-    ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--distil", type=float, default=1.0)
+    ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
     ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())

@@ -25,6 +25,13 @@ class BossReader:
         s.pseg = torch.full((B,), -1, dtype=torch.long); s.pmove = torch.full((B,), -1, dtype=torch.long); s.pstate = torch.zeros(B, dtype=torch.long)
         s.segf = torch.zeros(B); s.pyaw = None; s.maxturn = torch.zeros(B)
 
+    def reset_rows(s, idx):
+        """Forget the boss for these envs (a new boss was drawn)."""
+        for t in (s.seen, s.wind, s.act, s.holdmax, s.nhold, s.rec, s.gap, s.rec_n, s.gap_n, s.track): t[idx] = 0
+        s.geo[idx] = False
+        for i in torch.as_tensor(idx).tolist(): s.combos[i] = set(); s.cur[i] = []
+        s.pseg[idx] = -1; s.pmove[idx] = -1; s.pstate[idx] = 0; s.segf[idx] = 0
+
     def observe(s, sim):
         """Call once per frame (as sim.recorder)."""
         st, seg, mv = sim.b_state, sim.b_seg, sim.b_move
