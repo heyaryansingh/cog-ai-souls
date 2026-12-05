@@ -2226,3 +2226,17 @@ So the "planning" part is not validated yet. The model is accurate enough to sha
 ### Rules v2 continuation (planner from the v1 checkpoint, +36M steps)
 
 Held-out win rate went from 0.40 at the switch to 0.50-0.59, and it plateaus. Same training-from-the-prior effect as before; probes still show little punishing.
+
+### Expert iteration with a simulator-search teacher: negative
+
+The teacher tries the prior's top-6 actions 1 s ahead in cloned simulators and follows the prior after that. It wins 94% of held-out v2 fights, against 52% for the prior. Distilling it hurts, though. From the same start (no-WM agent, 24M steps), +3M steps under v2:
+
+| steps (M) | 0.33 | 0.98 | 1.97 | 2.95 |
+|---|---|---|---|---|
+| RL only (control) | 0.43 | 0.54 | 0.62 | 0.61 |
+| + distil teacher (weight 0.1) | 0.43 | 0.41 | 0.50 | 0.51 |
+| + distil teacher (weight 0.5) | 0.30 | 0.29 | 0.34 | - |
+
+**Why (best guess).** The teacher is privileged: its clones carry the boss's exact moveset and timing parameters, which the agent can only infer. Its choices depend on information the student can't see, which is the classic imitation gap, so imitating them adds noise.
+
+**Implication.** This is the proposal's own thesis. Planning has to run over the agent's *belief* about the boss: sample candidate bosses from a posterior inferred from what it has seen, and simulate those. Planning over the true boss doesn't transfer. Next step: a particle belief over boss parameters (SMC on observed poses and timings), with sim-search over the particles.
