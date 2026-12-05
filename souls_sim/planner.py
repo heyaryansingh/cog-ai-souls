@@ -144,7 +144,8 @@ def train(a):
                 lg, v = net.heads(Lt.reshape(-1, Lt.shape[-1])); lg = lg.reshape(T, len(mb), -1); v = v.reshape(T, len(mb))
                 dd = torch.distributions.Categorical(logits=lg); lp = dd.log_prob(A[:, mb]); ent = dd.entropy()
                 ad = adv[:, mb]; ad = (ad - ad.mean()) / (ad.std() + 1e-8); ratio = torch.exp(lp - LP[:, mb])
-                pg = -torch.min(ratio * ad, ratio.clamp(1 - a.clip, 1 + a.clip) * ad).mean()
+                onp = 1.0 - TM[:, mb].float()                                   # PPO only on the prior's own (on-policy) actions
+                pg = -(torch.min(ratio * ad, ratio.clamp(1 - a.clip, 1 + a.clip) * ad) * onp).sum() / onp.sum().clamp_min(1)
                 vl = 0.5 * ((v - ret[:, mb]) ** 2).mean()
                 # boss model (privileged auxiliary targets)
                 at_ = AT[:, mb]; flat = Lt.reshape(-1, Lt.shape[-1])
