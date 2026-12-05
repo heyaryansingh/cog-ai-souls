@@ -78,7 +78,8 @@ class RottenEnv:
                          float(o["bstate"] == "hit")], np.float32)
     def step(s, k):
         mx, my = DIRV[k // 6]; bt = BUTTONS[k % 6]       # no guard or flasks in this game: those buttons do nothing
-        o2 = s.g.call({"cmd": "step", "a": dict(mx=mx, my=my, run=False, press={"light": "light", "heavy": "heavy", "evade": "dodge"}.get(bt, "")), "n": 3})
+        o2 = s.g.call({"cmd": "step", "a": dict(mx=mx, my=my, run=False, press={"light": "light", "heavy": "heavy", "evade": "dodge"}.get(bt, "")), "n": 3,
+                                 **({"shot": s.shot()} if getattr(s, "shot", None) else {})})
         o = s.o; s.t += 1; r = KD * (o["bhp"] - o2["bhp"]) - KH * (o["php"] - o2["php"]); done = o2["bhp"] <= 0 or o2["php"] <= 0 or s.t >= s.TMAX; info = None
         if done:
             win = o2["bhp"] <= 0; r += 5.0 if win else -4.0; info = dict(win=int(win), dmg=round(1 - o2["bhp"], 3))

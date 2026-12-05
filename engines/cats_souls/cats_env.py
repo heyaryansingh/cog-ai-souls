@@ -10,7 +10,9 @@ PROJECT = os.environ.get("CATS_PROJECT", "/home/user/fruitiestpunch/cats-godot4-
 
 class CatsGame:
     def __init__(s, port, knobs=""):
-        s.proc = subprocess.Popen([GODOT, "--headless", "--fixed-fps", "60", "--path", PROJECT, "--", "rl=1", f"port={port}"] + [k for k in knobs.split("&") if k],
+        mv = os.environ.get("CATS_MOVIE")   # record: windowed (needs a DISPLAY, e.g. Xvfb) and write every frame to this .avi
+        view = ["--write-movie", mv, "--resolution", "960x540", "--rendering-driver", "opengl3"] if mv else ["--headless"]
+        s.proc = subprocess.Popen([GODOT] + view + ["--fixed-fps", "60", "--path", PROJECT, "--", "rl=1", f"port={port}"] + [k for k in knobs.split("&") if k],
                                   stdout=subprocess.DEVNULL, stderr=open(f"/tmp/claude-0/-home-user/6cc5a81c-ef61-58a1-9717-ae3548be89e0/scratchpad/cats_{port}.err", "w"), preexec_fn=_die_with_parent)
         atexit.register(s.proc.kill)
         for _ in range(300):
