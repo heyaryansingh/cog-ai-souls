@@ -171,6 +171,7 @@ func _ready():
                 BOSS8 = true; HARD = true; FAIR = true; HIT_R = 0.6; WHIRL_WIND = true
             elif kv[0] == "tlimit": TLIMIT = int(kv[1])
             elif kv[0] == "out": h_path = kv[1]
+            elif kv[0] == "file": rp_path = kv[1]
             elif kv[0] == "fights": h_max = int(kv[1])
     if BOSS8:
         DMG_X = 1.35; B_HP = 1500.0; MOVES["slice"]["delay"] = 12
@@ -197,6 +198,7 @@ func _ready():
     for k in MOVES: ANIM_IDS[MOVES[k]["anim"]] = i; i += 1
     measure_active_windows()
     reset_fight(rng.seed)
+    if mode == "replay": replay_start(); return
     if mode == "train" or mode == "movie":
         server = TCPServer.new()
         server.listen(port, "127.0.0.1")
@@ -967,6 +969,8 @@ func one_frame():
     if frames_left == 0: send(obs())
 
 func _process(_delta):
+    if mode == "replay":
+        replay_frame(); return
     if mode == "human":
         human_process(_delta); return
     if mode == "demo":
@@ -1091,3 +1095,67 @@ func human_process(delta: float):
             reset_fight(9200 + h_fight)
     update_camera(); update_hud()
     h_info.text = "fight %d/%d   WASD move   Space roll   J/LMB light   L heavy   K/RMB/Shift guard   E heal" % [h_fight + 1, h_max]
+
+
+# ---------------------------------------------------------------- replay of SoulsSim fights (souls_sim/render.py)
+# godot --path godot_arena2 --write-movie out.avi -- mode=replay file=fight.jsonl
+# One JSON line per 30 Hz frame, written by the batched simulator: positions, yaws, states, the boss's move clip and its
+# timing (wind-up / hold / active / recovery), health, and the agent's current plan (shown on screen).
+var rp_path := ""
+var rp_frames := []
+var rp_i := 0
+var rp_label: Label
+var rp_label2: Label
+const RP_SC := 1.125      # sim arena radius 12 m -> this courtyard's 13.5 m
+
+func replay_start():
+    var f := FileAccess.open(rp_path, FileAccess.READ)
+    while f and not f.eof_reached():
+        var ln := f.get_line()
+        if ln.length() > 2: rp_frames.append(JSON.parse_string(ln))
+    var cl := CanvasLayer.new(); add_child(cl)
+    rp_label = Label.new(); rp_label.position = Vector2(30, 80); rp_label.add_theme_font_size_override("font_size", 18); cl.add_child(rp_label)
+    rp_label2 = Label.new(); rp_label2.position = Vector2(560, 20); rp_label2.add_theme_font_size_override("font_size", 16); cl.add_child(rp_label2)
+    B_HP = 1.0
+
+func replay_frame():
+    if rp_i >= rp_frames.size():
+        get_tree().quit(); return
+    var d: Dictionary = rp_frames[rp_i]; rp_i += 1; t = rp_i
+    p_pos = Vector3(d["pp"][0], 0, d["pp"][1]) * RP_SC; b_pos = Vector3(d["bp"][0], 0, d["bp"][1]) * RP_SC
+    p_yaw = d["py"]; b_yaw = d["by"]
+    var pt: float = d["pt"] * DT
+    match String(d["ps"]):
+        "idle":
+            var mv: float = d.get("pv", 0.0)
+            if mv < 0.3: p_anim = "Idle"
+            else:
+                var rel: float = d.get("prel", 0.0)
+                if abs(rel) < PI / 4: p_anim = "Running_A"
+                elif abs(rel) > 3 * PI / 4: p_anim = "Walking_Backwards"
+                else: p_anim = "Running_Strafe_Left" if rel > 0 else "Running_Strafe_Right"
+            p_anim_t = t * DT
+        "guard": p_anim = "Blocking"; p_anim_t = pt
+        "roll": p_anim = "Dodge_Forward"; p_anim_t = min(0.4, pt * 0.6)
+        "light": p_anim = "1H_Melee_Attack_Slice_Horizontal"; p_anim_t = anim_len(p_ap, p_anim) * clampf(pt / (float(d.get("pdur", 28)) * DT), 0, 1)
+        "heavy": p_anim = "1H_Melee_Attack_Chop"; p_anim_t = anim_len(p_ap, p_anim) * clampf(pt / (float(d.get("pdur", 49)) * DT), 0, 1)
+        "heal": p_anim = "Use_Item"; p_anim_t = min(anim_len(p_ap, "Use_Item"), pt * 0.9)
+        "stun": p_anim = "Hit_A"; p_anim_t = min(anim_len(p_ap, "Hit_A"), pt)
+        "dead": p_anim = "Death_A"; p_anim_t = min(anim_len(p_ap, "Death_A"), pt)
+    match String(d["bs"]):
+        "atk":
+            var anim: String = d["ba"]; var L := anim_len(b_ap, anim)
+            var a0: float = active[anim][0]; var a1: float = active[anim][1]; var seg: int = d["seg"]; var x: float = d["segt"]
+            if seg == 0: b_anim_t = a0 * clampf(x / max(1.0, float(d["wind"])), 0, 1)
+            elif seg == 1: b_anim_t = a0 - 0.02 * sin(x * 0.5)          # held wind-up (delayed swing): hold the pose
+            elif seg == 2: b_anim_t = a0 + (a1 - a0) * clampf(x / max(1.0, float(d["act"])), 0, 1)
+            else: b_anim_t = a1 + (L - a1) * clampf(x / max(1.0, float(d["rec"])), 0, 1)
+            b_anim = anim
+        "broken": b_anim = "Hit_B"; b_anim_t = min(anim_len(b_ap, "Hit_B") * 0.6, d["bt"] * DT * 0.4)
+        "dead": b_anim = "Death_A"; b_anim_t = min(anim_len(b_ap, "Death_A"), d["bt"] * DT)
+        _:
+            b_anim = "Walking_D_Skeletons" if d.get("bv", 0.0) > 0.4 else "Idle"; b_anim_t = t * DT
+    render_actors(); update_camera()
+    p_hp = d["php"]; b_hp = d["bhp"]; p_st = d.get("pst", 100.0); p_flasks = d.get("fl", 0); b_stun = 1 if d["bs"] == "broken" else 0
+    update_hud()
+    rp_label.text = d.get("txt", ""); rp_label2.text = d.get("txt2", "")

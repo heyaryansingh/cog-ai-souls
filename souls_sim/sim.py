@@ -188,6 +188,7 @@ class SoulsSim:
             s._player_frame(d_i, btn if f == 0 else torch.zeros_like(btn), d_i, ev)
             s._boss_frame(ev)
             s.t += 1
+            if getattr(s, "recorder", None): s.recorder(s)
         win = s.b_hp <= 0; lose = s.p_hp <= 0; tout = s.t >= s.tmax
         newly = (win | lose | tout) & ~s.done
         r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.09 * (hp0 - s.p_hp) + 5.0 * (win & newly) - 4.0 * ((lose | tout) & newly)
