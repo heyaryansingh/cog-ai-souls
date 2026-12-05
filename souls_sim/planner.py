@@ -62,6 +62,22 @@ class Planner(nn.Module):
         return act, q, top, plan
 
 
+@torch.no_grad()
+def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995):
+    """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior greedily
+    for `horizon` steps (1 s), score by return + value. Returns the best action per env. (Training-time teacher only.)"""
+    from souls_sim.sim import clone_rep
+    l, h = net.belief(o[idx], hx[idx]); lg, _ = net.heads(l); top = lg.topk(k, 1).indices          # (n, k)
+    c = clone_rep(sim, idx, k); hh = h.repeat_interleave(k, 0); a = top.reshape(-1)
+    G = torch.zeros(c.B, device=o.device); disc = 1.0; alive = torch.ones(c.B, device=o.device)
+    for t in range(horizon):
+        oo, r, d, _ = c.step(a); G = G + disc * r * alive; disc *= gamma; alive = alive * (1 - d.float())
+        ll, hh = net.belief(oo, hh); plg, v = net.heads(ll); a = plg.argmax(1)
+    G = G + disc * v * alive
+    best = G.reshape(len(idx), k).argmax(1)
+    return top.gather(1, best[:, None]).squeeze(1)
+
+
 def aux_targets(sim):
     o = sim.oracle(); atk = o["state"] == B_ATK
     seg = torch.where(atk, o["seg"], torch.full_like(o["seg"], 4))
@@ -93,22 +109,27 @@ def train(a):
     steps = 0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = fights = 0; fights_total = 0; best = -1; it = 0
     T, E, K = a.rollout, a.envs, a.unroll
     while steps < a.steps:
-        O, A, LP, V, R, D, TT, SG, AT, H0 = [], [], [], [], [], [], [], [], [], hx.clone()
+        O, A, LP, V, R, D, TT, SG, AT, H0, TM = [], [], [], [], [], [], [], [], [], hx.clone(), []
         with torch.no_grad():
             for t in range(T):
                 tt, sg, at = aux_targets(sim)
                 l, hx2 = net.belief(o, hx); lg, v = net.heads(l); dist = torch.distributions.Categorical(logits=lg)
-                if a.search_frac > 0:   # expert iteration: some envs act with search; PPO uses the prior's log-prob of that action
+                if a.simsearch > 0:   # expert iteration with the simulator as the planner (teacher), on a subset of envs
+                    act = dist.sample(); sidx = torch.randperm(E, device=dev)[:a.simsearch]
+                    act[sidx] = sim_search(net, sim, sidx, o, hx, a.k, a.horizon)
+                    tm = torch.zeros(E, dtype=torch.bool, device=dev); tm[sidx] = True
+                elif a.search_frac > 0:   # expert iteration: some envs act with search; PPO uses the prior's log-prob of that action
                     sa = net.search(l, a.k, a.depth)[0]; use = torch.rand(E, device=dev) < a.search_frac
                     act = torch.where(use, sa, dist.sample())
                 else: act = dist.sample()
+                if a.simsearch <= 0: tm = torch.zeros(E, dtype=torch.bool, device=dev)
                 o2, r, d, info = sim.step(act)
-                O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
+                TM.append(tm); O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
                 wins += int(info["win"].sum()); fights += int(d.sum()); fights_total += int(d.sum())
                 if d.any(): sim.reset(d.nonzero().squeeze(1)); o2 = sim.obs()
                 hx = hx2 * (1 - d.float())[:, None]; o = o2
             l, _ = net.belief(o, hx); _, nv = net.heads(l)
-        O, A, LP, V, R, D = map(torch.stack, (O, A, LP, V, R, D)); TT, SG, AT = map(torch.stack, (TT, SG, AT))
+        O, A, LP, V, R, D, TM = map(torch.stack, (O, A, LP, V, R, D, TM)); TT, SG, AT = map(torch.stack, (TT, SG, AT))
         adv = torch.zeros_like(R); last = torch.zeros(E, device=dev)
         for t in reversed(range(T)):
             nd = 1 - D[t]; delta = R[t] + a.gamma * nv * nd - V[t]; last = delta + a.gamma * a.lam * nd * last; adv[t] = last; nv = V[t]
@@ -143,7 +164,9 @@ def train(a):
                     lv_ = (pv - tgt_v) ** 2; lpi = F.cross_entropy(plg, nxt_a, reduction="none")
                     wm = wm + ((lr_ + lc + 0.25 * lv_ + 0.1 * lpi) * alive).sum() / alive.sum().clamp_min(1) / K
                     alive = alive * (1 - D[ti + j, mbe])
-                loss = pg + vl - a.ent * ent.mean() + a.aux * (l_t + l_s) + a.wm * wm
+                tmm = TM[:, mb].float()
+                distil = -(lp * tmm).sum() / tmm.sum().clamp_min(1)          # imitate the simulator-planner's choices
+                loss = pg + vl - a.ent * ent.mean() + a.distil * distil + a.aux * (l_t + l_s) + a.wm * wm
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
                 stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
         steps += T * E; it += 1
@@ -168,6 +191,8 @@ if __name__ == "__main__":
     ap.add_argument("--ent", type=float, default=0.01); ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--diff", type=float, default=1.0); ap.add_argument("--rules", default="v1")
     ap.add_argument("--unroll", type=int, default=5); ap.add_argument("--aux", type=float, default=1.0); ap.add_argument("--wm", type=float, default=1.0); ap.add_argument("--wm_sub", type=float, default=0.25)
     ap.add_argument("--k", type=int, default=6); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--search_frac", type=float, default=0.0)
+    ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
+    ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
     ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())

@@ -396,3 +396,15 @@ def nobs():
     global NOBS
     if NOBS is None: NOBS = SoulsSim(2).obs().shape[1]
     return NOBS
+
+
+def clone_rep(sim, idx, k):
+    """A new SoulsSim holding k copies of each env in idx (for search by simulation). Copies are independent."""
+    import copy
+    c = copy.copy(sim); B = sim.B; n = len(idx)
+    for name, v in sim.__dict__.items():
+        if torch.is_tensor(v) and v.dim() >= 1 and v.shape[0] == B and name != "ar":
+            setattr(c, name, v[idx].repeat_interleave(k, 0).clone())
+    c.B = n * k; c.ar = torch.arange(c.B, device=sim.dev); c.g = torch.Generator(device=sim.dev); c.g.manual_seed(int(torch.randint(0, 2**31, (1,))))
+    c.recorder = None
+    return c
