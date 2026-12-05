@@ -30,14 +30,14 @@ def gyaw(th):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--ckpt", required=True); ap.add_argument("--agent", default="planner")
     ap.add_argument("--boss", type=int, default=1000003); ap.add_argument("--fights", type=int, default=2); ap.add_argument("--out", required=True)
-    ap.add_argument("--search", type=int, default=1); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default="")
+    ap.add_argument("--search", type=int, default=1); ap.add_argument("--rules", default="v2"); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default="")
     a = ap.parse_args(); torch.manual_seed(a.seed)
-    if a.agent == "planner":
+    if a.agent in ("planner", "reader"):
         from souls_sim.planner import Planner; net = Planner(nobs())
     else:
         from souls_sim.train_ppo import RecPolicy; net = RecPolicy(nobs())
     net.load_state_dict(torch.load(a.ckpt)); net.eval()
-    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss); frames = []; info_now = {"txt": "", "txt2": ""}; last = {}
+    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules); frames = []; info_now = {"txt": "", "txt2": ""}; last = {}
     lastpos = [None]
 
     def rec(s):
@@ -53,15 +53,26 @@ def main():
                            segt=float(s.b_segt[0]), wind=float(s.bp_wind[0, m]), act=float(s.bp_act[0, m]), rec=float(s.bp_rec[0, m]),
                            bv=float(s.b_vel[0].norm()), php=float(s.p_hp[0]), bhp=float(s.b_hp[0].clamp_min(0) / s.bp_hp[0]), pst=float(s.p_st[0]),
                            fl=int(s.p_fl[0]), **info_now))
-    sim.recorder = rec
+    reader = None
+    if a.agent == "reader":
+        from souls_sim.reader import BossReader; from souls_sim.planner import sim_search
+        reader = BossReader(1)
+    def rec_all(s_):
+        rec(s_)
+        if reader is not None: reader.observe(s_)
+    sim.recorder = rec_all
     wins = 0
     for f in range(a.fights):
         sim.reset(torch.tensor([0])); sim.p_hp[0] = 100.0; o = sim.obs(); hx = torch.zeros(1, net.gru.hidden_size); done = False
         while not done:
             with torch.no_grad():
-                if a.agent == "planner":
-                    l, hx = net.belief(o, hx)
-                    if a.search:
+                if a.agent in ("planner", "reader"):
+                    hx_prev = hx; l, hx = net.belief(o, hx)
+                    if reader is not None:
+                        act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader)
+                        nseen = int((reader.seen[0] > 0).sum())
+                        info_now["txt"] = f"PLAN (simulated with its read of the boss): {aname(act[0])}   moves learned {nseen}"
+                    elif a.search:
                         act, q, top, plan = net.search(l, a.k, a.depth, beta=a.beta)
                         info_now["txt"] = "PLAN: " + "  >  ".join(aname(x) for x in plan[0][:4].tolist())
                     else:

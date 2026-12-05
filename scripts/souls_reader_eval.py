@@ -18,6 +18,7 @@ for f in range(a.fights):
     while not fin.all():
         with torch.no_grad(): l, hx2 = net.belief(o, hx)
         if a.mode == "instinct": act = net.heads(l)[0].argmax(1)
+        elif a.mode == "fair_oracle": reader.perfect = True; act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10, reader=reader)
         elif a.mode == "oracle": act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10)
         else: act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10, reader=reader)
         hx = hx2; o, r, d, info = sim.step(act); w += (info["win"] & ~fin).float(); fin |= d

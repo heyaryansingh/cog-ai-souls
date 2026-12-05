@@ -1,0 +1,9 @@
+{"mode": "reader", "fight": 1, "win": 0.656, "seen_moves": 4.5, "combos": 4.22}
+{"mode": "reader", "fight": 2, "win": 0.688, "seen_moves": 4.81, "combos": 5.41}
+{"mode": "reader", "fight": 3, "win": 0.656, "seen_moves": 4.91, "combos": 6.09}
+{"mode": "reader", "fight": 4, "win": 0.812, "seen_moves": 4.94, "combos": 6.56}
+{"mode": "reader", "fight": 5, "win": 0.594, "seen_moves": 4.97, "combos": 6.84}
+{"mode": "reader", "fight": 6, "win": 0.656, "seen_moves": 4.97, "combos": 7.12}
+{"mode": "reader", "fight": 7, "win": 0.719, "seen_moves": 4.97, "combos": 7.5}
+{"mode": "reader", "fight": 8, "win": 0.75, "seen_moves": 4.97, "combos": 7.78}
+{"mode": "reader", "per_fight": [0.656, 0.688, 0.656, 0.812, 0.594, 0.656, 0.719, 0.75], "mean": 0.691}

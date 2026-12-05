@@ -1,0 +1,12 @@
+/home/user/cog-ai-souls/souls_sim/planner.py:172: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
+{"steps": 327680, "fights": 498, "train_win": 0.498, "heldout_win": 0.43359375, "heldout_dmg": 0.762, "sps": 3019, "min": 1.8, "pg": 0.013, "vl": 1.619, "tta": 0.041, "seg": 0.222, "wm": 2.616}
+{"steps": 655360, "fights": 1420, "train_win": 0.618, "heldout_win": 0.45703125, "heldout_dmg": 0.744, "sps": 2934, "min": 3.7, "pg": 0.009, "vl": 1.387, "tta": 0.04, "seg": 0.217, "wm": 2.31}
+{"steps": 983040, "fights": 2300, "train_win": 0.603, "heldout_win": 0.40625, "heldout_dmg": 0.74, "sps": 2941, "min": 5.6, "pg": 0.007, "vl": 1.13, "tta": 0.045, "seg": 0.215, "wm": 2.032}
+{"steps": 1310720, "fights": 3119, "train_win": 0.587, "heldout_win": 0.484375, "heldout_dmg": 0.764, "sps": 2953, "min": 7.4, "pg": -0.003, "vl": 1.49, "tta": 0.04, "seg": 0.21, "wm": 2.247}
+{"steps": 1638400, "fights": 4028, "train_win": 0.551, "heldout_win": 0.4609375, "heldout_dmg": 0.763, "sps": 2946, "min": 9.3, "pg": 0.008, "vl": 1.344, "tta": 0.046, "seg": 0.228, "wm": 2.321, "heldout_win_search": 0.14453125, "heldout_dmg_search": 0.46599555015563965}
+{"steps": 1966080, "fights": 4928, "train_win": 0.534, "heldout_win": 0.49609375, "heldout_dmg": 0.767, "sps": 2755, "min": 11.9, "pg": -0.001, "vl": 1.536, "tta": 0.044, "seg": 0.205, "wm": 2.482}
+{"steps": 2293760, "fights": 5859, "train_win": 0.569, "heldout_win": 0.5, "heldout_dmg": 0.786, "sps": 2790, "min": 13.7, "pg": 0.007, "vl": 1.437, "tta": 0.041, "seg": 0.209, "wm": 2.382}
+{"steps": 2621440, "fights": 6748, "train_win": 0.621, "heldout_win": 0.515625, "heldout_dmg": 0.795, "sps": 2815, "min": 15.5, "pg": 0.002, "vl": 1.134, "tta": 0.043, "seg": 0.223, "wm": 2.069}
+{"steps": 2949120, "fights": 7673, "train_win": 0.585, "heldout_win": 0.51171875, "heldout_dmg": 0.788, "sps": 2843, "min": 17.3, "pg": 0.009, "vl": 1.575, "tta": 0.042, "seg": 0.222, "wm": 2.368}

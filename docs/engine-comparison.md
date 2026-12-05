@@ -2250,3 +2250,35 @@ Same sim-search planner (top-6 actions, 1 s lookahead), but the clones get a *be
 | win rate | **0.94** | 0.86 | 0.70 | 0.61 | 0.45 | 0.41 | 0.52 |
 
 **Reading.** Planning pays only if the boss model is accurate. Timings must be known to within about 15% for the planner to beat the network clearly. With a vague model (σ ≥ 0.6, or a typical boss) planning is *worse* than instinct. This quantifies the proposal's central claim: reading the boss (system identification) is the bottleneck, and the planner is only as good as the read. It also explains why distilling the exact-boss teacher failed. Next: an online boss estimator that learns each move's timings from what it sees, then plans with its own estimate. The question is how many encounters it takes to get σ down to about 0.15.
+
+### Which boss knowledge does planning need? (sim-search, everything else redrawn from the prior, v2, 64 bosses)
+
+| known exactly | timings | timings + combos | geometry (reach, arc, lunge, tracking, AoE) | timings + combos + geometry |
+|---|---|---|---|---|
+| win | 0.42 | 0.63 | 0.47 | **0.92** |
+
+All three are needed. Damage, walking speed, aggression and input reading don't matter for planning.
+
+### Online boss reader + planner: fights to read a new boss (v2, 8 consecutive fights per boss, 2 sets of 32 held-out bosses)
+
+The reader (souls_sim/reader.py) learns from observation:
+- each move's timings, measured the first time it is seen;
+- hold ranges, by an unbiased max estimate;
+- the observed combo sequences, with continuations of the combo in progress sampled from the matching observed ones;
+- tracking.
+
+Geometry is taken as visible on first sight. Unseen moves and combos come from the prior. The planner simulates its own estimate of the boss.
+
+| mean win over 8 fights | set A | set B | pooled |
+|---|---|---|---|
+| instinct (network only, greedy) | 0.625 | 0.680 | 0.65 |
+| **reader + planner** | 0.691 | 0.746 | **0.72** |
+| fair oracle (exact parameters; future random draws unknown) | 0.848 | | 0.85 |
+| cheating oracle (also knows the swing's hold and the combo in progress) | 0.902 | | 0.90 |
+
+**Reading.**
+1. Reading the boss and planning with that estimate adds about 7 points over instinct on both sets.
+2. Most of the read happens inside the first fight: the reader has seen 4-5 of 6 moves by its end. So the curve over fights is flat (fight 1 already 0.66-0.72), not a slow climb.
+3. It closes about a third of the gap to the fair oracle. The rest is unseen moves and combos, imprecise hold ranges and recoveries (phase-2 speed-up), and tracking.
+
+Video: videos/sim_reader_planner.mp4. Two close losses on a held-out boss, the first with the boss at 2% HP; the plan and the number of moves learned are on screen.

@@ -1,0 +1,9 @@
+{"mode": "fair_oracle", "fight": 1, "win": 0.906, "seen_moves": 4.28, "combos": 4.06}
+{"mode": "fair_oracle", "fight": 2, "win": 0.781, "seen_moves": 4.72, "combos": 5.84}
+{"mode": "fair_oracle", "fight": 3, "win": 0.812, "seen_moves": 4.75, "combos": 6.5}
+{"mode": "fair_oracle", "fight": 4, "win": 0.875, "seen_moves": 4.91, "combos": 7.06}
+{"mode": "fair_oracle", "fight": 5, "win": 0.844, "seen_moves": 4.94, "combos": 7.28}
+{"mode": "fair_oracle", "fight": 6, "win": 0.875, "seen_moves": 4.94, "combos": 7.56}
+{"mode": "fair_oracle", "fight": 7, "win": 0.844, "seen_moves": 4.97, "combos": 7.75}
+{"mode": "fair_oracle", "fight": 8, "win": 0.844, "seen_moves": 5.03, "combos": 8.12}
+{"mode": "fair_oracle", "per_fight": [0.906, 0.781, 0.812, 0.875, 0.844, 0.875, 0.844, 0.844], "mean": 0.848}

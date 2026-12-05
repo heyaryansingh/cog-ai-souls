@@ -65,6 +65,7 @@ class BossReader:
         s.pyaw = sim.b_yaw.clone()
 
     def apply(s, c, idx, k, truth):
+        if getattr(s, "perfect", False): return s.apply_perfect(c, idx, k, truth)
         """Overwrite the boss parameters in clone sim c (k copies of each env in idx) with this reader's belief.
         truth: the original sim, used only for the geometry of moves already seen (visible on first sight)."""
         P = c._boss_params(c.B, c.g)                              # prior draws for everything unknown
@@ -98,6 +99,20 @@ class BossReader:
                 c.b_combo[j] = q; c.b_ci[j] = min(len(cur), L) - 1
         c.bp_combo.copy_(cm)
         # the hold of the swing in progress is unknown to the reader: redraw it from its estimate
+        hm = c.bp_hold[c.ar, c.b_move]
+        inwind = (c.b_state == B_ATK) & (c.b_seg <= SEG_HOLD)
+        c.b_hold = torch.where(inwind, torch.maximum(c.b_segt * (c.b_seg == SEG_HOLD).float(), torch.rand(c.B, generator=c.g) * hm), c.b_hold)
+        return c
+
+    def apply_perfect(s, c, idx, k, truth):
+        """Fair upper bound: every boss parameter known exactly, but not the random draws still to come
+        (the hold of the swing in progress, and which combo the boss is in when several share the prefix)."""
+        rows = torch.as_tensor(idx).repeat_interleave(k)
+        for j, r in enumerate(rows.tolist()):
+            if int(c.b_state[j]) != B_ATK: continue
+            cur = s.cur[r]; tab = truth.bp_combo[r]
+            match = [q for q in range(C) if all(int(tab[q, t]) == cur[t] for t in range(min(len(cur), L)))]
+            if match: c.b_combo[j] = match[int(torch.randint(len(match), (1,), generator=c.g))]
         hm = c.bp_hold[c.ar, c.b_move]
         inwind = (c.b_state == B_ATK) & (c.b_seg <= SEG_HOLD)
         c.b_hold = torch.where(inwind, torch.maximum(c.b_segt * (c.b_seg == SEG_HOLD).float(), torch.rand(c.B, generator=c.g) * hm), c.b_hold)
