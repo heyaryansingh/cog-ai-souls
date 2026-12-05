@@ -33,7 +33,7 @@ def train(a):
     torch.manual_seed(a.seed); torch.set_num_threads(a.threads); dev = a.device
     sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff, body="random" if a.bodies else "knight", body_seed=0 if a.bodies else None)
     net = RecPolicy(nobs(), a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
-    if a.init: net.load_state_dict(torch.load(a.init))
+    if a.init: net.load_state_dict(torch.load(a.init, map_location=a.device))
     o = sim.obs(); hx = torch.zeros(a.envs, a.hidden, device=dev)
     steps = a.step0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = losses = 0; fights_total = 0; best = -1
     T, E = a.rollout, a.envs

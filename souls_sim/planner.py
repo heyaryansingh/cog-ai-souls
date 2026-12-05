@@ -109,7 +109,7 @@ def train(a):
     torch.manual_seed(a.seed); torch.set_num_threads(a.threads); dev = a.device
     sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff, rules=a.rules)
     net = Planner(nobs(), a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
-    if a.init: net.load_state_dict(torch.load(a.init))
+    if a.init: net.load_state_dict(torch.load(a.init, map_location=a.device))
     reader = None
     if a.reader:
         from souls_sim.reader import BossReader
