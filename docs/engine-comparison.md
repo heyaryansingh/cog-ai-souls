@@ -2150,3 +2150,18 @@ Init from the distilled shared agent (our arena teacher, about 70% on boss 10), 
 Bridge in engines/cats_souls. A first random baseline looked absurdly easy (23/37 wins). Logging fight lengths showed why: with 3 copies running, the level rebuilt its enemy after our reset, the bridge lost the node, and a vanished enemy counted as dead. These were fake one-step wins. Fixed: re-acquire the enemy, never report a vanished one as a win, and kill Godot with its Python parent (orphan processes had been holding ports).
 
 Random policy after the fix, medium knobs (enemy HP ×4, enemy attack cooldown ×0.5, player HP ×0.5): **0/30 wins**, best damage dealt 30%. That makes it a fair held-out target. X4 (joint-run-1 core + fresh adapter vs scratch, 300 fights each) is running.
+
+### Joint run 2 (`--pergame`): no fix
+
+Same as run 1, plus per-game advantage normalisation and value scaling. After 600k steps: Rotten **0.98**, our arena **0.10** (worse than run 1's 0.30), Footsies **0.00**. Footsies has 1 win in about 2,600 Footsies fights across both runs, even against the turtle bot, which a from-scratch Footsies agent beats 100% of the time. I checked the action mapping empirically: p1 action 1 is back and 2 is forward, so the mapping is correct. Reward scale was not the problem. The joint core sits in a cautious souls mode (keep distance, guard, evade). In Footsies that means rounds end on time without a hit, so the agent never sees a win to learn from. Rotten, which rewards exactly that mode, keeps pulling the core back.
+
+### X4: holding out Cat's template (medium knobs), 3 copies each
+
+| arm | fights | wins | mean damage dealt per 30 fights |
+|---|---|---|---|
+| scratch | 301 | 0 | 0.07 0.06 0.05 0.05 0.07 0.03 0.06 0.02 0.03 0.04 0.00 |
+| transfer (joint-1 core + new adapter) | 157 so far | 0 | 0.00 for every block |
+
+**Negative result.** Within 300 fights neither arm wins. Transfer is worse than scratch: it never lands a hit. In the video (videos/cats_x4_early.mp4) it backs away from the enemy and into walls, the same cautious mode as in Footsies. Scratch at least trades a few blows.
+
+**Conclusion so far.** The core transfers well when the target game rewards its style (Rotten: 4× faster than scratch). It transfers badly when the target game first needs aggression or exploration (Footsies, Cat's). Next: (a) an optimistic exploration bonus or engagement curriculum when a new game is added, (b) mix the training games so that "back off" isn't always right, and (c) easier Cat's knobs as a stepping stone.
