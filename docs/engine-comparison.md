@@ -2306,3 +2306,6 @@ Hybrid helps most in fight 1 (0.63/0.72 vs 0.56/0.69 for instinct) and closes ab
 
 ### Laptop GPU run (RTX 500 Ada), 300M steps from scratch, v2 rules
 7.7k steps/s, 10.8 h. Held-out win plateaus at 0.54-0.56 from about 200M steps, the same level as the CPU instinct runs. More RL steps alone don't raise the ceiling, so the gains come from reading the boss and planning.
+
+### GPU network (300M steps from scratch) under reader + planner (set B, 8 fights × 32 bosses)
+Instinct 0.52, hybrid **0.43**. Planning *hurts* this network, even though it helped the 24M CPU network (0.68 → 0.76) on the same bosses. Sim-search scores lines by the network's own rollout policy (greedy) and value at 1 s. My guess is that this network's greedy rollouts or value estimates are poorly calibrated for imagined continuations, which would make planning only as good as the policy and value it bootstraps from. To check: rollouts with sampled actions, a longer horizon without the value, and value calibration on clones.
