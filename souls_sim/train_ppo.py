@@ -35,7 +35,7 @@ def train(a):
     net = RecPolicy(nobs(), a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
     if a.init: net.load_state_dict(torch.load(a.init))
     o = sim.obs(); hx = torch.zeros(a.envs, a.hidden, device=dev)
-    steps = 0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = losses = 0; fights_total = 0; best = -1
+    steps = a.step0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = losses = 0; fights_total = 0; best = -1
     T, E = a.rollout, a.envs
     while steps < a.steps:
         O, A, LP, V, R, D, H0 = [], [], [], [], [], [], hx.clone()
@@ -65,10 +65,10 @@ def train(a):
                 loss = -torch.min(ratio * ad, ratio.clamp(1 - a.clip, 1 + a.clip) * ad).mean() + 0.5 * ((v - ret[:, mb]) ** 2).mean() - a.ent * ent.mean()
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
         steps += T * E
-        if steps // (T * E) % a.eval_every == 0:
+        if (steps - a.step0) // (T * E) % a.eval_every == 0:
             ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff)
             rec = dict(steps=steps, fights=fights_total, train_win=round(wins / max(1, losses), 3), heldout_win=ev_w, heldout_dmg=round(ev_d, 3),
-                       sps=round(steps / (time.time() - t0)), min=round((time.time() - t0) / 60, 1))
+                       sps=round((steps - a.step0) / (time.time() - t0)), min=round((time.time() - t0) / 60, 1))
             print(json.dumps(rec), flush=True); wins = losses = 0
             if log: log.write(json.dumps(rec) + "\n"); log.flush()
             if a.out:
@@ -83,6 +83,6 @@ if __name__ == "__main__":
     ap.add_argument("--gamma", type=float, default=0.995); ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--clip", type=float, default=0.2)
     ap.add_argument("--ent", type=float, default=0.01); ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--diff", type=float, default=1.0)
     ap.add_argument("--bodies", action="store_true"); ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--device", default="cpu"); ap.add_argument("--eval_every", type=int, default=20)
+    ap.add_argument("--device", default="cpu"); ap.add_argument("--eval_every", type=int, default=20); ap.add_argument("--step0", type=int, default=0)
     ap.add_argument("--init", default=""); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())
