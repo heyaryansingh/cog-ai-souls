@@ -2165,3 +2165,44 @@ Same as run 1, plus per-game advantage normalisation and value scaling. After 60
 **Negative result.** Within 300 fights neither arm wins. Transfer is worse than scratch: it never lands a hit. In the video (videos/cats_x4_early.mp4) it backs away from the enemy and into walls, the same cautious mode as in Footsies. Scratch at least trades a few blows.
 
 **Conclusion so far.** The core transfers well when the target game rewards its style (Rotten: 4× faster than scratch). It transfers badly when the target game first needs aggression or exploration (Footsies, Cat's). Next: (a) an optimistic exploration bonus or engagement curriculum when a new game is added, (b) mix the training games so that "back off" isn't always right, and (c) easier Cat's knobs as a stepping stone.
+
+## Reset (Dec 5): SoulsSim, a research-grade batched sandbox, and a planning agent
+
+Aryan watched the clips and judged the agent "not actually smart". It had no plan, ran into walls and just moved forward. The other arenas looked unrealistic. He asked for a research-grade sandbox, a smarter agent with a new architecture and training method, and real training. What changed:
+
+**SoulsSim (souls_sim/sim.py).** A torch-batched duel simulator that runs thousands of fights in lockstep: about 300k agent-steps/s with 4,096 fights on 4 CPUs, and the same code runs on GPU.
+- Frame-timed souls mechanics at 30 Hz: wind-up, held (delayed) wind-up, active and recovery frames; combos with short gaps; a gap-closer; arc and AoE hitboxes; tracking during wind-ups.
+- Player side: rolls with i-frames, light and heavy attacks with startup and recovery, guard with chip damage and guard break, stamina, a 48-frame punishable heal, hitstun, stance break and riposte, walls.
+- Procedural bosses: every fight samples a moveset, combos, speeds and aggression. Bodies and control maps can also be procedural.
+- Moves are never labelled. The agent sees a per-move random "animation" pose vector and must learn what each pose means, as a human learns from animations.
+- Held-out bosses are fixed ids ≥ 10^6.
+
+**Validation.** Random policy: 0.4% wins. Scripted expert reading the true boss state: 45-54%. The game is hard but fair.
+
+**Behaviour probes (souls_sim/probes.py), held-out bosses:**
+
+| agent | win | dodge normal | dodge delayed | punish | heal safe | wall time | hits/min |
+|---|---|---|---|---|---|---|---|
+| random | 0.01 | 0.15 | 0.10 | 0.19 | 0.56 | 0.14 | 24 |
+| scripted expert (privileged) | 0.54 | 0.99 | 0.98 | 0.29 | - | 0.02 | 0.4 |
+| PPO-GRU @5M | 0.06 | 0.03 | 0.01 | 0.26 | 0.70 | 0.00 | 24 |
+
+**Planning agent (souls_sim/planner.py):**
+- a GRU belief over the boss;
+- boss-model heads trained on privileged labels (time until the swing lands, segment);
+- a latent world model (MuZero/EfficientZero-style K=5 unroll: reward, value, action, latent-consistency losses);
+- batched lookahead at decision time (top-6 actions × 4-step imagined rollouts).
+
+The imagined line is the agent's plan and is drawn in videos. Trained with PPO plus the model losses on the same data.
+
+**3D render (souls_sim/render.py + godot_arena2 mode=replay).** Sim fights are replayed in the Godot arena with real character animations. Boss clips are time-warped so the swing's active frames line up with the sim's, a held wind-up holds the pose, and the agent's plan and its read of the boss are drawn on screen.
+
+**Early learning curves** (held-out win rate; same simulator, both with every fight on a fresh boss):
+
+| steps | PPO-GRU | planner (prior) | planner + search |
+|---|---|---|---|
+| ~3.3M | 0.06 | 0.10 | 0.13 |
+| ~5.2M | 0.055 | 0.105 | |
+| ~7.9M | 0.07 | | |
+
+So far the planner learns about twice as fast per step, and search adds on top. Runs continue to 100-200M steps.
