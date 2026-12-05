@@ -1,0 +1,393 @@
+"""SoulsSim: a batched, research-grade souls-like duel simulator (torch; runs B fights at once on CPU or GPU).
+
+Design goals (Aryan, Dec 5: "make it actually research grade"):
+  * real souls mechanics, frame-timed at 30 Hz: wind-up / held (delayed) wind-up / active / recovery for every boss move,
+    combos with short gaps, a closing gap-closer, hit arcs and AoE rings, boss turning (tracking) during wind-ups;
+    player rolls with i-frames, light/heavy attacks with startup and recovery, guard with chip damage and guard break,
+    stamina, flasks with a long, punishable heal animation, hitstun, boss stance (poise) break and riposte, walls.
+  * procedural bosses (each env samples its own moveset, combos, speeds, aggression) and procedural bodies (embodiments)
+    and control maps, so generalisation can be measured on held-out draws.
+  * label-light observations: the boss's moves are NOT named. The agent sees a pose vector (each move has its own
+    random "animation"), so it has to learn what each pose means, as a human does from animations.
+  * fast: everything is a tensor op over the batch, no Python loop over envs.
+
+One agent step = 3 frames (0.1 s), like our Godot arena. Actions: 9 lock-on-relative directions x 6 buttons
+(none, roll, light, guard, heal, heavy) = 54, the shared action layout of scripts/multigame.py.
+"""
+import math
+import torch
+
+FPS = 30
+REPEAT = 3
+NB = 6                                   # buttons
+NA = 9 * NB
+BTN = dict(none=0, roll=1, light=2, guard=3, heal=4, heavy=5)
+# player states
+IDLE, ROLL, LIGHT, HEAVY, GUARD, HEAL, STUN, DEAD = range(8)
+NPS = 8
+# boss states
+B_STALK, B_ATK, B_REC, B_BROKEN, B_DEAD = range(5)
+# boss move segments
+SEG_WIND, SEG_HOLD, SEG_ACT, SEG_REC = range(4)
+K = 6                                    # moves per boss
+C = 6                                    # combos per boss
+L = 4                                    # max moves per combo
+POSE = 8
+ARENA_R = 12.0
+P_RAD, B_RAD = 0.4, 0.9
+
+
+def _u(g, shape, lo, hi, dev):
+    return lo + (hi - lo) * torch.rand(shape, generator=g, device=dev)
+
+
+class SoulsSim:
+    def __init__(s, B, device="cpu", seed=0, tmax_s=120.0, boss_seed=None, body_seed=None, ctrl_seed=None,
+                 difficulty=1.0, body="knight"):
+        s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
+        s.tmax = int(tmax_s * FPS); s.diff = difficulty
+        s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
+        s.ar = torch.arange(B, device=s.dev)
+        s.dirs = torch.tensor([[0.0, 0.0]] + [[math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)] for k in range(8)], device=s.dev)
+        s.reset_all()
+
+    # ------------------------------------------------------------------ procedural content
+    def _sample_bosses(s, idx, seeds=None):
+        """Draw a boss for each env in idx. seeds: optional LongTensor of per-env boss ids (deterministic bosses)."""
+        n = len(idx); dev = s.dev
+        if seeds is not None:   # deterministic: one generator per distinct seed
+            out = [s._boss_from_seed(int(k)) for k in seeds.tolist()]
+            P = {k: torch.stack([o[k] for o in out]) for k in out[0]}
+        else:
+            P = s._boss_params(n, s.g)
+        for k, v in P.items():
+            if not hasattr(s, "bp_" + k): setattr(s, "bp_" + k, torch.zeros((s.B,) + v.shape[1:], dtype=v.dtype, device=dev))
+            getattr(s, "bp_" + k)[idx] = v.to(dev)
+
+    def _boss_from_seed(s, k):
+        g = torch.Generator(device=s.dev); g.manual_seed(1_000_003 * k + 17)
+        return {a: b[0] for a, b in s._boss_params(1, g).items()}
+
+    def _boss_params(s, n, g):
+        dev, d = s.dev, s.diff
+        P = {}
+        P["wind"] = _u(g, (n, K), 10, 30, dev) / d                    # wind-up frames (telegraph)
+        P["hold"] = _u(g, (n, K), 0, 24, dev) * (torch.rand((n, K), generator=g, device=dev) < 0.4)   # max extra hold (delayed swing)
+        P["act"] = _u(g, (n, K), 3, 8, dev)                           # active frames
+        P["rec"] = _u(g, (n, K), 18, 45, dev) / d ** 0.5              # recovery after the last move of a combo (punish window)
+        P["gap"] = _u(g, (n, K), 3, 10, dev)                          # recovery when the combo continues
+        P["reach"] = _u(g, (n, K), 2.2, 4.0, dev)
+        P["arc"] = _u(g, (n, K), 0.5, 1.6, dev)                       # half-angle of the swing (rad)
+        P["ring"] = (torch.rand((n, K), generator=g, device=dev) < 0.15).float()   # AoE slam: full circle
+        P["lunge"] = _u(g, (n, K), 0.0, 2.5, dev)                     # forward travel during the swing
+        P["dmg"] = _u(g, (n, K), 14, 34, dev) * d
+        P["track"] = _u(g, (n, K), 0.05, 0.25, dev) * d                # turn rate (rad/frame) during wind-up
+        # move 0 is a gap closer: long lunge, long reach, used from range
+        P["lunge"][:, 0] = _u(g, (n,), 4.0, 7.0, dev); P["wind"][:, 0] = _u(g, (n,), 18, 32, dev) / d; P["reach"][:, 0] = 2.5
+        P["pose"] = torch.randn((n, K, 4, POSE), generator=g, device=dev)    # per-move animation: segment basis
+        P["posev"] = torch.randn((n, K, POSE), generator=g, device=dev) * 0.6  # pose drift with progress
+        # combos: sequences of moves (-1 = end); combo 0 starts with the gap closer
+        cm = torch.randint(1, K, (n, C, L), generator=g, device=dev)
+        ln = torch.randint(1, L + 1, (n, C), generator=g, device=dev)
+        cm[torch.arange(L, device=dev)[None, None] >= ln[..., None]] = -1
+        cm[:, 0, 0] = 0
+        P["combo"] = cm
+        P["walk"] = _u(g, (n,), 1.6, 3.0, dev) * d ** 0.5
+        P["think"] = _u(g, (n,), 8, 40, dev) / d                     # idle frames between combos
+        P["pref"] = _u(g, (n,), 2.0, 3.5, dev)                        # preferred stalking distance
+        P["hp"] = _u(g, (n,), 700, 1200, dev)
+        P["stance"] = _u(g, (n,), 90, 160, dev)
+        return P
+
+    def _sample_bodies(s, idx):
+        n = len(idx); dev = s.dev; g = s.g
+        if s.body_seed is None and s.body_name == "knight":
+            P = dict(walk=torch.full((n,), 3.0), rollf=torch.full((n,), 24.0), i0=torch.full((n,), 2.0), i1=torch.full((n,), 14.0),
+                     rolld=torch.full((n,), 3.4), lstart=torch.full((n,), 10.0), lact=torch.full((n,), 4.0), lrec=torch.full((n,), 14.0),
+                     hstart=torch.full((n,), 22.0), hact=torch.full((n,), 5.0), hrec=torch.full((n,), 22.0), reach=torch.full((n,), 2.2),
+                     ldmg=torch.full((n,), 40.0), hdmg=torch.full((n,), 70.0), cost=torch.full((n,), 1.0))
+        else:   # random embodiment: fast-light vs slow-heavy trade-offs
+            w = _u(g, (n,), 0.0, 1.0, dev)                            # 0 = nimble duelist, 1 = heavy greatsword
+            j = lambda a, b: a + (b - a) * w + _u(g, (n,), -0.1, 0.1, dev) * (b - a)
+            P = dict(walk=j(3.6, 2.5), rollf=j(20, 30), i0=j(2, 3), i1=j(16, 12), rolld=j(3.9, 2.8), lstart=j(7, 14), lact=j(3, 5),
+                     lrec=j(11, 18), hstart=j(16, 30), hact=j(4, 6), hrec=j(18, 28), reach=j(1.6, 3.4), ldmg=j(25, 70), hdmg=j(45, 120),
+                     cost=j(0.8, 1.4))
+        for k, v in P.items():
+            if not hasattr(s, "pp_" + k): setattr(s, "pp_" + k, torch.zeros(s.B, device=dev))
+            getattr(s, "pp_" + k)[idx] = v.to(dev).float()
+
+    def _sample_ctrl(s, idx):
+        """Control map: action index -> (direction, button). Identity unless ctrl_seed is set (remapped controls)."""
+        n = len(idx)
+        if not hasattr(s, "cmap"): s.cmap = torch.arange(NA, device=s.dev).repeat(s.B, 1)
+        if s.ctrl_seed is None: s.cmap[idx] = torch.arange(NA, device=s.dev); return
+        g = torch.Generator(device=s.dev); g.manual_seed(s.ctrl_seed)
+        rot = int(torch.randint(0, 8, (1,), generator=g)); mir = bool(torch.rand(1, generator=g) < 0.5)
+        bperm = torch.cat([torch.zeros(1, dtype=torch.long), 1 + torch.randperm(NB - 1, generator=g)])
+        m = torch.zeros(NA, dtype=torch.long)
+        for a in range(NA):
+            d, b = a // NB, a % NB
+            if d: k = (d - 1) * (-1 if mir else 1); d = 1 + (k + rot) % 8
+            m[a] = d * NB + int(bperm[b])
+        s.cmap[idx] = m.to(s.dev)
+
+    # ------------------------------------------------------------------ reset
+    def reset_all(s):
+        s._alloc(); s.reset(s.ar)
+        return s.obs()
+
+    def _alloc(s):
+        B, dev = s.B, s.dev; z = lambda *sh, dtype=torch.float32: torch.zeros((B,) + sh, dtype=dtype, device=dev)
+        s.p_pos, s.p_yaw, s.p_hp, s.p_st, s.p_fl = z(2), z(), z(), z(), z()
+        s.p_state, s.p_t, s.p_hit = z(dtype=torch.long), z(), z(dtype=torch.bool)
+        s.p_rdir, s.p_stun_len, s.p_heal_done = z(2), z(), z(dtype=torch.bool)
+        s.b_pos, s.b_yaw, s.b_hp, s.b_stance, s.b_vel = z(2), z(), z(), z(), z(2)
+        s.b_state, s.b_t, s.b_move, s.b_seg, s.b_segt, s.b_hold = z(dtype=torch.long), z(), z(dtype=torch.long), z(dtype=torch.long), z(), z()
+        s.b_combo, s.b_ci, s.b_hit, s.b_since = z(dtype=torch.long), z(dtype=torch.long), z(dtype=torch.bool), z()
+        s.t = z(); s.done = z(dtype=torch.bool)
+        s.ev = {}
+
+    def reset(s, idx):
+        if len(idx) == 0: return
+        n = len(idx); dev = s.dev
+        seeds = None
+        if s.boss_seed is not None:
+            seeds = torch.as_tensor(s.boss_seed, device=dev).reshape(-1).repeat((n + 1))[:n] if not callable(s.boss_seed) else s.boss_seed(n)
+        s._sample_bosses(idx, seeds); s._sample_bodies(idx); s._sample_ctrl(idx)
+        ang = _u(s.g, (n,), 0, 2 * math.pi, dev)
+        s.b_pos[idx] = 0.0; s.p_pos[idx] = torch.stack([torch.cos(ang), torch.sin(ang)], 1) * _u(s.g, (n,), 6, 8, dev)[:, None]
+        d = s.b_pos[idx] - s.p_pos[idx]
+        s.p_yaw[idx] = torch.atan2(d[:, 1], d[:, 0]); s.b_yaw[idx] = s.p_yaw[idx] + math.pi
+        s.p_hp[idx] = 100.0; s.p_st[idx] = 100.0; s.p_fl[idx] = 4.0
+        s.p_state[idx] = IDLE; s.p_t[idx] = 0; s.p_hit[idx] = False; s.p_heal_done[idx] = False
+        s.b_hp[idx] = s.bp_hp[idx]; s.b_stance[idx] = s.bp_stance[idx]; s.b_vel[idx] = 0
+        s.b_state[idx] = B_STALK; s.b_t[idx] = -30; s.b_move[idx] = 0; s.b_seg[idx] = 0; s.b_segt[idx] = 0; s.b_hit[idx] = False
+        s.b_since[idx] = 0; s.t[idx] = 0; s.done[idx] = False
+
+    # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def _wrap(a):
+        return (a + math.pi) % (2 * math.pi) - math.pi
+
+    def _mv(s, name, m=None):
+        p = getattr(s, "bp_" + name); m = s.b_move if m is None else m
+        return p[s.ar, m]
+
+    def _clamp_arena(s, pos, rad):
+        r = pos.norm(dim=1, keepdim=True).clamp_min(1e-6); lim = ARENA_R - rad
+        return torch.where(r > lim, pos / r * lim, pos)
+
+    # ------------------------------------------------------------------ step
+    def step(s, action):
+        """action: LongTensor (B,) in [0, 54). Returns obs, reward, done, info (dict of tensors)."""
+        a = s.cmap[s.ar, action]; d_i, btn = a // NB, a % NB
+        hp0, bhp0 = s.p_hp.clone(), s.b_hp.clone()
+        ev = {k: torch.zeros(s.B, device=s.dev) for k in ("roll_dodge", "hit_taken", "hit_dealt", "blocked", "heal", "stance_break",
+                                                          "riposte", "guard_break", "wall")}
+        for f in range(REPEAT):
+            s._player_frame(d_i, btn if f == 0 else torch.zeros_like(btn), d_i, ev)
+            s._boss_frame(ev)
+            s.t += 1
+        win = s.b_hp <= 0; lose = s.p_hp <= 0; tout = s.t >= s.tmax
+        newly = (win | lose | tout) & ~s.done
+        r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.09 * (hp0 - s.p_hp) + 5.0 * (win & newly) - 4.0 * ((lose | tout) & newly)
+        s.done = s.done | newly
+        info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
+                    **ev)
+        return s.obs(), r, newly, info
+
+    def _player_frame(s, d_i, btn, d_hold, ev):
+        st, pt = s.p_state, s.p_t
+        to_b = s.b_pos - s.p_pos; dist = to_b.norm(dim=1).clamp_min(1e-6); fwd = to_b / dist[:, None]
+        lock_yaw = torch.atan2(fwd[:, 1], fwd[:, 0])
+        rgt = torch.stack([fwd[:, 1], -fwd[:, 0]], 1)
+        dv = s.dirs[d_hold]; mvdir = fwd * dv[:, :1] + rgt * dv[:, 1:]     # lock-on relative: dir 1 = toward boss
+        free = (st == IDLE) | (st == GUARD)
+        # stamina regen
+        regen = torch.where(st == IDLE, 1.6, torch.where(st == GUARD, 0.5, 0.0)) * (s.b_since * 0 + 1)
+        s.p_st = (s.p_st + regen).clamp(max=100.0)
+        # new actions (buffered only on the agent's decision frame: btn==0 on the other frames)
+        can = free & (s.p_st > 0)
+        want = lambda b: can & (btn == b)
+        roll = want(BTN["roll"]); light = want(BTN["light"]); heavy = want(BTN["heavy"])
+        heal = free & (btn == BTN["heal"]) & (s.p_fl > 0)
+        guard_on = free & (btn == BTN["guard"]); guard_off = (st == GUARD) & (btn != BTN["guard"]) & (btn != 0)
+        c = s.pp_cost
+        rd = torch.where((d_hold == 0)[:, None], -fwd, mvdir)            # neutral roll = backstep away from the boss
+        s.p_rdir = torch.where(roll[:, None], rd, s.p_rdir)
+        for m, newst, cost in ((roll, ROLL, 20.0), (light, LIGHT, 15.0), (heavy, HEAVY, 28.0)):
+            st = torch.where(m, newst, st); pt = torch.where(m, 0.0, pt); s.p_st = s.p_st - m * cost * c
+        s.p_hit = s.p_hit & ~(light | heavy)
+        st = torch.where(heal, HEAL, st); pt = torch.where(heal, 0.0, pt); s.p_heal_done = s.p_heal_done & ~heal
+        st = torch.where(guard_on, GUARD, st); st = torch.where(guard_off, IDLE, st)
+        pt = pt + 1
+        # movement
+        spd = torch.where(st == IDLE, s.pp_walk, torch.where(st == GUARD, s.pp_walk * 0.5, torch.where(st == HEAL, s.pp_walk * 0.25, 0.0))) / FPS
+        step = mvdir * spd[:, None]
+        rollv = s.p_rdir * (s.pp_rolld / s.pp_rollf)[:, None] * (st == ROLL)[:, None]
+        atkv = fwd * 0.03 * ((st == LIGHT) | (st == HEAVY))[:, None]   # small step-in on attacks
+        newpos = s.p_pos + step + rollv + atkv
+        clamped = s._clamp_arena(newpos, P_RAD); ev["wall"] += ((clamped - newpos).norm(dim=1) > 1e-4).float()
+        s.p_pos = clamped
+        s.p_yaw = torch.where(st == ROLL, torch.atan2(s.p_rdir[:, 1], s.p_rdir[:, 0]), lock_yaw)
+        # attacks land
+        for kind, start, act, rec, dmg, stn in ((LIGHT, s.pp_lstart, s.pp_lact, s.pp_lrec, s.pp_ldmg, 16.0),
+                                                 (HEAVY, s.pp_hstart, s.pp_hact, s.pp_hrec, s.pp_hdmg, 38.0)):
+            ins = st == kind
+            active = ins & (pt >= start) & (pt < start + act) & ~s.p_hit
+            inreach = dist < s.pp_reach + B_RAD
+            hit = active & inreach & (s.b_state != B_DEAD)
+            broken = s.b_state == B_BROKEN
+            d_ = torch.where(broken, dmg * 3.5, dmg) * torch.where((s.b_state == B_ATK) & (s.b_seg <= SEG_HOLD), 1.2, 1.0)  # counter-hit bonus
+            s.b_hp = s.b_hp - hit * d_
+            ev["hit_dealt"] += hit.float(); ev["riposte"] += (hit & broken).float()
+            s.b_stance = s.b_stance - hit * (~broken) * stn * (dmg / 40.0)
+            brk = hit & ~broken & (s.b_stance <= 0)
+            s.b_state = torch.where(brk, B_BROKEN, s.b_state); s.b_t = torch.where(brk, 0.0, s.b_t); ev["stance_break"] += brk.float()
+            s.b_state = torch.where(hit & broken, B_REC, s.b_state); s.b_t = torch.where(hit & broken, 0.0, s.b_t)
+            s.b_stance = torch.where(hit & broken, s.bp_stance, s.b_stance)
+            s.p_hit = s.p_hit | hit
+            end = ins & (pt >= start + act + rec)
+            st = torch.where(end, IDLE, st)
+        end = (st == ROLL) & (pt >= s.pp_rollf); st = torch.where(end, IDLE, st)
+        # heal: drink at frame 28, animation 48 frames
+        drink = (st == HEAL) & (pt >= 28) & ~s.p_heal_done
+        s.p_hp = torch.where(drink, (s.p_hp + 45.0).clamp(max=100.0), s.p_hp); s.p_fl = s.p_fl - drink.float(); s.p_heal_done |= drink
+        ev["heal"] += drink.float()
+        st = torch.where((st == HEAL) & (pt >= 48), IDLE, st)
+        st = torch.where((st == STUN) & (pt >= s.p_stun_len), IDLE, st)
+        st = torch.where(s.p_hp <= 0, DEAD, st)
+        s.b_stance = torch.where(s.b_state == B_STALK, (s.b_stance + 0.15).clamp(max=s.bp_stance), s.b_stance)
+        s.p_state, s.p_t = st, pt
+
+    def _boss_frame(s, ev):
+        bs = s.b_state; s.b_t = s.b_t + 1; s.b_since = s.b_since + 1
+        to_p = s.p_pos - s.b_pos; dist = to_p.norm(dim=1).clamp_min(1e-6); dirp = to_p / dist[:, None]
+        yaw_to = torch.atan2(dirp[:, 1], dirp[:, 0]); dyaw = s._wrap(yaw_to - s.b_yaw)
+        alive = s.b_hp > 0
+        bs = torch.where(~alive, B_DEAD, bs)
+        ph2 = (s.b_hp < 0.5 * s.bp_hp).float()                 # phase 2: faster
+        spd = 1.0 + 0.15 * ph2
+        # stalking: turn fully, walk to preferred distance with a little strafing
+        stalk = bs == B_STALK
+        s.b_yaw = torch.where(stalk, s.b_yaw + dyaw.clamp(-0.15, 0.15), s.b_yaw)
+        side = torch.stack([-dirp[:, 1], dirp[:, 0]], 1) * torch.sin(s.t / 40.0 + s.ar)[:, None] * 0.4
+        want = (dist - s.bp_pref).clamp(-1, 1)[:, None] * dirp + side
+        v = want * (s.bp_walk * spd / FPS)[:, None] * stalk[:, None]
+        # choose and start a combo
+        ready = stalk & (s.b_t >= s.bp_think)
+        far = dist > 5.5
+        ci = torch.where(far, 0, torch.randint(1, C, (s.B,), generator=s.g, device=s.dev))
+        ready = ready & (far | (dist < 4.2))
+        s.b_combo = torch.where(ready, ci, s.b_combo); s.b_ci = torch.where(ready, 0, s.b_ci)
+        start = ready
+        bs = torch.where(start, B_ATK, bs)
+        # attack progression
+        atk = bs == B_ATK
+        mv = s.bp_combo[s.ar, s.b_combo, s.b_ci.clamp(max=L - 1)].clamp_min(0)
+        s.b_move = torch.where(atk, mv, s.b_move)
+        hold_draw = torch.rand(s.B, generator=s.g, device=s.dev) * s._mv("hold")
+        s.b_seg = torch.where(start, SEG_WIND, s.b_seg); s.b_segt = torch.where(start, 0.0, s.b_segt)
+        s.b_hold = torch.where(start, hold_draw, s.b_hold); s.b_hit = s.b_hit & ~start
+        s.b_segt = s.b_segt + atk.float() * spd
+        wind, act, gap, rec = s._mv("wind"), s._mv("act"), s._mv("gap"), s._mv("rec")
+        seg = s.b_seg
+        # tracking during wind-up and hold
+        trk = atk & (seg <= SEG_HOLD)
+        s.b_yaw = torch.where(trk, s.b_yaw + dyaw.clamp(-1, 1) * s._mv("track"), s.b_yaw)
+        # transitions
+        n1 = atk & (seg == SEG_WIND) & (s.b_segt >= wind); seg = torch.where(n1, SEG_HOLD, seg); s.b_segt = torch.where(n1, 0.0, s.b_segt)
+        n2 = atk & (seg == SEG_HOLD) & (s.b_segt >= s.b_hold); seg = torch.where(n2, SEG_ACT, seg); s.b_segt = torch.where(n2, 0.0, s.b_segt)
+        # lunge during the last part of wind-up and the active frames
+        lunging = atk & (seg == SEG_ACT)
+        bfwd = torch.stack([torch.cos(s.b_yaw), torch.sin(s.b_yaw)], 1)
+        lv = bfwd * (s._mv("lunge") / act.clamp_min(1))[:, None] * lunging[:, None]
+        lv = torch.where((dist < 1.4)[:, None] & lunging[:, None], lv * 0.2, lv)     # don't walk through the player
+        # hit test on active frames
+        act_now = lunging & ~s.b_hit
+        ang = s._wrap(yaw_to - s.b_yaw).abs()
+        in_arc = (s._mv("ring") > 0) | (ang < s._mv("arc"))
+        inreach = dist < s._mv("reach") + P_RAD
+        connect = act_now & in_arc & inreach & (s.p_state != DEAD)
+        iframe = (s.p_state == ROLL) & (s.p_t >= s.pp_i0) & (s.p_t <= s.pp_i1)
+        dodge = connect & iframe
+        guarding = (s.p_state == GUARD) & (s._wrap(s.p_yaw - (yaw_to + math.pi)).abs() < 1.0)
+        blk = connect & ~iframe & guarding
+        hit = connect & ~iframe & ~guarding
+        dmg = s._mv("dmg") * (1 + 0.1 * ph2)
+        s.p_st = torch.where(blk, s.p_st - dmg * 1.6, s.p_st)
+        gbreak = blk & (s.p_st <= 0)
+        s.p_hp = s.p_hp - torch.where(blk, dmg * 0.15, 0.0) - torch.where(hit, dmg, 0.0)
+        stun = hit | gbreak
+        s.p_state = torch.where(stun, STUN, s.p_state); s.p_t = torch.where(stun, 0.0, s.p_t)
+        s.p_stun_len = torch.where(gbreak, 40.0, torch.where(hit, 18.0, s.p_stun_len))
+        s.p_st = s.p_st.clamp_min(0)
+        kb = dirp * 0.6 * hit[:, None]
+        s.p_pos = s._clamp_arena(s.p_pos + kb, P_RAD)
+        s.b_hit = s.b_hit | connect     # one hit per swing
+        for k_, m_ in (("roll_dodge", dodge), ("hit_taken", hit), ("blocked", blk), ("guard_break", gbreak)): ev[k_] += m_.float()
+        n3 = atk & (seg == SEG_ACT) & (s.b_segt >= act); seg = torch.where(n3, SEG_REC, seg); s.b_segt = torch.where(n3, 0.0, s.b_segt)
+        nxt = s.bp_combo[s.ar, s.b_combo, (s.b_ci + 1).clamp(max=L - 1)]
+        more = (s.b_ci + 1 < L) & (nxt >= 0)
+        rec_len = torch.where(more, gap, rec)
+        n4 = atk & (seg == SEG_REC) & (s.b_segt >= rec_len)
+        cont = n4 & more
+        s.b_ci = torch.where(cont, s.b_ci + 1, s.b_ci); seg = torch.where(cont, SEG_WIND, seg); s.b_segt = torch.where(cont, 0.0, s.b_segt)
+        s.b_hit = s.b_hit & ~cont
+        s.b_hold = torch.where(cont, torch.rand(s.B, generator=s.g, device=s.dev) * s.bp_hold[s.ar, nxt.clamp_min(0)], s.b_hold)
+        s.b_move = torch.where(cont, nxt.clamp_min(0), s.b_move)
+        fin = n4 & ~more
+        bs = torch.where(fin, B_STALK, bs); s.b_t = torch.where(fin, 0.0, s.b_t)
+        s.b_seg = seg
+        # stance broken: stagger for 75 frames, then recover
+        brk = bs == B_BROKEN
+        bs = torch.where(brk & (s.b_t >= 75), B_STALK, bs); s.b_stance = torch.where(brk & (s.b_t >= 75), s.bp_stance, s.b_stance)
+        recb = bs == B_REC
+        bs = torch.where(recb & (s.b_t >= 30), B_STALK, bs)
+        v = v + lv
+        newpos = s._clamp_arena(s.b_pos + v, B_RAD)
+        # bodies don't overlap
+        dd = newpos - s.p_pos; dn = dd.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        newpos = torch.where(dn < P_RAD + B_RAD, s.p_pos + dd / dn * (P_RAD + B_RAD), newpos)
+        s.b_vel = (newpos - s.b_pos) * FPS; s.b_pos = s._clamp_arena(newpos, B_RAD)
+        s.b_state = bs
+
+    # ------------------------------------------------------------------ observation
+    def pose(s):
+        """The boss's visible 'animation': a per-move random pose vector that depends on segment and progress.
+        Delayed swings hold the end-of-wind-up pose, as in souls games."""
+        atk = (s.b_state == B_ATK)
+        P = s.bp_pose[s.ar, s.b_move, s.b_seg]                       # (B, POSE)
+        wind = s._mv("wind")
+        prog = torch.where(s.b_seg == SEG_WIND, s.b_segt / wind.clamp_min(1),
+                           torch.where(s.b_seg == SEG_HOLD, torch.ones_like(wind), torch.where(s.b_seg == SEG_ACT, s.b_segt / s._mv("act"), s.b_segt / 30)))
+        p = torch.tanh(P + s.bp_posev[s.ar, s.b_move] * prog.clamp(max=1.5)[:, None]) * atk[:, None]
+        return p
+
+    def obs(s):
+        to_b = s.b_pos - s.p_pos; dist = to_b.norm(dim=1).clamp_min(1e-6); fwd = to_b / dist[:, None]; rgt = torch.stack([fwd[:, 1], -fwd[:, 0]], 1)
+        bf = torch.stack([torch.cos(s.b_yaw), torch.sin(s.b_yaw)], 1)
+        face = torch.stack([-(bf * fwd).sum(1), (bf * rgt).sum(1)], 1)       # boss facing me: (1, 0)
+        bv = torch.stack([(s.b_vel * fwd).sum(1), (s.b_vel * rgt).sum(1)], 1) / 6
+        r = s.p_pos.norm(dim=1).clamp_min(1e-6); out = s.p_pos / r[:, None]
+        wall = torch.stack([ARENA_R - r, (out * fwd).sum(1), (out * rgt).sum(1)], 1) / torch.tensor([ARENA_R, 1, 1], device=s.dev)
+        pst = torch.nn.functional.one_hot(s.p_state, NPS).float()
+        o = torch.cat([dist[:, None] / 10, face, bv, s.pose(), (s.b_state == B_ATK).float()[:, None], (s.b_state == B_BROKEN).float()[:, None],
+                       (s.b_hp / s.bp_hp)[:, None], (s.b_stance / s.bp_stance)[:, None],
+                       (s.p_hp / 100)[:, None], (s.p_st / 100)[:, None], (s.p_fl / 4)[:, None], pst, (s.p_t / 30).clamp(max=2)[:, None], wall,
+                       (s.t / s.tmax)[:, None]], 1)
+        return o
+
+    def oracle(s):
+        """Privileged boss state for analysis and auxiliary targets only (never the agent's input)."""
+        return dict(move=s.b_move, seg=s.b_seg, segt=s.b_segt, hold=s.b_hold, state=s.b_state,
+                    t_to_active=torch.where(s.b_seg == SEG_WIND, s._mv("wind") - s.b_segt + s.b_hold, torch.where(s.b_seg == SEG_HOLD, s.b_hold - s.b_segt, 0.0)))
+
+
+NOBS = None
+
+
+def nobs():
+    global NOBS
+    if NOBS is None: NOBS = SoulsSim(2).obs().shape[1]
+    return NOBS
