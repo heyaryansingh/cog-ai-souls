@@ -85,6 +85,36 @@ class RottenEnv:
         s.o = o2; return s.sem(o2), s.RA.feats(o2), r, done, info
 
 
+class CatsEnv:
+    """Cat's Godot 4 souls-like template (public domain): the player vs one of its enemies (engines/cats_souls)."""
+    name = "cats"; TMAX = 1200
+    def __init__(s, port, knobs):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "engines", "cats_souls"))
+        from cats_env import CatsGame
+        s.g = CatsGame(port, knobs); s.raw_dim = 16; s.ep = 0
+    def raw(s, o):
+        px, pz = o["p"]; ex, ez = o["e"]
+        return np.array([ex - px, ez - pz, math.sin(o["pyaw"]), math.cos(o["pyaw"]), math.sin(o["eyaw"]), math.cos(o["eyaw"]), o["php"], o["ehp"],
+                         min(o["estate_t"], 120) / 60] + [float(o["estate"] == k) for k in range(6)] + [float(o["guard"])], np.float32)
+    def reset(s):
+        s.ep += 1; s.o = s.g.call({"cmd": "reset", "seed": s.ep}); s.t = 0; return s.sem(s.o), s.raw(s.o)
+    def sem(s, o):
+        px, pz = o["p"]; ex, ez = o["e"]; dx, dz = ex - px, ez - pz; d = math.hypot(dx, dz) + 1e-6
+        yaw = o["pyaw"]; fw = (math.sin(yaw), math.cos(yaw)); rt = (fw[1], -fw[0]); ey = o["eyaw"]; ef = (math.sin(ey), math.cos(ey))
+        atk = o["estate"] == 3; wind = min(1.0, o["estate_t"] / 30) if atk else 0.0      # Godot-side state ATTACK; ~0.5 s wind-up
+        return np.array([d / 4, (dx * fw[0] + dz * fw[1]) / 4, (dx * rt[0] + dz * rt[1]) / 4, -(dx * ef[0] + dz * ef[1]) / d, float(atk), wind,
+                         float(atk and 20 <= o["estate_t"] <= 45), o["php"], o["ehp"], 1.0, float(o["pstate"] not in (0, 4)),
+                         float(o["pstate"] == 3), float(o["pstate"] == 6), float(o["estate"] == 4)], np.float32)
+    def step(s, k):
+        mx, my = DIRV[k // 6]; bt = BUTTONS[k % 6]
+        o2 = s.g.call({"cmd": "step", "mx": mx, "my": my, "btn": {"none": ""}.get(bt, bt), "n": 6})
+        if "ehp" not in o2: raise RuntimeError(f"cats bridge reply: {o2} after {s.o}")
+        o = s.o; s.t += 1; r = KD * (o["ehp"] - o2["ehp"]) - KH * (o["php"] - o2["php"]); done = bool(o2["done"]) or s.t >= s.TMAX; info = None
+        if done:
+            win = bool(o2["win"]); r += 5.0 if win else -4.0; info = dict(win=int(win), dmg=round(1 - o2["ehp"], 3), steps=s.t, lost=o2.get("lost", 0))
+        s.o = o2; return s.sem(o2), s.raw(o2), r, done, info
+
+
 class FootsiesEnv:
     """One Footsies game vs a scripted opponent. One fight = one round."""
     name = "footsies"
@@ -130,6 +160,7 @@ def make_envs(spec, seed, url):
     for i, g in enumerate(spec.split(",")):
         if g == "godot": envs.append(GodotEnv(port + 10 * i, seed * 10 + i))
         elif g.startswith("rotten"): envs.append(RottenEnv(url if g == "rotten" else url.replace("&rlhard", "") + g[len("rotten"):]))
+        elif g.startswith("cats"): envs.append(CatsEnv(port + 10 * i, g[len("cats"):].lstrip(":")))
         elif g.startswith("footsies"): envs.append(FootsiesEnv(g.split(":")[1] if ":" in g else "battleai", seed * 10 + i))
     return envs
 
