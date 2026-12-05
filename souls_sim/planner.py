@@ -129,20 +129,22 @@ def train(a):
                 l_t = ((net.aux_t(flat).squeeze(-1) - TT[:, mb].reshape(-1)) ** 2 * at_.reshape(-1)).sum() / at_.sum().clamp_min(1)
                 l_s = F.cross_entropy(net.aux_seg(flat), SG[:, mb].reshape(-1))
                 # world model: unroll K steps from every start (no unroll across episode ends)
-                wm = 0.0; S0 = T - K; lat = Lt[:S0].reshape(-1, Lt.shape[-1]); alive = torch.ones(S0 * len(mb), device=dev)
+                wm = 0.0; S0 = T - K; m = len(mb)
+                sel = torch.randperm(S0 * m, device=dev)[:max(1, int(a.wm_sub * S0 * m))]      # subsample unroll starts (speed)
+                ti, ei = sel // m, sel % m
+                lat = Lt[ti, ei]; alive = torch.ones(len(sel), device=dev); mbe = mb[ei]
                 for j in range(K):
-                    aj = A[j:j + S0, mb].reshape(-1); lat, rh = net.step_model(lat, aj)
-                    tgt_r = R[j:j + S0, mb].reshape(-1); tgt_l = Lt[j + 1:j + 1 + S0].reshape(-1, Lt.shape[-1]).detach()
-                    tgt_v = ret[j + 1:j + 1 + S0, mb].reshape(-1)
+                    aj = A[ti + j, mbe]; lat, rh = net.step_model(lat, aj)
+                    tgt_r = R[ti + j, mbe]; tgt_l = Lt[ti + j + 1, ei].detach(); tgt_v = ret[ti + j + 1, mbe]
                     plg, pv = net.heads(lat)
-                    nxt_a = A[j + 1:j + 1 + S0, mb].reshape(-1)
+                    nxt_a = A[ti + j + 1, mbe]
                     lr_ = (rh - tgt_r) ** 2; lc = 1 - F.cosine_similarity(lat, tgt_l, dim=1)
                     lv_ = (pv - tgt_v) ** 2; lpi = F.cross_entropy(plg, nxt_a, reduction="none")
                     wm = wm + ((lr_ + lc + 0.25 * lv_ + 0.1 * lpi) * alive).sum() / alive.sum().clamp_min(1) / K
-                    alive = alive * (1 - D[j:j + S0, mb].reshape(-1))
+                    alive = alive * (1 - D[ti + j, mbe])
                 loss = pg + vl - a.ent * ent.mean() + a.aux * (l_t + l_s) + a.wm * wm
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
-                stats = dict(pg=float(pg), vl=float(vl), tta=float(l_t), seg=float(l_s), wm=float(wm))
+                stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
         steps += T * E; it += 1
         if it % a.eval_every == 0:
             ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff)
@@ -163,7 +165,7 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=3); ap.add_argument("--minibatches", type=int, default=4); ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--gamma", type=float, default=0.995); ap.add_argument("--lam", type=float, default=0.95); ap.add_argument("--clip", type=float, default=0.2)
     ap.add_argument("--ent", type=float, default=0.01); ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--diff", type=float, default=1.0)
-    ap.add_argument("--unroll", type=int, default=5); ap.add_argument("--aux", type=float, default=1.0); ap.add_argument("--wm", type=float, default=1.0)
+    ap.add_argument("--unroll", type=int, default=5); ap.add_argument("--aux", type=float, default=1.0); ap.add_argument("--wm", type=float, default=1.0); ap.add_argument("--wm_sub", type=float, default=0.25)
     ap.add_argument("--k", type=int, default=6); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--search_frac", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
     ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
