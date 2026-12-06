@@ -2430,3 +2430,15 @@ Cheeses and unrealistic rules found (code + stats) and the v3 fix for each:
 Not yet fixed (next): no obstacles or camera, poses are random vectors rather than body animation, no grabs/unblockables/ranged moves.
 
 Scripted privileged expert (reacts at a fixed lead): v2 20-27%; v3 5% (latency alone 23% once it rolls 16 frames ahead).
+
+### Training and testing on v3 (Dec 6)
+- v2 network fine-tuned straight on v3 stalled at ~1-2% wins (it learned to walk backwards out of every swing; fixed with
+  ~60% backpedal speed and homing lunges, still stalled). Curriculum on difficulty: 0.6 -> 88% held-out, 0.8 -> 36%, 1.0 -> ~7-11%.
+- Reader + robust planner (P=4), 32 held-out bosses x 8 fights: **0.28 vs 0.11 instinct** (rising 0.25 -> 0.34);
+  fair oracle 0.42, exact-boss oracle 0.53. The reader needed v3 fixes first (fixed per-move delays estimated from the
+  shortest one seen, hidden posture replaced by a prior in its imagination, phase-2 speed): before them 0.12.
+- Audit on v3 (planner): the old cheeses are gone (posture 30% of damage vs 61%), but a new un-human style appeared:
+  it kites. 62% of the time far from the boss, 79% of boss swings whiff out of reach, 31% of time on the wall, 1.5 rolls
+  per boss strike (human 0.5), 0.08 attacks per strike (human 0.63), and most fights run to the 300 s limit. Video excerpt:
+  videos/sim_v3_kiting_excerpt.mp4. Cause: with a 0.1 s step and gamma 0.995 the time-out penalty is invisible, so
+  avoiding damage beats committing. Next: a small per-step cost (v3 "clock", 1.2 over 300 s) in training.

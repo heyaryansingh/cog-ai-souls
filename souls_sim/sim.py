@@ -48,7 +48,7 @@ class SoulsSim:
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
         import os; off = set(os.environ.get("V3_OFF", "").split(",")) if s.v3 else set()   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim")}
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -214,6 +214,7 @@ class SoulsSim:
         win = s.b_hp <= 0; lose = s.p_hp <= 0; tout = s.t >= s.tmax
         newly = (win | lose | tout) & ~s.done
         r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.09 * (hp0 - s.p_hp) + 5.0 * (win & newly) - 4.0 * ((lose | tout) & newly)
+        if s.F["clock"]: r = r - 0.004 * (~s.done).float()      # v3 training signal: a fight has to be won, stalling costs (1.2 over 300 s)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
                     **ev)

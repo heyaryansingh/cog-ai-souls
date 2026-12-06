@@ -33,11 +33,13 @@ def main():
     ap.add_argument("--search", type=int, default=1); ap.add_argument("--rules", default="v2"); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default="")
     a = ap.parse_args(); torch.manual_seed(a.seed)
     if a.agent in ("planner", "reader"):
-        from souls_sim.planner import Planner; net = Planner(nobs())
+        from souls_sim.planner import Planner; net = Planner(nobs(a.rules))
     else:
         from souls_sim.train_ppo import RecPolicy; net = RecPolicy(nobs())
     net.load_state_dict(torch.load(a.ckpt)); net.eval()
-    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules); frames = []; info_now = {"txt": "", "txt2": ""}; last = {}
+    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules)
+    if a.rules == "v3": sim.bp_arena[:] = 12.0     # the 3D replay arena is 12 m
+    frames = []; info_now = {"txt": "", "txt2": ""}; last = {}
     lastpos = [None]
 
     def rec(s):
@@ -63,15 +65,18 @@ def main():
     sim.recorder = rec_all
     wins = 0
     for f in range(a.fights):
-        sim.reset(torch.tensor([0])); sim.p_hp[0] = 100.0; o = sim.obs(); hx = torch.zeros(1, net.gru.hidden_size); done = False
+        sim.reset(torch.tensor([0])); sim.bp_arena[:] = 12.0 if a.rules == "v3" else sim.bp_arena; sim.p_hp[0] = 100.0; o = sim.obs(); hx = torch.zeros(1, net.gru.hidden_size); done = False
         while not done:
             with torch.no_grad():
                 if a.agent in ("planner", "reader"):
                     hx_prev = hx; l, hx = net.belief(o, hx)
                     if reader is not None:
-                        act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader)
                         nseen = int((reader.seen[0] > 0).sum())
-                        info_now["txt"] = f"PLAN (simulated with its read of the boss): {aname(act[0])}   moves learned {nseen}"
+                        if bool((reader.seen[0, sim.b_move[0]] > 0) & (sim.b_state[0] == 1)):   # hybrid: plan against moves it has read
+                            act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader, particles=4)
+                            info_now["txt"] = f"PLAN (4 imagined bosses from its read): {aname(act[0])}   moves learned {nseen}"
+                        else:
+                            act = net.heads(l)[0].argmax(1); info_now["txt"] = f"instinct: {aname(act[0])}   moves learned {nseen}"
                     elif a.search:
                         act, q, top, plan = net.search(l, a.k, a.depth, beta=a.beta)
                         info_now["txt"] = "PLAN: " + "  >  ".join(aname(x) for x in plan[0][:4].tolist())

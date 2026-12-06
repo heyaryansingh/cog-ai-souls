@@ -117,12 +117,12 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--mode", default="instinct"); ap.add_argument("--n", type=int, default=64)
     ap.add_argument("--fights", type=int, default=2); ap.add_argument("--ckpt", default="results/souls_sim/nowm_24M.pt")
     ap.add_argument("--rules", default="v2"); ap.add_argument("--particles", type=int, default=4); ap.add_argument("--ids0", type=int, default=10**6 + 500)
-    ap.add_argument("--threads", type=int, default=2); a = ap.parse_args(); torch.set_num_threads(a.threads)
+    ap.add_argument("--threads", type=int, default=2); ap.add_argument("--diff", type=float, default=1.0); a = ap.parse_args(); torch.set_num_threads(a.threads)
     from souls_sim.planner import Planner, sim_search
     from souls_sim.reader import BossReader
     net = Planner(nobs(a.rules)); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
     n = a.n; ids = torch.arange(a.ids0, a.ids0 + n); ar = torch.arange(n)
-    sim = SoulsSim(n, seed=5, rules=a.rules, boss_seed=lambda m: ids[:m]); reader = BossReader(n)
+    sim = SoulsSim(n, seed=5, rules=a.rules, boss_seed=lambda m: ids[:m], difficulty=a.diff); reader = BossReader(n)
     au = None; wins = 0.0; frames = 0
     for f in range(a.fights):
         sim.reset(ar); au_f = Audit(sim) if au is None else au
@@ -140,7 +140,7 @@ def main():
             hx = hx2; o, r, d, info = sim.step(act); wins += (info["win"] & ~fin).sum().item(); fin |= d
         frames += sim.t.sum().item()
     S = au.summary(round(wins / (n * a.fights), 3), au.c["frames"] / (n * a.fights) / FPS / 60)
-    print(json.dumps(dict(mode=a.mode, rules=a.rules, **S)))
+    print(json.dumps(dict(mode=a.mode, rules=a.rules, diff=a.diff, **S)))
 
 
 if __name__ == "__main__":
