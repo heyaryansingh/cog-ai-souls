@@ -63,7 +63,7 @@ class Planner(nn.Module):
 
 
 @torch.no_grad()
-def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0):
+def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0, ident_ctrl=False):
     """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior
     for `horizon` steps (1 s), score by return + value, averaged over `particles` sampled bosses (from the belief or
     the reader). rtemp > 0 samples rollout actions with that temperature instead of greedy. Returns the best action."""
@@ -75,6 +75,7 @@ def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, 
         from souls_sim.sim import perturb_boss
         perturb_boss(c, **belief)
     if reader is not None: reader.apply(c, idx, kp, sim)
+    if ident_ctrl: c.cmap = torch.arange(c.cmap.shape[1], device=c.dev).repeat(c.B, 1)   # imagine in intended actions (controls already read)
     hh = h.repeat_interleave(kp, 0); a = top.repeat_interleave(particles, 1).reshape(-1)
     G = torch.zeros(c.B, device=o.device); disc = 1.0; alive = torch.ones(c.B, device=o.device)
     for t in range(horizon):

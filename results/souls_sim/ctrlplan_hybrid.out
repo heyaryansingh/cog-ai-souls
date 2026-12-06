@@ -1,0 +1,9 @@
+{"mode": "hybrid", "fight": 1, "win": 0.562, "probed": 32}
+{"mode": "hybrid", "fight": 2, "win": 0.625, "probed": 32}
+{"mode": "hybrid", "fight": 3, "win": 0.688, "probed": 31}
+{"mode": "hybrid", "fight": 4, "win": 0.781, "probed": 32}
+{"mode": "hybrid", "fight": 5, "win": 0.656, "probed": 32}
+{"mode": "hybrid", "fight": 6, "win": 0.625, "probed": 31}
+{"mode": "hybrid", "fight": 7, "win": 0.625, "probed": 32}
+{"mode": "hybrid", "fight": 8, "win": 0.594, "probed": 32}
+{"mode": "hybrid", "per_fight": [0.562, 0.625, 0.688, 0.781, 0.656, 0.625, 0.625, 0.594], "mean": 0.644}

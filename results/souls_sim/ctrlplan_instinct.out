@@ -1,0 +1,9 @@
+{"mode": "instinct", "fight": 1, "win": 0.438, "probed": 32}
+{"mode": "instinct", "fight": 2, "win": 0.25, "probed": 32}
+{"mode": "instinct", "fight": 3, "win": 0.5, "probed": 31}
+{"mode": "instinct", "fight": 4, "win": 0.281, "probed": 32}
+{"mode": "instinct", "fight": 5, "win": 0.469, "probed": 32}
+{"mode": "instinct", "fight": 6, "win": 0.5, "probed": 31}
+{"mode": "instinct", "fight": 7, "win": 0.406, "probed": 32}
+{"mode": "instinct", "fight": 8, "win": 0.375, "probed": 32}
+{"mode": "instinct", "per_fight": [0.438, 0.25, 0.5, 0.281, 0.469, 0.5, 0.406, 0.375], "mean": 0.402}

@@ -2380,3 +2380,10 @@ This is the proposal's thesis in working form: a Bayesian-style belief over the 
 Boss 1000702, which the single-particle reader-planner had lost both fights against. P=8 robust planner, 3 fights in a row:
 fight 1 time-out (boss at 35% hp), then fight 2 WIN in 40 s and fight 3 WIN in 44 s. Video: videos/sim_robust_planner.mp4.
 Replication: set A P=4 0.81 vs instinct 0.63; set B P=4 0.86, P=8 0.89 (0.75 in fight 1 rising to 1.00 in fight 8).
+
+### Unknown controls + unknown boss (Dec 6)
+A fresh held-out control scheme every fight, held-out bosses (set A, 32 bosses x 8 fights). Controls reader probes at each fight start.
+- instinct after probing: 0.40
+- boss reader + robust planner (P=4) after probing, imagining in intended actions: 0.64 (peaks 0.78 in fight 4)
+- same planner with normal controls: 0.81. The gap is the ~4 s of probing each fight (boss hits during it) and no carry-over of the scheme.
+Script: scripts/souls_ctrl_planner_eval.py; sim_search gained ident_ctrl.
