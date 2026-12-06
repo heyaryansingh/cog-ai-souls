@@ -2375,3 +2375,8 @@ Same hybrid reader-planner (24M CPU network, v2, 8 consecutive fights per held-o
 4. With 4 particles the GPU network gets back to instinct level (0.43 → 0.55); the sharper network still plans worse.
 
 This is the proposal's thesis in working form: a Bayesian-style belief over the boss (reader + prior), with decisions taken by simulating that belief.
+
+### Robust reader-planner, 3D video (Dec 6)
+Boss 1000702, which the single-particle reader-planner had lost both fights against. P=8 robust planner, 3 fights in a row:
+fight 1 time-out (boss at 35% hp), then fight 2 WIN in 40 s and fight 3 WIN in 44 s. Video: videos/sim_robust_planner.mp4.
+Replication: set A P=4 0.81 vs instinct 0.63; set B P=4 0.86, P=8 0.89 (0.75 in fight 1 rising to 1.00 in fight 8).
