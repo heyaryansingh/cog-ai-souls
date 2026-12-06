@@ -2324,3 +2324,19 @@ A fresh random control scheme every fight (stick rotated by k·45°, maybe mirro
 | **one fixed** new button shuffle, fine-tuned | 0 → 0.50 by ~4.9M steps, **0.61** at 5.9M (prior on normal controls: 0.55) |
 
 **Reading.** The agent can relearn a new control scheme by RL. It takes about 5M steps (tens of thousands of fights), which is slow compared with a human's few minutes. It can't yet work out a fresh scheme inside a single fight. Every fight with a new scheme is a fight against an unknown boss *and* unknown buttons, and RL never gets enough signal from that to discover the in-context strategy ("try a button, see what it does"). The next thing to try is an explicit control-identification step: a few seconds of probing presses at the start of a fight, and a mapping inferred from (press → state change) that remaps the policy's intended actions. This mirrors the boss reader: a reader for the controls instead of a learned in-context skill.
+
+### Controls reader (souls_sim/ctrl_reader.py): new controls solved in about 4 seconds of play
+At the start of each fight the agent probes:
+- stick direction 1, then 3: the movement relative to the boss gives rotation and mirroring;
+- buttons 1, 2, 3, 5 one at a time: the body state that results gives roll, light, guard or heavy. The last button is heal, so no flask is wasted.
+
+After that, the instinct policy's intended actions are remapped through the inferred scheme. Results: 128 held-out bosses, v2 rules, a fresh unseen scheme per fight.
+
+| | win | damage |
+|---|---|---|
+| normal controls (reference) | 0.50 | 0.83 |
+| remapped, no reader | 0.00 | 0.12 |
+| **remapped + controls reader** (stick + buttons) | **0.37** | 0.65 |
+| remapped + controls reader (buttons only) | 0.36 | 0.66 |
+
+The scheme was inferred exactly in 100% of fights, after 4.1 s of probing on average. The remaining gap to 0.50 is the cost of probing in front of an aggressive boss: 4 s of not fighting, and hits taken while testing guard or heavy. RL alone took about 22k fights to relearn one fixed scheme. The reader handles any scheme within the first fight.
