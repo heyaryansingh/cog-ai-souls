@@ -48,7 +48,7 @@ class SoulsSim:
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
         import os; off = set(os.environ.get("V3_OFF", "").split(",")) if s.v3 else set()   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock")}
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -160,7 +160,7 @@ class SoulsSim:
         s.b_pos, s.b_yaw, s.b_hp, s.b_stance, s.b_vel = z(2), z(), z(), z(), z(2)
         s.b_state, s.b_t, s.b_move, s.b_seg, s.b_segt, s.b_hold = z(dtype=torch.long), z(), z(dtype=torch.long), z(dtype=torch.long), z(), z()
         s.b_combo, s.b_ci, s.b_hit, s.b_since = z(dtype=torch.long), z(dtype=torch.long), z(dtype=torch.bool), z()
-        s.b_caught = z(dtype=torch.bool)
+        s.b_caught = z(dtype=torch.bool); s.p_spent = z() + 99; s.b_far = z()
         s.t = z(); s.done = z(dtype=torch.bool)
         s.aq = torch.zeros((B, max(1, s.lat)), dtype=torch.long, device=dev)   # actions pressed but not yet executed
         s.ev = {}
@@ -214,7 +214,7 @@ class SoulsSim:
         win = s.b_hp <= 0; lose = s.p_hp <= 0; tout = s.t >= s.tmax
         newly = (win | lose | tout) & ~s.done
         r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.09 * (hp0 - s.p_hp) + 5.0 * (win & newly) - 4.0 * ((lose | tout) & newly)
-        if s.F["clock"]: r = r - 0.004 * (~s.done).float()      # v3 training signal: a fight has to be won, stalling costs (1.2 over 300 s)
+        if s.F["clock"]: r = r - 0.008 * (~s.done).float()      # v3 training signal: a fight has to be won, stalling costs (2.4 over 300 s)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
                     **ev)
@@ -229,6 +229,8 @@ class SoulsSim:
         free = (st == IDLE) | (st == GUARD)
         # stamina regen
         regen = torch.where(st == IDLE, 1.6, torch.where(st == GUARD, 0.5, 0.0)) * (s.b_since * 0 + 1)
+        if s.F["stam"]: regen = regen * (s.p_spent >= 15)      # v3: stamina only refills 0.5 s after the last roll/attack (as in ER)
+        s.p_spent = s.p_spent + 1
         s.p_st = (s.p_st + regen).clamp(max=100.0)
         # new actions (buffered only on the agent's decision frame: btn==0 on the other frames)
         can = free & (s.p_st > 0)
@@ -239,6 +241,7 @@ class SoulsSim:
         c = s.pp_cost
         rd = torch.where((d_hold == 0)[:, None], -fwd, mvdir)            # neutral roll = backstep away from the boss
         s.p_rdir = torch.where(roll[:, None], rd, s.p_rdir)
+        s.p_spent = torch.where(roll | light | heavy, 0.0, s.p_spent)
         for m, newst, cost in ((roll, ROLL, 20.0), (light, LIGHT, 15.0), (heavy, HEAVY, 28.0)):
             st = torch.where(m, newst, st); pt = torch.where(m, 0.0, pt); s.p_st = s.p_st - m * cost * c
         s.p_hit = s.p_hit & ~(light | heavy)
@@ -311,6 +314,9 @@ class SoulsSim:
         v = want * (s.bp_walk * spd * run / FPS)[:, None] * stalk[:, None]
         # choose and start a combo
         ready = stalk & (s.b_t >= s.bp_think * ((1 - 0.25 * ph2) if s.F["ph2"] else 1.0))
+        if s.F["press"]:   # a player who stays away gets a gap closer as soon as one can reach (no idle time)
+            s.b_far = torch.where(stalk & (dist > s.bp_pref + 2.5), s.b_far + 1, torch.zeros_like(s.b_far))
+            ready = ready | (stalk & (s.b_far > 30) & (s.b_t > 6))
         if s.v2:   # input reading: a heal or an attack started in front of the boss gets punished (souls bosses do this)
             greedy = ((s.p_state == HEAL) | (s.p_state == LIGHT) | (s.p_state == HEAVY)) & (s.p_t <= 2) & (dist < 4.5)
             ready = ready | (stalk & greedy & (s.b_t > 6) & (torch.rand(s.B, generator=s.g, device=s.dev) < s.bp_read))
