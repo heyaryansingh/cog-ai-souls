@@ -2393,3 +2393,40 @@ Random embodiment each fight (nimble duelist to heavy greatsword; the net was tr
 - instinct: 0.49
 - boss reader + robust planner (P=4): 0.70 (0.50 in fight 1, 0.78-0.81 by fights 2-5). Knight with the same planner: 0.81.
 The planner imagines with the agent's own body stats (proprioception), so it adapts its timing to the new body without retraining.
+
+## Play-style audit and the anti-cheese pass (Dec 6, rules v3)
+Aryan: "find flaws in the actual playing, playstyle, etc and compare it to real humans. the arena and bosses still arent
+realistic. i notice many ways we're cheesing the bosses". Tool: `python -m souls_sim.audit` (frame-level stats, same
+features as the Elden Ring footage reference in H3). Held-out bosses, rules v2.
+
+| stat | human (ER footage) | instinct | reader + robust planner |
+|---|---|---|---|
+| boss strikes / min | 16.4 | 27.9 | 27.4 |
+| rolls / strike | 0.49 | 1.02 | 0.99 |
+| attacks / strike | 0.63 | 0.52 | 0.60 |
+| roll lead (s) | 0.3 | 0.43 | 0.43 |
+| punish delay (s) | 1.0 | 0.40 | 0.80 |
+| attacks / opening | 0.61 | 0.41 | 0.36 |
+| openings left alone | 58% | 63% | 68% |
+| idle share | 37% | 48% | 32% |
+| hits taken / min | 1.8 | 8.6 | 7.9 |
+| heals / min | 0.86 | 4.5 | 4.4 |
+
+Cheese indicators (planner): 61% of all damage comes from posture breaks (16% hits on a broken boss + 45% ripostes);
+39% of boss swings hit empty air because the boss swings from out of reach; 12% of damage lands on a boss that is just
+walking; 9% of the time hugging the wall; 13% in the 4.2-5.5 m band where the boss never attacks.
+
+Cheeses and unrealistic rules found (code + stats) and the v3 fix for each:
+1. Zero reaction time (acts on the frame it sees the wind-up) -> 0.2 s from press to body, pending presses visible.
+2. Posture bar visible and breaks after ~6-10 light hits; riposte x3.5 -> posture hidden, 2.5x tougher, riposte x2.5.
+3. Boss picks combos at random regardless of reach; dead zone 4.2-5.5 m -> picks a combo whose opener can reach, gap closer from range.
+4. Boss never chases; walks 1.6-3 m/s like the player -> runs (x1.9) when the player backs off.
+5. Player attacks auto-track the boss for their whole duration and hit from any facing -> track only in the first half of startup, must face within ~50 deg.
+6. Random delayed swings (hold drawn fresh each swing) are unlearnable under real reaction times -> each move's delay is part of its animation (fixed +-10%), as in souls games.
+7. Panic rolls on the wind-up are free -> bosses may delay onto a roll started >0.37 s early (chance scales with the boss's read).
+8. Same flat 12 m circle every fight -> radius 9-15 m per boss.
+9. Phase 2 only 15% faster -> 20% faster and 25% less idle time.
+10. 120 s timeout used as a soft loss -> 300 s.
+Not yet fixed (next): no obstacles or camera, poses are random vectors rather than body animation, no grabs/unblockables/ranged moves.
+
+Scripted privileged expert (reacts at a fixed lead): v2 20-27%; v3 5% (latency alone 23% once it rolls 16 frames ahead).
