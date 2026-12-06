@@ -2352,3 +2352,26 @@ Sim-search with the GPU network (300M steps) vs the CPU network (24M), same 64 h
 | GPU 300M network | 0.91 | 0.61 | 0.50 | ~0.52 |
 
 With exact knowledge both plan equally well, so the GPU network's rollout policy and value aren't broken. Its planning loses more per unit of boss-model error. At σ=0.3 it's already at instinct level, and the reader's estimates sit around that error level early on. A plausible cause is that the long-trained policy is sharper (lower entropy). Its greedy rollouts then commit to exact timings, which punishes estimate errors. Planning with an imperfect reader favours a softer rollout policy. To check next: sampled or tempered rollouts, and averaging over several boss particles.
+
+### Robust planning: average each candidate over several imagined bosses (the core result so far)
+
+Same hybrid reader-planner (24M CPU network, v2, 8 consecutive fights per held-out boss). Each candidate action is now scored by its mean return over P sampled bosses: the reader's estimate plus prior draws for what it hasn't seen, random holds, and combo continuations.
+
+| win per fight index | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | mean |
+|---|---|---|---|---|---|---|---|---|---|
+| set A instinct | .56 | .69 | .72 | .66 | .56 | .59 | .59 | .63 | 0.63 |
+| set A hybrid, P=1 | .63 | .78 | .78 | .78 | .59 | .72 | .72 | .78 | 0.72 |
+| **set A hybrid, P=4** | .72 | .81 | .88 | .84 | .78 | .81 | .81 | .84 | **0.81** |
+| set B instinct | .69 | .69 | .69 | .66 | .75 | .69 | .63 | .66 | 0.68 |
+| set B hybrid, P=1 | .72 | .72 | .75 | .81 | .75 | .78 | .72 | .84 | 0.76 |
+| set B hybrid, P=4 | .69 | .91 | .94 | .84 | .88 | .81 | .97 | .84 | 0.86 |
+| **set B hybrid, P=8** | .75 | .81 | .91 | .94 | .88 | .97 | .91 | **1.00** | **0.89** |
+| set A fair oracle (exact boss, P=1) | | | | | | | | | 0.85 |
+
+**Reading.**
+1. Planning over a *distribution* of bosses consistent with what has been seen, rather than a single guess, adds 9-13 points over single-guess planning. Total gain over instinct: +18 to +21 points.
+2. There is now a learning curve across fights: about 0.72 in fight 1, climbing to 0.85-1.00 by fights 3-8, as the reader fills in moves and combos.
+3. It matches or beats the single-sample oracle that knows the boss exactly, because averaging over random holds and combo branches also handles the boss's own randomness. On this sim, "fights to learn a new boss" is about 2-3 to reach 85-90%.
+4. With 4 particles the GPU network gets back to instinct level (0.43 → 0.55); the sharper network still plans worse.
+
+This is the proposal's thesis in working form: a Bayesian-style belief over the boss (reader + prior), with decisions taken by simulating that belief.

@@ -63,23 +63,26 @@ class Planner(nn.Module):
 
 
 @torch.no_grad()
-def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None):
-    """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior greedily
-    for `horizon` steps (1 s), score by return + value. Returns the best action per env. (Training-time teacher only.)"""
+def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0):
+    """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior
+    for `horizon` steps (1 s), score by return + value, averaged over `particles` sampled bosses (from the belief or
+    the reader). rtemp > 0 samples rollout actions with that temperature instead of greedy. Returns the best action."""
     from souls_sim.sim import clone_rep
     l, h = net.belief(o[idx], hx[idx]); lg, _ = net.heads(l); top = lg.topk(k, 1).indices          # (n, k)
-    c = clone_rep(sim, idx, k)
+    kp = k * particles
+    c = clone_rep(sim, idx, kp)
     if belief is not None:
         from souls_sim.sim import perturb_boss
         perturb_boss(c, **belief)
-    if reader is not None: reader.apply(c, idx, k, sim)
-    hh = h.repeat_interleave(k, 0); a = top.reshape(-1)
+    if reader is not None: reader.apply(c, idx, kp, sim)
+    hh = h.repeat_interleave(kp, 0); a = top.repeat_interleave(particles, 1).reshape(-1)
     G = torch.zeros(c.B, device=o.device); disc = 1.0; alive = torch.ones(c.B, device=o.device)
     for t in range(horizon):
         oo, r, d, _ = c.step(a); G = G + disc * r * alive; disc *= gamma; alive = alive * (1 - d.float())
-        ll, hh = net.belief(oo, hh); plg, v = net.heads(ll); a = plg.argmax(1)
+        ll, hh = net.belief(oo, hh); plg, v = net.heads(ll)
+        a = torch.distributions.Categorical(logits=plg / rtemp).sample() if rtemp > 0 else plg.argmax(1)
     G = G + disc * v * alive
-    best = G.reshape(len(idx), k).argmax(1)
+    best = G.reshape(len(idx), k, particles).mean(2).argmax(1)
     return top.gather(1, best[:, None]).squeeze(1)
 
 

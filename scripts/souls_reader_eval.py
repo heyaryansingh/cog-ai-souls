@@ -7,9 +7,9 @@ from souls_sim.sim import SoulsSim, nobs
 
 ap = argparse.ArgumentParser(); ap.add_argument("--mode", default="reader"); ap.add_argument("--n", type=int, default=32)
 ap.add_argument("--fights", type=int, default=8); ap.add_argument("--threads", type=int, default=2); ap.add_argument("--ckpt", default="results/souls_sim/nowm_24M.pt")
-ap.add_argument("--ids0", type=int, default=10**6 + 500)
+ap.add_argument("--ids0", type=int, default=10**6 + 500); ap.add_argument("--particles", type=int, default=1); ap.add_argument("--rtemp", type=float, default=0.0)
 a = ap.parse_args(); torch.set_num_threads(a.threads)
-net = Planner(nobs()); net.load_state_dict(torch.load(a.ckpt)); net.eval()
+net = Planner(nobs()); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
 n = a.n; ids = torch.arange(a.ids0, a.ids0 + n)
 sim = SoulsSim(n, seed=11, rules="v2", boss_seed=lambda m: ids[:m]); reader = BossReader(n); sim.recorder = reader.observe
 per = []
@@ -24,7 +24,7 @@ for f in range(a.fights):
             act = net.heads(l)[0].argmax(1)
             known = (reader.seen[torch.arange(n), sim.b_move] > 0) & (sim.b_state == 1)
             if known.any():
-                ki = known.nonzero().squeeze(1); act[ki] = sim_search(net, sim, ki, o, hx, 6, 10, reader=reader)
+                ki = known.nonzero().squeeze(1); act[ki] = sim_search(net, sim, ki, o, hx, 6, 10, reader=reader, particles=a.particles, rtemp=a.rtemp)
         else: act = sim_search(net, sim, torch.arange(n), o, hx, 6, 10, reader=reader)
         hx = hx2; o, r, d, info = sim.step(act); w += (info["win"] & ~fin).float(); fin |= d
     per.append(round(float(w.mean()), 3))
