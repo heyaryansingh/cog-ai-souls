@@ -2341,3 +2341,14 @@ After that, the instinct policy's intended actions are remapped through the infe
 
 The scheme was inferred exactly in 100% of fights, after 4.1 s of probing on average. The remaining gap to 0.50 is the cost of probing in front of an aggressive boss: 4 s of not fighting, and hits taken while testing guard or heavy. RL alone took about 22k fights to relearn one fixed scheme. The reader handles any scheme within the first fight.
 Safer probing (pause button tests while the boss is mid-swing within 5 m, backing away instead) is *worse*: 0.23 wins, 6.2 s of probing, 25% of fights never finish probing. Stricter versions are worse still (0.09). The boss closes in faster than you can hide, so probing quickly beats probing carefully.
+
+### Why planning hurt the GPU network: it degrades faster under model error
+
+Sim-search with the GPU network (300M steps) vs the CPU network (24M), same 64 held-out bosses, v2, boss parameters perturbed by σ:
+
+| σ | exact | 0.15 | 0.30 | instinct |
+|---|---|---|---|---|
+| CPU 24M network | 0.94 | 0.70 | 0.61 | 0.52 |
+| GPU 300M network | 0.91 | 0.61 | 0.50 | ~0.52 |
+
+With exact knowledge both plan equally well, so the GPU network's rollout policy and value aren't broken. Its planning loses more per unit of boss-model error. At σ=0.3 it's already at instinct level, and the reader's estimates sit around that error level early on. A plausible cause is that the long-trained policy is sharper (lower entropy). Its greedy rollouts then commit to exact timings, which punishes estimate errors. Planning with an imperfect reader favours a softer rollout policy. To check next: sampled or tempered rollouts, and averaging over several boss particles.
