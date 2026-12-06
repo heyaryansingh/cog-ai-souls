@@ -119,6 +119,9 @@ def train(a):
         sd = torch.load(a.init, map_location=a.device); w = sd["enc.0.weight"]; want = net.enc[0].weight.shape[1]
         if w.shape[1] < want: sd["enc.0.weight"] = torch.cat([w, torch.zeros(w.shape[0], want - w.shape[1])], 1)   # new inputs start ignored
         net.load_state_dict(sd)
+    style = None
+    if a.style > 0:
+        from souls_sim.style import FootageStyle; style = FootageStyle(device=dev)
     reader = None
     if a.reader:
         from souls_sim.reader import BossReader
@@ -141,7 +144,8 @@ def train(a):
                     act = torch.where(use, sa, dist.sample())
                 else: act = dist.sample()
                 if a.simsearch <= 0: tm = torch.zeros(E, dtype=torch.bool, device=dev)
-                o2, r, d, info = sim.step(act)
+                sb = style.bonus(sim, act) * a.style if style is not None else 0.0
+                o2, r, d, info = sim.step(act); r = r + sb
                 TM.append(tm); O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
                 wins += int(info["win"].sum()); fights += int(d.sum()); fights_total += int(d.sum())
                 if d.any():
@@ -215,5 +219,5 @@ if __name__ == "__main__":
     ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
-    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())
