@@ -34,6 +34,7 @@ C = 6                                    # combos per boss
 L = 4                                    # max moves per combo
 POSE = 8
 ARENA_R = 12.0
+CTRL_KIND = "all"            # default control-remap family for new sims (set by trainers; "buttons" = buttons only)
 P_RAD, B_RAD = 0.4, 0.9
 
 
@@ -132,6 +133,7 @@ class SoulsSim:
     def _ctrl_table(s, seed):
         g = torch.Generator(device=s.dev); g.manual_seed(seed)
         rot = int(torch.randint(0, 8, (1,), generator=g)); mir = bool(torch.rand(1, generator=g) < 0.5)
+        if getattr(s, "ctrl_kind", CTRL_KIND) == "buttons": rot, mir = 0, False      # curriculum: only the buttons are shuffled
         bperm = torch.cat([torch.zeros(1, dtype=torch.long), 1 + torch.randperm(NB - 1, generator=g)])
         m = torch.zeros(NA, dtype=torch.long)
         for a in range(NA):
