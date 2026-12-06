@@ -246,6 +246,9 @@ class SoulsSim:
         pt = pt + 1
         # movement
         spd = torch.where(st == IDLE, s.pp_walk, torch.where(st == GUARD, s.pp_walk * 0.5, torch.where(st == HEAL, s.pp_walk * 0.25, 0.0))) / FPS
+        if s.F["chase"]:   # backpedalling while locked on is slower (~60%), as in souls games: you can't outwalk the boss
+            back = (mvdir * fwd).sum(1, keepdim=True).clamp(max=0)
+            mvdir = mvdir - 0.4 * back * fwd
         step = mvdir * spd[:, None]
         rollv = s.p_rdir * (s.pp_rolld / s.pp_rollf)[:, None] * (st == ROLL)[:, None]
         atkv = fwd * 0.03 * ((st == LIGHT) | (st == HEAVY))[:, None]   # small step-in on attacks
@@ -352,7 +355,11 @@ class SoulsSim:
         # lunge during the last part of wind-up and the active frames
         lunging = atk & (seg == SEG_ACT)
         bfwd = torch.stack([torch.cos(s.b_yaw), torch.sin(s.b_yaw)], 1)
-        lv = bfwd * (s._mv("lunge") / act.clamp_min(1))[:, None] * lunging[:, None]
+        lun = s._mv("lunge")
+        if s.F["chase"]:   # lunges home in: travel adapts to the player's distance (up to 1.3x the move's lunge), with some tracking
+            lun = torch.minimum((dist - 1.2).clamp_min(0), lun * 1.3)
+            s.b_yaw = torch.where(lunging, s.b_yaw + dyaw.clamp(-1, 1) * s._mv("track") * 0.3, s.b_yaw)
+        lv = bfwd * (lun / act.clamp_min(1))[:, None] * lunging[:, None]
         lv = torch.where((dist < 1.4)[:, None] & lunging[:, None], lv * 0.2, lv)     # don't walk through the player
         # hit test on active frames
         act_now = lunging & ~s.b_hit

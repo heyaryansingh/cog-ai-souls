@@ -120,10 +120,9 @@ def main():
     ap.add_argument("--threads", type=int, default=2); a = ap.parse_args(); torch.set_num_threads(a.threads)
     from souls_sim.planner import Planner, sim_search
     from souls_sim.reader import BossReader
-    net = Planner(nobs()); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
+    net = Planner(nobs(a.rules)); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
     n = a.n; ids = torch.arange(a.ids0, a.ids0 + n); ar = torch.arange(n)
-    sim = SoulsSim(n, seed=5, rules=a.rules, boss_seed=lambda m: ids[:m])
-    if a.rules == "v3": net = Planner(nobs("v3")); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval(); reader = BossReader(n)
+    sim = SoulsSim(n, seed=5, rules=a.rules, boss_seed=lambda m: ids[:m]); reader = BossReader(n)
     au = None; wins = 0.0; frames = 0
     for f in range(a.fights):
         sim.reset(ar); au_f = Audit(sim) if au is None else au
