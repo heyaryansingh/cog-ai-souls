@@ -2387,3 +2387,9 @@ A fresh held-out control scheme every fight, held-out bosses (set A, 32 bosses x
 - boss reader + robust planner (P=4) after probing, imagining in intended actions: 0.64 (peaks 0.78 in fight 4)
 - same planner with normal controls: 0.81. The gap is the ~4 s of probing each fight (boss hits during it) and no carry-over of the scheme.
 Script: scripts/souls_ctrl_planner_eval.py; sim_search gained ident_ctrl.
+
+### New bodies with the reader-planner (Dec 6)
+Random embodiment each fight (nimble duelist to heavy greatsword; the net was trained only on the knight), held-out bosses set A, 32 x 8 fights.
+- instinct: 0.49
+- boss reader + robust planner (P=4): 0.70 (0.50 in fight 1, 0.78-0.81 by fights 2-5). Knight with the same planner: 0.81.
+The planner imagines with the agent's own body stats (proprioception), so it adapts its timing to the new body without retraining.

@@ -7,11 +7,11 @@ from souls_sim.sim import SoulsSim, nobs
 
 ap = argparse.ArgumentParser(); ap.add_argument("--mode", default="reader"); ap.add_argument("--n", type=int, default=32)
 ap.add_argument("--fights", type=int, default=8); ap.add_argument("--threads", type=int, default=2); ap.add_argument("--ckpt", default="results/souls_sim/nowm_24M.pt")
-ap.add_argument("--ids0", type=int, default=10**6 + 500); ap.add_argument("--particles", type=int, default=1); ap.add_argument("--rtemp", type=float, default=0.0)
+ap.add_argument("--ids0", type=int, default=10**6 + 500); ap.add_argument("--particles", type=int, default=1); ap.add_argument("--rtemp", type=float, default=0.0); ap.add_argument("--body", default="knight")
 a = ap.parse_args(); torch.set_num_threads(a.threads)
 net = Planner(nobs()); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
 n = a.n; ids = torch.arange(a.ids0, a.ids0 + n)
-sim = SoulsSim(n, seed=11, rules="v2", boss_seed=lambda m: ids[:m]); reader = BossReader(n); sim.recorder = reader.observe
+sim = SoulsSim(n, seed=11, rules="v2", boss_seed=lambda m: ids[:m], body=a.body, body_seed=None if a.body == "knight" else 7); reader = BossReader(n); sim.recorder = reader.observe
 per = []
 for f in range(a.fights):
     sim.reset(torch.arange(n)); o = sim.obs(); hx = torch.zeros(n, 256); fin = torch.zeros(n, dtype=torch.bool); w = torch.zeros(n)
