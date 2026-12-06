@@ -2340,3 +2340,4 @@ After that, the instinct policy's intended actions are remapped through the infe
 | remapped + controls reader (buttons only) | 0.36 | 0.66 |
 
 The scheme was inferred exactly in 100% of fights, after 4.1 s of probing on average. The remaining gap to 0.50 is the cost of probing in front of an aggressive boss: 4 s of not fighting, and hits taken while testing guard or heavy. RL alone took about 22k fights to relearn one fixed scheme. The reader handles any scheme within the first fight.
+Safer probing (pause button tests while the boss is mid-swing within 5 m, backing away instead) is *worse*: 0.23 wins, 6.2 s of probing, 25% of fights never finish probing. Stricter versions are worse still (0.09). The boss closes in faster than you can hide, so probing quickly beats probing carefully.

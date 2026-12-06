@@ -17,8 +17,8 @@ STATE2BTN = {ROLL: 1, LIGHT: 2, GUARD: 3, HEAL: 4, HEAVY: 5}
 
 
 class CtrlReader:
-    def __init__(s, n):
-        s.n = n; s.reset_all()
+    def __init__(s, n, safe=False):
+        s.n = n; s.safe = safe; s.reset_all()
 
     def reset_all(s):
         s.phase = [0] * s.n                     # 0 stick-1, 1 stick-3, 2.. button probes, 99 done
@@ -48,6 +48,10 @@ class CtrlReader:
                 s._solve_dirs(i); s.phase[i] = 2
             elif free: s.pending[i] = "d3"; s.pos0[i] = sim.p_pos[i].clone(); return 3 * NB
             return 0
+        if ph < 99 and s.safe and s.pending[i] is None and len(s.btn_map[i]) < 4:
+            # stick is known: only test a button when the boss isn't swinging and isn't close; otherwise back off
+            if int(sim.b_state[i]) == 1 and to_b.norm().item() < 5.0:
+                return s.dmap[i][5] * NB
         if ph < 99:
             order = [b for b in (1, 2, 3, 5, 4) if b not in s.btn_map[i]]
             if s.pending[i] is not None:
@@ -89,13 +93,13 @@ class CtrlReader:
 @torch.no_grad()
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--ckpt", default="results/souls_sim/nowm_24M.pt"); ap.add_argument("--n", type=int, default=128)
-    ap.add_argument("--mode", default="reader"); ap.add_argument("--kind", default="all"); a = ap.parse_args(); torch.set_num_threads(2)
+    ap.add_argument("--mode", default="reader"); ap.add_argument("--kind", default="all"); ap.add_argument("--safe", action="store_true"); a = ap.parse_args(); torch.set_num_threads(2)
     import souls_sim.sim as S; S.CTRL_KIND = a.kind
     from souls_sim.planner import Planner; from souls_sim.sim import nobs
     net = Planner(nobs()); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
     n = a.n; ids = torch.arange(10**6, 10**6 + n)
     sim = SoulsSim(n, seed=123, rules="v2", boss_seed=lambda m, it=iter([ids]): next(it, ids)[:m], ctrl_seed=None if a.mode == "identity" else "mix_test")
-    o = sim.obs(); hx = torch.zeros(n, 256); fin = torch.zeros(n, dtype=torch.bool); w = torch.zeros(n); dmg = torch.zeros(n); cr = CtrlReader(n); probe_t = torch.zeros(n)
+    o = sim.obs(); hx = torch.zeros(n, 256); fin = torch.zeros(n, dtype=torch.bool); w = torch.zeros(n); dmg = torch.zeros(n); cr = CtrlReader(n, safe=a.safe); probe_t = torch.zeros(n)
     correct = None
     while not fin.all():
         l, hx = net.belief(o, hx); intended = net.heads(l)[0].argmax(1)
