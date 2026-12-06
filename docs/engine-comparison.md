@@ -2309,3 +2309,6 @@ Hybrid helps most in fight 1 (0.63/0.72 vs 0.56/0.69 for instinct) and closes ab
 
 ### GPU network (300M steps from scratch) under reader + planner (set B, 8 fights × 32 bosses)
 Instinct 0.52, hybrid **0.43**. Planning *hurts* this network, even though it helped the 24M CPU network (0.68 → 0.76) on the same bosses. Sim-search scores lines by the network's own rollout policy (greedy) and value at 1 s. My guess is that this network's greedy rollouts or value estimates are poorly calibrated for imagined continuations, which would make planning only as good as the policy and value it bootstraps from. To check: rollouts with sampled actions, a longer horizon without the value, and value calibration on clones.
+
+### New controls, attempt 1 (from scratch): negative
+A fresh random control scheme every fight (stick rotated by k·45°, maybe mirrored; buttons shuffled), training from scratch, 40M steps: held-out (unseen schemes) win rate 0.00-0.01, and damage never rises above the random level. With-prev-action arm crashed on an eval bug (fixed). Remapped controls on top of an unknown boss are too hard to discover from zero. Attempt 2 fine-tunes the boss-fighting prior instead, with and without seeing its last press and the movement it caused (new inputs start at zero weight).

@@ -110,7 +110,10 @@ def train(a):
     ctrl = {"none": None, "mix": "mix"}[a.ctrl]
     sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff, rules=a.rules, ctrl_seed=ctrl, prev_in=a.prev_in)
     net = Planner(sim.obs().shape[1], a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
-    if a.init: net.load_state_dict(torch.load(a.init, map_location=a.device))
+    if a.init:
+        sd = torch.load(a.init, map_location=a.device); w = sd["enc.0.weight"]; want = net.enc[0].weight.shape[1]
+        if w.shape[1] < want: sd["enc.0.weight"] = torch.cat([w, torch.zeros(w.shape[0], want - w.shape[1])], 1)   # new inputs start ignored
+        net.load_state_dict(sd)
     reader = None
     if a.reader:
         from souls_sim.reader import BossReader
@@ -188,7 +191,7 @@ def train(a):
             rec = dict(steps=steps, fights=fights_total, train_win=round(wins / max(1, fights), 3), heldout_win=ev_w, heldout_dmg=round(ev_d, 3),
                        sps=round(steps / (time.time() - t0)), min=round((time.time() - t0) / 60, 1), **{k: round(v, 3) for k, v in stats.items()})
             if it % (a.eval_every * 5) == 0:
-                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff, rules=a.rules)
+                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff, rules=a.rules, prev_in=a.prev_in, ctrl_seed="mix_test" if a.ctrl == "mix" else None)
             print(json.dumps(rec), flush=True); wins = fights = 0
             if log: log.write(json.dumps(rec) + "\n"); log.flush()
             if a.out:
