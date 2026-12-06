@@ -46,7 +46,11 @@ class SoulsSim:
     def __init__(s, B, device="cpu", seed=0, tmax_s=120.0, boss_seed=None, body_seed=None, ctrl_seed=None,
                  difficulty=1.0, body="knight", rules="v1", prev_in=False):
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
-        s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules == "v2"; s.prev_in = prev_in
+        s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
+        import os; off = set(os.environ.get("V3_OFF", "").split(",")) if s.v3 else set()   # ablations of single v3 rules
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim")}
+        s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
+        if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
         s.ar = torch.arange(B, device=s.dev)
         s.dirs = torch.tensor([[0.0, 0.0]] + [[math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)] for k in range(8)], device=s.dev)
@@ -98,7 +102,8 @@ class SoulsSim:
         P["think"] = _u(g, (n,), 8, 40, dev) / d                     # idle frames between combos
         P["pref"] = _u(g, (n,), 2.0, 3.5, dev)                        # preferred stalking distance
         P["hp"] = _u(g, (n,), 700, 1200, dev)
-        P["stance"] = _u(g, (n,), 90, 160, dev)
+        P["stance"] = _u(g, (n,), 90, 160, dev) * (2.5 if getattr(s, "F", {}).get("stance") else 1.0)
+        P["arena"] = _u(g, (n,), 9.0, 15.0, dev) if getattr(s, "F", {}).get("arena") else torch.full((n,), ARENA_R, device=dev)
         return P
 
     def _sample_bodies(s, idx):
@@ -155,7 +160,9 @@ class SoulsSim:
         s.b_pos, s.b_yaw, s.b_hp, s.b_stance, s.b_vel = z(2), z(), z(), z(), z(2)
         s.b_state, s.b_t, s.b_move, s.b_seg, s.b_segt, s.b_hold = z(dtype=torch.long), z(), z(dtype=torch.long), z(dtype=torch.long), z(), z()
         s.b_combo, s.b_ci, s.b_hit, s.b_since = z(dtype=torch.long), z(dtype=torch.long), z(dtype=torch.bool), z()
+        s.b_caught = z(dtype=torch.bool)
         s.t = z(); s.done = z(dtype=torch.bool)
+        s.aq = torch.zeros((B, max(1, s.lat)), dtype=torch.long, device=dev)   # actions pressed but not yet executed
         s.ev = {}
 
     def reset(s, idx):
@@ -173,7 +180,7 @@ class SoulsSim:
         s.p_state[idx] = IDLE; s.p_t[idx] = 0; s.p_hit[idx] = False; s.p_heal_done[idx] = False
         s.b_hp[idx] = s.bp_hp[idx]; s.b_stance[idx] = s.bp_stance[idx]; s.b_vel[idx] = 0
         s.b_state[idx] = B_STALK; s.b_t[idx] = -30; s.b_move[idx] = 0; s.b_seg[idx] = 0; s.b_segt[idx] = 0; s.b_hit[idx] = False
-        s.b_since[idx] = 0; s.t[idx] = 0; s.done[idx] = False
+        s.b_since[idx] = 0; s.t[idx] = 0; s.done[idx] = False; s.aq[idx] = 0
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -185,12 +192,15 @@ class SoulsSim:
         return p[s.ar, m]
 
     def _clamp_arena(s, pos, rad):
-        r = pos.norm(dim=1, keepdim=True).clamp_min(1e-6); lim = ARENA_R - rad
+        r = pos.norm(dim=1, keepdim=True).clamp_min(1e-6); lim = s.bp_arena[:, None] - rad
         return torch.where(r > lim, pos / r * lim, pos)
 
     # ------------------------------------------------------------------ step
     def step(s, action):
         """action: LongTensor (B,) in [0, 54). Returns obs, reward, done, info (dict of tensors)."""
+        s.pressed = action
+        if s.lat:   # v3: the press reaches the body lat steps later
+            ex = s.aq[:, 0].clone(); s.aq = torch.cat([s.aq[:, 1:], action[:, None]], 1); action = ex
         a = s.cmap[s.ar, action]; d_i, btn = a // NB, a % NB
         s.last_act = action; s.st0 = s.p_state.clone(); s.pos0 = s.p_pos.clone()
         hp0, bhp0 = s.p_hp.clone(), s.b_hp.clone()
@@ -242,16 +252,22 @@ class SoulsSim:
         newpos = s.p_pos + step + rollv + atkv
         clamped = s._clamp_arena(newpos, P_RAD); ev["wall"] += ((clamped - newpos).norm(dim=1) > 1e-4).float()
         s.p_pos = clamped
-        s.p_yaw = torch.where(st == ROLL, torch.atan2(s.p_rdir[:, 1], s.p_rdir[:, 0]), lock_yaw)
+        if s.F["face"]:   # attacks and heals commit: the body turns at most 0.08 rad/frame (~140 deg/s) toward the lock-on
+            turn = s._wrap(lock_yaw - s.p_yaw).clamp(-0.08, 0.08)
+            committed = ((st == LIGHT) & (pt > 0.5 * s.pp_lstart)) | ((st == HEAVY) & (pt > 0.5 * s.pp_hstart)) | (st == STUN)   # snap to lock-on early in the startup, then commit
+            s.p_yaw = torch.where(st == ROLL, torch.atan2(s.p_rdir[:, 1], s.p_rdir[:, 0]), torch.where(committed, s.p_yaw + turn, lock_yaw))
+        else:
+            s.p_yaw = torch.where(st == ROLL, torch.atan2(s.p_rdir[:, 1], s.p_rdir[:, 0]), lock_yaw)
+        facing_ok = s._wrap(lock_yaw - s.p_yaw).abs() < 0.9 if s.F["face"] else torch.ones_like(dist, dtype=torch.bool)
         # attacks land
         for kind, start, act, rec, dmg, stn in ((LIGHT, s.pp_lstart, s.pp_lact, s.pp_lrec, s.pp_ldmg, 16.0),
                                                  (HEAVY, s.pp_hstart, s.pp_hact, s.pp_hrec, s.pp_hdmg, 38.0)):
             ins = st == kind
             active = ins & (pt >= start) & (pt < start + act) & ~s.p_hit
             inreach = dist < s.pp_reach + B_RAD
-            hit = active & inreach & (s.b_state != B_DEAD)
+            hit = active & inreach & facing_ok & (s.b_state != B_DEAD)
             broken = s.b_state == B_BROKEN
-            d_ = torch.where(broken, dmg * 3.5, dmg) * torch.where((s.b_state == B_ATK) & (s.b_seg <= SEG_HOLD), 1.0 if s.v2 else 1.2, 1.0)  # counter-hit bonus (v2: boss hyper-armour, none)
+            d_ = torch.where(broken, dmg * (2.5 if s.F["stance"] else 3.5), dmg) * torch.where((s.b_state == B_ATK) & (s.b_seg <= SEG_HOLD), 1.0 if s.v2 else 1.2, 1.0)  # counter-hit bonus (v2: boss hyper-armour, none)
             s.b_hp = s.b_hp - hit * d_
             ev["hit_dealt"] += hit.float(); ev["riposte"] += (hit & broken).float()
             s.b_stance = s.b_stance - hit * (~broken) * stn * (dmg / 40.0)
@@ -280,21 +296,33 @@ class SoulsSim:
         alive = s.b_hp > 0
         bs = torch.where(~alive, B_DEAD, bs)
         ph2 = (s.b_hp < 0.5 * s.bp_hp).float()                 # phase 2: faster
-        spd = 1.0 + 0.15 * ph2
+        spd = 1.0 + (0.2 if s.F["ph2"] else 0.15) * ph2
         # stalking: turn fully, walk to preferred distance with a little strafing
         stalk = bs == B_STALK
         s.b_yaw = torch.where(stalk, s.b_yaw + dyaw.clamp(-0.15, 0.15), s.b_yaw)
+        behind = dyaw.abs() > 1.6
         side = torch.stack([-dirp[:, 1], dirp[:, 0]], 1) * torch.sin(s.t / 40.0 + s.ar)[:, None] * 0.4
         want = (dist - s.bp_pref).clamp(-1, 1)[:, None] * dirp + side
-        v = want * (s.bp_walk * spd / FPS)[:, None] * stalk[:, None]
+        run = 1.0 + 0.9 * float(s.F["chase"]) * (dist > s.bp_pref + 2.0).float()      # v3: the boss runs after a player who backs off
+        v = want * (s.bp_walk * spd * run / FPS)[:, None] * stalk[:, None]
         # choose and start a combo
-        ready = stalk & (s.b_t >= s.bp_think)
+        ready = stalk & (s.b_t >= s.bp_think * ((1 - 0.25 * ph2) if s.F["ph2"] else 1.0))
         if s.v2:   # input reading: a heal or an attack started in front of the boss gets punished (souls bosses do this)
             greedy = ((s.p_state == HEAL) | (s.p_state == LIGHT) | (s.p_state == HEAVY)) & (s.p_t <= 2) & (dist < 4.5)
             ready = ready | (stalk & greedy & (s.b_t > 6) & (torch.rand(s.B, generator=s.g, device=s.dev) < s.bp_read))
-        far = dist > 5.5
-        ci = torch.where(far, 0, torch.randint(1, C, (s.B,), generator=s.g, device=s.dev))
-        ready = ready & (far | (dist < 4.2))
+        if s.F["ai"]:   # context-aware choice: a combo whose opener can reach the player; turn-around moves when the player is behind
+            first = s.bp_combo[:, :, 0].clamp_min(0)                                   # (B, C)
+            eff = s.bp_reach.gather(1, first) + 0.8 * s.bp_lunge.gather(1, first) + P_RAD
+            ringf = s.bp_ring.gather(1, first) > 0; quick = s.bp_wind.gather(1, first) < 18
+            score = (eff >= dist[:, None]).float() * 2 + torch.rand((s.B, C), generator=s.g, device=s.dev)
+            score = score + (behind & (dist < 4.0))[:, None].float() * (ringf.float() * 3 + quick.float())
+            score[:, 0] = score[:, 0] - 1.0 + (dist > 5.5).float() * 2.5                 # the gap closer is for range
+            ci = score.argmax(1)
+            ready = ready & (eff.gather(1, ci[:, None]).squeeze(1) >= dist)
+        else:
+            far = dist > 5.5
+            ci = torch.where(far, 0, torch.randint(1, C, (s.B,), generator=s.g, device=s.dev))
+            ready = ready & (far | (dist < 4.2))
         s.b_combo = torch.where(ready, ci, s.b_combo); s.b_ci = torch.where(ready, 0, s.b_ci)
         start = ready
         bs = torch.where(start, B_ATK, bs)
@@ -302,7 +330,8 @@ class SoulsSim:
         atk = bs == B_ATK
         mv = s.bp_combo[s.ar, s.b_combo, s.b_ci.clamp(max=L - 1)].clamp_min(0)
         s.b_move = torch.where(atk, mv, s.b_move)
-        hold_draw = torch.rand(s.B, generator=s.g, device=s.dev) * s._mv("hold")
+        hdraw = lambda: (0.9 + 0.2 * torch.rand(s.B, generator=s.g, device=s.dev)) if s.F["anim"] else torch.rand(s.B, generator=s.g, device=s.dev)
+        hold_draw = hdraw() * s._mv("hold")     # v3 (anim): each move's delay is part of its animation (fixed +-10%), as in souls games
         s.b_seg = torch.where(start, SEG_WIND, s.b_seg); s.b_segt = torch.where(start, 0.0, s.b_segt)
         s.b_hold = torch.where(start, hold_draw, s.b_hold); s.b_hit = s.b_hit & ~start
         s.b_segt = s.b_segt + atk.float() * spd
@@ -311,6 +340,12 @@ class SoulsSim:
         # tracking during wind-up and hold
         trk = atk & (seg <= SEG_HOLD)
         s.b_yaw = torch.where(trk, s.b_yaw + dyaw.clamp(-1, 1) * s._mv("track"), s.b_yaw)
+        if s.F["catch"]:   # roll catch: a roll started early in the wind-up gets the swing delayed onto its exit (once per swing)
+            s.b_caught = s.b_caught & ~start
+            tta = torch.where(s.b_seg == SEG_WIND, s._mv("wind") - s.b_segt + s.b_hold, s.b_hold - s.b_segt)
+            early = trk & (tta > 11) & (s.p_state == ROLL) & (s.p_t <= 1) & ~s.b_caught & (dist < s._mv("reach") + s._mv("lunge") + 1.5)
+            catch = early & (torch.rand(s.B, generator=s.g, device=s.dev) < 0.5 * s.bp_read)     # a roll > 0.37 s before the hit (panic roll on the wind-up)
+            s.b_hold = s.b_hold + catch * _u(s.g, (s.B,), 5, 12, s.dev); s.b_caught = s.b_caught | early
         # transitions
         n1 = atk & (seg == SEG_WIND) & (s.b_segt >= wind); seg = torch.where(n1, SEG_HOLD, seg); s.b_segt = torch.where(n1, 0.0, s.b_segt)
         n2 = atk & (seg == SEG_HOLD) & (s.b_segt >= s.b_hold); seg = torch.where(n2, SEG_ACT, seg); s.b_segt = torch.where(n2, 0.0, s.b_segt)
@@ -349,8 +384,8 @@ class SoulsSim:
         n4 = atk & (seg == SEG_REC) & (s.b_segt >= rec_len)
         cont = n4 & more
         s.b_ci = torch.where(cont, s.b_ci + 1, s.b_ci); seg = torch.where(cont, SEG_WIND, seg); s.b_segt = torch.where(cont, 0.0, s.b_segt)
-        s.b_hit = s.b_hit & ~cont
-        s.b_hold = torch.where(cont, torch.rand(s.B, generator=s.g, device=s.dev) * s.bp_hold[s.ar, nxt.clamp_min(0)], s.b_hold)
+        s.b_hit = s.b_hit & ~cont; s.b_caught = s.b_caught & ~cont
+        s.b_hold = torch.where(cont, hdraw() * s.bp_hold[s.ar, nxt.clamp_min(0)], s.b_hold)
         s.b_move = torch.where(cont, nxt.clamp_min(0), s.b_move)
         fin = n4 & ~more
         bs = torch.where(fin, B_STALK, bs); s.b_t = torch.where(fin, 0.0, s.b_t)
@@ -386,12 +421,16 @@ class SoulsSim:
         face = torch.stack([-(bf * fwd).sum(1), (bf * rgt).sum(1)], 1)       # boss facing me: (1, 0)
         bv = torch.stack([(s.b_vel * fwd).sum(1), (s.b_vel * rgt).sum(1)], 1) / 6
         r = s.p_pos.norm(dim=1).clamp_min(1e-6); out = s.p_pos / r[:, None]
-        wall = torch.stack([ARENA_R - r, (out * fwd).sum(1), (out * rgt).sum(1)], 1) / torch.tensor([ARENA_R, 1, 1], device=s.dev)
+        wall = torch.stack([(s.bp_arena - r) / ARENA_R, (out * fwd).sum(1), (out * rgt).sum(1)], 1)
         pst = torch.nn.functional.one_hot(s.p_state, NPS).float()
         o = torch.cat([dist[:, None] / 10, face, bv, s.pose(), (s.b_state == B_ATK).float()[:, None], (s.b_state == B_BROKEN).float()[:, None],
-                       (s.b_hp / s.bp_hp)[:, None], (s.b_stance / s.bp_stance)[:, None],
+                       (s.b_hp / s.bp_hp)[:, None], (s.b_stance / s.bp_stance)[:, None] * (0.0 if s.F["stance"] else 1.0),   # v3: posture is hidden, as in ER
+                      
                        (s.p_hp / 100)[:, None], (s.p_st / 100)[:, None], (s.p_fl / 4)[:, None], pst, (s.p_t / 30).clamp(max=2)[:, None], wall,
                        (s.t / s.tmax)[:, None]], 1)
+        if s.lat:   # v3: presses still in flight (what my body is about to do): direction vector + button, per queued step
+            qa = s.cmap.gather(1, s.aq); qd, qb = qa // NB, qa % NB
+            o = torch.cat([o, s.dirs[qd].reshape(s.B, -1), torch.nn.functional.one_hot(qb, NB).float().reshape(s.B, -1)], 1)
         if s.prev_in:   # what I pressed last step and what my body did: lets the agent infer remapped controls in context
             la = getattr(s, "last_act", None)
             oh = torch.nn.functional.one_hot(la, NA).float() if la is not None else torch.zeros(s.B, NA, device=s.dev)
@@ -408,8 +447,9 @@ class SoulsSim:
 NOBS = None
 
 
-def nobs():
+def nobs(rules="v1"):
     global NOBS
+    if rules == "v3": return SoulsSim(2, rules="v3").obs().shape[1]
     if NOBS is None: NOBS = SoulsSim(2).obs().shape[1]
     return NOBS
 

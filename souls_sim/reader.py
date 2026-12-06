@@ -108,7 +108,8 @@ class BossReader:
         # the hold of the swing in progress is unknown to the reader: redraw it from its estimate
         hm = c.bp_hold[c.ar, c.b_move]
         inwind = (c.b_state == B_ATK) & (c.b_seg <= SEG_HOLD)
-        c.b_hold = torch.where(inwind, torch.maximum(c.b_segt * (c.b_seg == SEG_HOLD).float(), torch.rand(c.B, generator=c.g) * hm), c.b_hold)
+        draw = (0.9 + 0.2 * torch.rand(c.B, generator=c.g)) * hm * nh[c.ar, c.b_move] / (nh[c.ar, c.b_move] + 1) if getattr(c, "F", {}).get("anim") else torch.rand(c.B, generator=c.g) * hm
+        c.b_hold = torch.where(inwind, torch.maximum(c.b_segt * (c.b_seg == SEG_HOLD).float(), draw), c.b_hold)
         return c
 
     def apply_perfect(s, c, idx, k, truth):
@@ -122,5 +123,6 @@ class BossReader:
             if match: c.b_combo[j] = match[int(torch.randint(len(match), (1,), generator=c.g))]
         hm = c.bp_hold[c.ar, c.b_move]
         inwind = (c.b_state == B_ATK) & (c.b_seg <= SEG_HOLD)
-        c.b_hold = torch.where(inwind, torch.maximum(c.b_segt * (c.b_seg == SEG_HOLD).float(), torch.rand(c.B, generator=c.g) * hm), c.b_hold)
+        draw = (0.9 + 0.2 * torch.rand(c.B, generator=c.g)) * hm if getattr(c, "F", {}).get("anim") else torch.rand(c.B, generator=c.g) * hm
+        c.b_hold = torch.where(inwind, torch.maximum(c.b_segt * (c.b_seg == SEG_HOLD).float(), draw), c.b_hold)
         return c
