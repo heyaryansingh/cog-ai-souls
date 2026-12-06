@@ -48,7 +48,7 @@ class SoulsSim:
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
         import os; off = set(os.environ.get("V3_OFF", "").split(",")) if s.v3 else set()   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press")}
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -89,6 +89,7 @@ class SoulsSim:
         P["read"] = _u(g, (n,), 0.2, 0.8, dev)                        # v2: chance per decision to punish a greedy heal/attack start
         P["track"] = _u(g, (n, K), 0.05, 0.25, dev) * d                # turn rate (rad/frame) during wind-up
         # move 0 is a gap closer: long lunge, long reach, used from range
+        if getattr(s, "F", {}).get("ai"): P["lunge"] = P["lunge"] * 1.2 + 1.0   # v3: swings step in 1-4 m, so a back-step alone does not clear them
         P["lunge"][:, 0] = _u(g, (n,), 4.0, 7.0, dev); P["wind"][:, 0] = _u(g, (n,), 18, 32, dev) / d; P["reach"][:, 0] = 2.5
         P["pose"] = torch.randn((n, K, 4, POSE), generator=g, device=dev)    # per-move animation: segment basis
         P["posev"] = torch.randn((n, K, POSE), generator=g, device=dev) * 0.6  # pose drift with progress
@@ -160,7 +161,7 @@ class SoulsSim:
         s.b_pos, s.b_yaw, s.b_hp, s.b_stance, s.b_vel = z(2), z(), z(), z(), z(2)
         s.b_state, s.b_t, s.b_move, s.b_seg, s.b_segt, s.b_hold = z(dtype=torch.long), z(), z(dtype=torch.long), z(dtype=torch.long), z(), z()
         s.b_combo, s.b_ci, s.b_hit, s.b_since = z(dtype=torch.long), z(dtype=torch.long), z(dtype=torch.bool), z()
-        s.b_caught = z(dtype=torch.bool); s.p_spent = z() + 99; s.b_far = z()
+        s.b_caught = z(dtype=torch.bool); s.p_spent = z() + 99; s.b_far = z(); s.b_poked = z(dtype=torch.bool)
         s.t = z(); s.done = z(dtype=torch.bool)
         s.aq = torch.zeros((B, max(1, s.lat)), dtype=torch.long, device=dev)   # actions pressed but not yet executed
         s.ev = {}
@@ -214,6 +215,8 @@ class SoulsSim:
         win = s.b_hp <= 0; lose = s.p_hp <= 0; tout = s.t >= s.tmax
         newly = (win | lose | tout) & ~s.done
         r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.09 * (hp0 - s.p_hp) + 5.0 * (win & newly) - 4.0 * ((lose | tout) & newly)
+        if s.F["clock"]:   # v3 training reward: winning matters more than staying unhurt (taking a hit costs less, the result more)
+            r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.04 * (hp0 - s.p_hp) + 10.0 * (win & newly) - 6.0 * ((lose | tout) & newly)
         if s.F["clock"]: r = r - 0.008 * (~s.done).float()      # v3 training signal: a fight has to be won, stalling costs (2.4 over 300 s)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
@@ -282,7 +285,7 @@ class SoulsSim:
             s.b_state = torch.where(brk, B_BROKEN, s.b_state); s.b_t = torch.where(brk, 0.0, s.b_t); ev["stance_break"] += brk.float()
             s.b_state = torch.where(hit & broken, B_REC, s.b_state); s.b_t = torch.where(hit & broken, 0.0, s.b_t)
             s.b_stance = torch.where(hit & broken, s.bp_stance, s.b_stance)
-            s.p_hit = s.p_hit | hit
+            s.p_hit = s.p_hit | hit; s.b_poked = s.b_poked | (hit & (s.b_state == B_STALK))
             end = ins & (pt >= start + act + rec)
             st = torch.where(end, IDLE, st)
         end = (st == ROLL) & (pt >= s.pp_rollf); st = torch.where(end, IDLE, st)
@@ -320,6 +323,9 @@ class SoulsSim:
         if s.v2:   # input reading: a heal or an attack started in front of the boss gets punished (souls bosses do this)
             greedy = ((s.p_state == HEAL) | (s.p_state == LIGHT) | (s.p_state == HEAVY)) & (s.p_t <= 2) & (dist < 4.5)
             ready = ready | (stalk & greedy & (s.b_t > 6) & (torch.rand(s.B, generator=s.g, device=s.dev) < s.bp_read))
+        if s.F["counter"]:   # v3: poking a boss that is walking in makes it answer straight away (most of the time)
+            ready = ready | (stalk & s.b_poked & (torch.rand(s.B, generator=s.g, device=s.dev) < 0.5 + 0.5 * s.bp_read))
+            s.b_poked = torch.zeros_like(s.b_poked)
         if s.F["ai"]:   # context-aware choice: a combo whose opener can reach the player; turn-around moves when the player is behind
             first = s.bp_combo[:, :, 0].clamp_min(0)                                   # (B, C)
             eff = s.bp_reach.gather(1, first) + 0.8 * s.bp_lunge.gather(1, first) + P_RAD
