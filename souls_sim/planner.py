@@ -107,7 +107,7 @@ def evaluate(net, n=256, seed=123, ids0=10**6, use_search=False, k=6, depth=4, d
 
 def train(a):
     torch.manual_seed(a.seed); torch.set_num_threads(a.threads); dev = a.device
-    ctrl = {"none": None, "mix": "mix"}[a.ctrl]
+    ctrl = {"none": None, "mix": "mix"}.get(a.ctrl, None if a.ctrl in ("none", "mix") else int(a.ctrl))
     sim = SoulsSim(a.envs, device=dev, seed=a.seed, difficulty=a.diff, rules=a.rules, ctrl_seed=None, prev_in=a.prev_in)
     sim.ctrl_kind = a.ctrl_kind; sim.ctrl_seed = ctrl; sim.reset(sim.ar); import souls_sim.sim as _S; _S.CTRL_KIND = a.ctrl_kind
     net = Planner(sim.obs().shape[1], a.hidden).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
@@ -188,11 +188,11 @@ def train(a):
                 stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
         steps += T * E; it += 1
         if it % a.eval_every == 0:
-            ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff, rules=a.rules, prev_in=a.prev_in, ctrl_seed="mix_test" if a.ctrl == "mix" else None)
+            ev_w, ev_d = evaluate(net, 256, device=dev, difficulty=a.diff, rules=a.rules, prev_in=a.prev_in, ctrl_seed="mix_test" if a.ctrl == "mix" else (None if a.ctrl == "none" else int(a.ctrl)))
             rec = dict(steps=steps, fights=fights_total, train_win=round(wins / max(1, fights), 3), heldout_win=ev_w, heldout_dmg=round(ev_d, 3),
                        sps=round(steps / (time.time() - t0)), min=round((time.time() - t0) / 60, 1), **{k: round(v, 3) for k, v in stats.items()})
             if it % (a.eval_every * 5) == 0:
-                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff, rules=a.rules, prev_in=a.prev_in, ctrl_seed="mix_test" if a.ctrl == "mix" else None)
+                rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff, rules=a.rules, prev_in=a.prev_in, ctrl_seed="mix_test" if a.ctrl == "mix" else (None if a.ctrl == "none" else int(a.ctrl)))
             print(json.dumps(rec), flush=True); wins = fights = 0
             if log: log.write(json.dumps(rec) + "\n"); log.flush()
             if a.out:

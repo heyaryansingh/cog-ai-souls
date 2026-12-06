@@ -2312,3 +2312,15 @@ Instinct 0.52, hybrid **0.43**. Planning *hurts* this network, even though it he
 
 ### New controls, attempt 1 (from scratch): negative
 A fresh random control scheme every fight (stick rotated by k·45°, maybe mirrored; buttons shuffled), training from scratch, 40M steps: held-out (unseen schemes) win rate 0.00-0.01, and damage never rises above the random level. With-prev-action arm crashed on an eval bug (fixed). Remapped controls on top of an unknown boss are too hard to discover from zero. Attempt 2 fine-tunes the boss-fighting prior instead, with and without seeing its last press and the movement it caused (new inputs start at zero weight).
+
+### New controls: what works and what doesn't (v2, from the 24M prior)
+
+| setting | result |
+|---|---|
+| zero-shot on a remapped scheme | 0.00 |
+| fresh full remap every fight (stick + buttons), from scratch, 40M steps | ~0.00 |
+| same, fine-tuned from the prior, with or without seeing its last press and the movement it caused, 10M steps | ~0.00 |
+| fresh **button** shuffle every fight, with or without last press, 10M steps | ~0.01 |
+| **one fixed** new button shuffle, fine-tuned | 0 → 0.50 by ~4.9M steps, **0.61** at 5.9M (prior on normal controls: 0.55) |
+
+**Reading.** The agent can relearn a new control scheme by RL. It takes about 5M steps (tens of thousands of fights), which is slow compared with a human's few minutes. It can't yet work out a fresh scheme inside a single fight. Every fight with a new scheme is a fight against an unknown boss *and* unknown buttons, and RL never gets enough signal from that to discover the in-context strategy ("try a button, see what it does"). The next thing to try is an explicit control-identification step: a few seconds of probing presses at the start of a fight, and a mapping inferred from (press → state change) that remaps the policy's intended actions. This mirrors the boss reader: a reader for the controls instead of a learned in-context skill.
