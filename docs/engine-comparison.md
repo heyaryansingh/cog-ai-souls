@@ -2470,3 +2470,7 @@ drinks 4.8 flasks/min (human 0.9). Video: videos/sim_v3_style.mp4 (3 fights, los
 - Note: earlier audits use greedy (argmax) actions; the style-prior agent with sampled actions looks the same as greedy
   (30% far, 1.2 rolls/strike, 0.46 attacks/strike, 12 hits taken/min), so the conclusions hold.
 Best setup stays: v3 at difficulty 0.8 + footage style prior (lam 0.03), checkpoint v4s_d08.pt.
+- Key check: the exact-boss planner (oracle sim-search, d0.8) also trades: 56% wins, 44% of damage during boss
+  wind-ups, 12.3 hits taken/min, 4.8 flasks/min. So trading is close to optimal under the current balance, not a
+  learning failure. With counter-hits on, the oracle (whose prior was trained without them) drops to 19% and still trades.
+  The remaining gap to humans is game balance (how much a boss hit costs vs a player hit, flasks), not cheese.
