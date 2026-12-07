@@ -2442,3 +2442,20 @@ Scripted privileged expert (reacts at a fixed lead): v2 20-27%; v3 5% (latency a
   per boss strike (human 0.5), 0.08 attacks per strike (human 0.63), and most fights run to the 300 s limit. Video excerpt:
   videos/sim_v3_kiting_excerpt.mp4. Cause: with a 0.1 s step and gamma 0.995 the time-out penalty is invisible, so
   avoiding damage beats committing. Next: a small per-step cost (v3 "clock", 1.2 over 300 s) in training.
+
+### Closing the kiting style (Dec 6-7)
+Fixes tried in order, each re-audited (instinct, held-out bosses; gap = mean |log ratio| to the human over 7 features):
+| change | win | far share | rolls/strike | attacks/strike | human gap |
+|---|---|---|---|---|---|
+| v3 first train (d1.0) | 0.06 | 0.73 | 1.61 | 0.06 | 1.59 |
+| + per-step clock cost | 0.16 | 0.67 | 1.69 | 0.10 | 1.32 |
+| + stamina refill delay, boss presses a distant player | 0.22 | 0.68 | 1.62 | 0.10 | 1.25 |
+| + win-first reward | 0.16 | 0.62 | 1.41 | 0.08 | 1.19 |
+| + boss swings step in 1-4 m, boss answers pokes (d0.8) | 0.25 | 0.57 | 2.20 | 0.36 | 0.80 |
+| + style prior from ER footage (piKL reward, lam 0.03) (d0.8) | 0.21 | 0.34 | 1.33 | 0.37 | 0.66 |
+| same + reader/planner (d0.8) | 0.27 | 0.17 | 1.06 | 0.56 | **0.43** |
+(human 0.49 rolls/strike, 0.63 attacks/strike; v2 cheese-era planner gap 0.31.)
+The bigger boss lunges plus poke counters make full difficulty very hard (instinct ~2% after 20M steps), so the latest
+numbers are at difficulty 0.8. Reader + planner on that setup, 32 held-out bosses x 8 fights: **0.32 vs 0.20 instinct**.
+Remaining un-human traits: it trades hits into boss wind-ups (45% of damage) and so takes 12.7 hits/min (human 1.8) and
+drinks 4.8 flasks/min (human 0.9). Video: videos/sim_v3_style.mp4 (3 fights, losses with boss HP left 68% -> 38% -> 19%).

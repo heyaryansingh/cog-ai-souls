@@ -30,14 +30,14 @@ def gyaw(th):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--ckpt", required=True); ap.add_argument("--agent", default="planner")
     ap.add_argument("--boss", type=int, default=1000003); ap.add_argument("--fights", type=int, default=2); ap.add_argument("--out", required=True)
-    ap.add_argument("--search", type=int, default=1); ap.add_argument("--rules", default="v2"); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default="")
+    ap.add_argument("--search", type=int, default=1); ap.add_argument("--rules", default="v2"); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default=""); ap.add_argument("--diff", type=float, default=1.0)
     a = ap.parse_args(); torch.manual_seed(a.seed)
     if a.agent in ("planner", "reader"):
         from souls_sim.planner import Planner; net = Planner(nobs(a.rules))
     else:
         from souls_sim.train_ppo import RecPolicy; net = RecPolicy(nobs())
     net.load_state_dict(torch.load(a.ckpt)); net.eval()
-    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules)
+    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules, difficulty=a.diff)
     if a.rules == "v3": sim.bp_arena[:] = 12.0     # the 3D replay arena is 12 m
     frames = []; info_now = {"txt": "", "txt2": ""}; last = {}
     lastpos = [None]
