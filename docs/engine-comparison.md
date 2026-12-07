@@ -2461,3 +2461,12 @@ Remaining un-human traits: it trades hits into boss wind-ups (45% of damage) and
 drinks 4.8 flasks/min (human 0.9). Video: videos/sim_v3_style.mp4 (3 fights, losses with boss HP left 68% -> 38% -> 19%).
 - Stronger style prior (lam 0.08, +10M steps): worse, not better. Instinct win 0.17, idle share 0.98 (the prior's
   "stand still" mass dominates), still 52% of damage during boss wind-ups, 10.9 hits/min. lam 0.03 stays the default.
+
+### Trading into wind-ups: two fixes that backfired (Dec 7)
+- Counter-hit damage (x1.5 when hit mid-attack): the agent stopped trading but went straight back to kiting
+  (78% far, 46% on the wall, 3.5 rolls per strike), 4-8% wins. Now opt-in (V3_OFF="").
+- Dodge-then-punish shaping (bonus for hits in the boss's openings and clean roll dodges, --punish 0.5), with or
+  without counter-hits: also kiting; the roll-dodge bonus rewards rolling away. Sampled play: 61% far, 2.4 rolls/strike.
+- Note: earlier audits use greedy (argmax) actions; the style-prior agent with sampled actions looks the same as greedy
+  (30% far, 1.2 rolls/strike, 0.46 attacks/strike, 12 hits taken/min), so the conclusions hold.
+Best setup stays: v3 at difficulty 0.8 + footage style prior (lam 0.03), checkpoint v4s_d08.pt.

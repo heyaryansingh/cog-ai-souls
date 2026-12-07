@@ -117,7 +117,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--mode", default="instinct"); ap.add_argument("--n", type=int, default=64)
     ap.add_argument("--fights", type=int, default=2); ap.add_argument("--ckpt", default="results/souls_sim/nowm_24M.pt")
     ap.add_argument("--rules", default="v2"); ap.add_argument("--particles", type=int, default=4); ap.add_argument("--ids0", type=int, default=10**6 + 500)
-    ap.add_argument("--threads", type=int, default=2); ap.add_argument("--diff", type=float, default=1.0); a = ap.parse_args(); torch.set_num_threads(a.threads)
+    ap.add_argument("--threads", type=int, default=2); ap.add_argument("--diff", type=float, default=1.0); ap.add_argument("--sample", action="store_true"); a = ap.parse_args(); torch.set_num_threads(a.threads)
     from souls_sim.planner import Planner, sim_search
     from souls_sim.reader import BossReader
     net = Planner(nobs(a.rules)); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
@@ -131,7 +131,7 @@ def main():
         sim.recorder = lambda s_: (reader.observe(s_), au.frame(s_))
         o = sim.obs(); hx = torch.zeros(n, 256); fin = torch.zeros(n, dtype=torch.bool)
         while not fin.all():
-            l, hx2 = net.belief(o, hx); act = net.heads(l)[0].argmax(1)
+            l, hx2 = net.belief(o, hx); lg = net.heads(l)[0]; act = torch.distributions.Categorical(logits=lg).sample() if a.sample else lg.argmax(1)
             if a.mode == "hybrid":
                 known = (reader.seen[ar, sim.b_move] > 0) & (sim.b_state == 1)
                 if known.any():
@@ -140,7 +140,7 @@ def main():
             hx = hx2; o, r, d, info = sim.step(act); wins += (info["win"] & ~fin).sum().item(); fin |= d
         frames += sim.t.sum().item()
     S = au.summary(round(wins / (n * a.fights), 3), au.c["frames"] / (n * a.fights) / FPS / 60)
-    print(json.dumps(dict(mode=a.mode, rules=a.rules, diff=a.diff, **S)))
+    print(json.dumps(dict(mode=a.mode, sample=a.sample, rules=a.rules, diff=a.diff, **S)))
 
 
 if __name__ == "__main__":
