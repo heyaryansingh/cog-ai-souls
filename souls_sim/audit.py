@@ -133,6 +133,7 @@ def main():
         while not fin.all():
             l, hx2 = net.belief(o, hx); lg = net.heads(l)[0]; act = torch.distributions.Categorical(logits=lg).sample() if a.sample else lg.argmax(1)
             if a.mode == "oracle": act = sim_search(net, sim, ar, o, hx, 6, 10)
+            if a.mode == "oracle_notrade": act = sim_search(net, sim, ar, o, hx, 6, 10, no_trade=True)
             if a.mode == "hybrid":
                 known = (reader.seen[ar, sim.b_move] > 0) & (sim.b_state == 1)
                 if known.any():

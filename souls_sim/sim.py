@@ -47,8 +47,8 @@ class SoulsSim:
                  difficulty=1.0, body="knight", rules="v1", prev_in=False):
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
-        import os; off = set(os.environ.get("V3_OFF", "counterhit").split(",")) if s.v3 else set()   # counter-hits are opt-in (V3_OFF="" turns them on)   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit")}
+        import os; off = set(os.environ.get("V3_OFF", "counterhit,balance").split(",")) if s.v3 else set()   # counter-hits are opt-in (V3_OFF="" turns them on)   # ablations of single v3 rules
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -386,6 +386,7 @@ class SoulsSim:
         blk = connect & ~iframe & guarding
         hit = connect & ~iframe & ~guarding
         dmg = s._mv("dmg") * (1 + 0.1 * ph2) * (1.35 if s.v2 else 1.0)
+        if s.F["balance"]: dmg = dmg * 1.5     # v3: ER-like stakes, a boss kills in 2-4 clean hits
         if s.F["counterhit"]:   # v3: getting hit mid-attack is a counter-hit (x1.5), as in souls games, so trading into wind-ups costs
             dmg = dmg * torch.where((s.p_state == LIGHT) | (s.p_state == HEAVY), 1.5, 1.0)
         s.p_st = torch.where(blk, s.p_st - dmg * 1.6, s.p_st)

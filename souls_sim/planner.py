@@ -15,7 +15,7 @@
 """
 import argparse, json, time
 import torch, torch.nn as nn, torch.nn.functional as F
-from souls_sim.sim import SoulsSim, NA, nobs, B_ATK
+from souls_sim.sim import SoulsSim, NA, NB, nobs, B_ATK
 
 NSEG = 5
 
@@ -63,12 +63,23 @@ class Planner(nn.Module):
 
 
 @torch.no_grad()
-def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0, ident_ctrl=False):
+def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0, ident_ctrl=False, no_trade=False):
     """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior
     for `horizon` steps (1 s), score by return + value, averaged over `particles` sampled bosses (from the belief or
     the reader). rtemp > 0 samples rollout actions with that temperature instead of greedy. Returns the best action."""
     from souls_sim.sim import clone_rep
-    l, h = net.belief(o[idx], hx[idx]); lg, _ = net.heads(l); top = lg.topk(k, 1).indices          # (n, k)
+    def _mask(lg_, sm):   # no_trade: never start an attack while the boss is winding up (test of whether trading pays)
+        if not no_trade: return lg_
+        from souls_sim.sim import B_ATK as _BA, SEG_HOLD as _SH
+        wind = (sm.b_state == _BA) & (sm.b_seg <= _SH); atk = torch.zeros(lg_.shape[1], dtype=torch.bool, device=lg_.device)
+        atk[2::NB] = True; atk[5::NB] = True
+        return lg_.masked_fill(wind[:, None] & atk[None], -1e9)
+    l, h = net.belief(o[idx], hx[idx]); lg, _ = net.heads(l)
+    if no_trade:
+        from souls_sim.sim import B_ATK as _BA, SEG_HOLD as _SH
+        w0 = ((sim.b_state == _BA) & (sim.b_seg <= _SH))[idx]; am = torch.zeros(lg.shape[1], dtype=torch.bool); am[2::NB] = True; am[5::NB] = True
+        lg = lg.masked_fill(w0[:, None] & am[None], -1e9)
+    top = lg.topk(k, 1).indices          # (n, k)
     kp = k * particles
     c = clone_rep(sim, idx, kp)
     if belief is not None:
@@ -80,7 +91,7 @@ def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, 
     G = torch.zeros(c.B, device=o.device); disc = 1.0; alive = torch.ones(c.B, device=o.device)
     for t in range(horizon):
         oo, r, d, _ = c.step(a); G = G + disc * r * alive; disc *= gamma; alive = alive * (1 - d.float())
-        ll, hh = net.belief(oo, hh); plg, v = net.heads(ll)
+        ll, hh = net.belief(oo, hh); plg, v = net.heads(ll); plg = _mask(plg, c)
         a = torch.distributions.Categorical(logits=plg / rtemp).sample() if rtemp > 0 else plg.argmax(1)
     G = G + disc * v * alive
     best = G.reshape(len(idx), k, particles).mean(2).argmax(1)

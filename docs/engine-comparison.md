@@ -2474,3 +2474,10 @@ Best setup stays: v3 at difficulty 0.8 + footage style prior (lam 0.03), checkpo
   wind-ups, 12.3 hits taken/min, 4.8 flasks/min. So trading is close to optimal under the current balance, not a
   learning failure. With counter-hits on, the oracle (whose prior was trained without them) drops to 19% and still trades.
   The remaining gap to humans is game balance (how much a boss hit costs vs a player hit, flasks), not cheese.
+- Correction (same day): the "trading" is mostly not trading. With boss hits x1.5 (opt-in "balance") the oracle drops
+  to 19% and still shows ~50% of damage "during wind-ups", and the same holds when the planner is forbidden to start
+  any attack during a wind-up (oracle_notrade). So that damage comes from attacks started earlier (while the boss walks
+  or recovers) that land as the boss starts its next move, often because the boss reads the attack and answers it
+  (input reading). The real gap to humans is choosing when to attack: openings left alone 63-79% (human 58%), attacks
+  per opening 0.2-0.4 (human 0.61), so most of its attacks are outside openings and get answered.
+  "balance" and "counterhit" are opt-in; defaults unchanged.
