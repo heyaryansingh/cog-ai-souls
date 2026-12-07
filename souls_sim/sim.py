@@ -322,7 +322,7 @@ class SoulsSim:
             s.b_far = torch.where(stalk & (dist > s.bp_pref + 2.5), s.b_far + 1, torch.zeros_like(s.b_far))
             ready = ready | (stalk & (s.b_far > 30) & (s.b_t > 6))
         if s.v2:   # input reading: a heal or an attack started in front of the boss gets punished (souls bosses do this)
-            greedy = ((s.p_state == HEAL) | (s.p_state == LIGHT) | (s.p_state == HEAVY)) & (s.p_t <= 2) & (dist < 4.5)
+            greedy = ((s.p_state == HEAL) | (s.p_state == LIGHT) | (s.p_state == HEAVY)) & (s.p_t <= (1 if s.v3 else 2)) & (dist < 4.5)   # v3: one read draw per press (was ~3)
             ready = ready | (stalk & greedy & (s.b_t > 6) & (torch.rand(s.B, generator=s.g, device=s.dev) < s.bp_read))
         if s.F["counter"]:   # v3: poking a boss that is walking in makes it answer straight away (most of the time)
             ready = ready | (stalk & s.b_poked & (torch.rand(s.B, generator=s.g, device=s.dev) < 0.5 + 0.5 * s.bp_read))
