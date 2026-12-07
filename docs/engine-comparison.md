@@ -2459,3 +2459,5 @@ The bigger boss lunges plus poke counters make full difficulty very hard (instin
 numbers are at difficulty 0.8. Reader + planner on that setup, 32 held-out bosses x 8 fights: **0.32 vs 0.20 instinct**.
 Remaining un-human traits: it trades hits into boss wind-ups (45% of damage) and so takes 12.7 hits/min (human 1.8) and
 drinks 4.8 flasks/min (human 0.9). Video: videos/sim_v3_style.mp4 (3 fights, losses with boss HP left 68% -> 38% -> 19%).
+- Stronger style prior (lam 0.08, +10M steps): worse, not better. Instinct win 0.17, idle share 0.98 (the prior's
+  "stand still" mass dominates), still 52% of damage during boss wind-ups, 10.9 hits/min. lam 0.03 stays the default.
