@@ -146,6 +146,12 @@ def train(a):
                 if a.simsearch <= 0: tm = torch.zeros(E, dtype=torch.bool, device=dev)
                 sb = style.bonus(sim, act) * a.style if style is not None else 0.0
                 o2, r, d, info = sim.step(act); r = r + sb
+                if a.punish > 0:   # dodge-then-punish shaping: hits landed in the boss's opening, and clean roll dodges
+                    from souls_sim.sim import B_ATK as _BA, B_STALK as _BS, SEG_REC as _SR, L as _L
+                    nxt = sim.bp_combo[sim.ar, sim.b_combo, (sim.b_ci + 1).clamp(max=_L - 1)]
+                    last = ~((sim.b_ci + 1 < _L) & (nxt >= 0))
+                    opening = ((sim.b_state == _BA) & (sim.b_seg == _SR) & last) | ((sim.b_state == _BS) & (sim.b_t < 20))
+                    r = r + a.punish * (info["hit_dealt"] * opening.float() + 0.3 * info["roll_dodge"])
                 TM.append(tm); O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
                 wins += int(info["win"].sum()); fights += int(d.sum()); fights_total += int(d.sum())
                 if d.any():
@@ -219,5 +225,5 @@ if __name__ == "__main__":
     ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
-    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())
