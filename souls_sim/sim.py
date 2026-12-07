@@ -48,7 +48,7 @@ class SoulsSim:
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
         import os; off = set(os.environ.get("V3_OFF", "counterhit,balance").split(",")) if s.v3 else set()   # counter-hits are opt-in (V3_OFF="" turns them on)   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance")}
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance", "openings")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -89,6 +89,7 @@ class SoulsSim:
         P["read"] = _u(g, (n,), 0.2, 0.8, dev)                        # v2: chance per decision to punish a greedy heal/attack start
         P["track"] = _u(g, (n, K), 0.05, 0.25, dev) * d                # turn rate (rad/frame) during wind-up
         # move 0 is a gap closer: long lunge, long reach, used from range
+        if getattr(s, "F", {}).get("openings"): P["rec"] = P["rec"] * 1.3 + 6   # v3: end-of-combo recovery 1-2 s, as in ER, so a punish fits after a human reaction
         if getattr(s, "F", {}).get("ai"): P["lunge"] = P["lunge"] * 1.2 + 1.0   # v3: swings step in 1-4 m, so a back-step alone does not clear them
         P["lunge"][:, 0] = _u(g, (n,), 4.0, 7.0, dev); P["wind"][:, 0] = _u(g, (n,), 18, 32, dev) / d; P["reach"][:, 0] = 2.5
         P["pose"] = torch.randn((n, K, 4, POSE), generator=g, device=dev)    # per-move animation: segment basis

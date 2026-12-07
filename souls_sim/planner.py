@@ -98,6 +98,25 @@ def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, 
     return top.gather(1, best[:, None]).squeeze(1)
 
 
+def opening_teacher(sim):
+    """Privileged training-only teacher for attack timing: inside a boss opening (end-of-combo recovery, idle time, posture
+    break) with time for a light attack to land after the input delay -> light attack; if it is reachable by walking first
+    -> step in. Elsewhere: no target (-1). The agent never sees this at test time."""
+    from souls_sim.sim import B_STALK as BS, B_BROKEN as BB, SEG_REC as SR, L as LL
+    nxt = sim.bp_combo[sim.ar, sim.b_combo, (sim.b_ci + 1).clamp(max=LL - 1)]
+    last = ~((sim.b_ci + 1 < LL) & (nxt >= 0))
+    rec_left = sim._mv("rec") - sim.b_segt
+    t_av = torch.where((sim.b_state == B_ATK) & (sim.b_seg == SR) & last, rec_left,
+           torch.where(sim.b_state == BB, 75 - sim.b_t, torch.full_like(rec_left, -1.0)))   # idle time is not an opening in v3: the boss reads attacks
+    need = 3 * sim.lat + sim.pp_lstart + sim.pp_lact
+    dist = (sim.b_pos - sim.p_pos).norm(dim=1); reach = sim.pp_reach + 0.9 - 0.2
+    free = (sim.p_state == 0) | (sim.p_state == 4)
+    hit_now = free & (t_av >= need) & (dist <= reach)
+    walk_t = (dist - reach).clamp_min(0) / (sim.pp_walk / 30)
+    step_in = free & ~hit_now & (t_av >= need + walk_t) & (dist <= reach + 2.5)
+    return torch.where(hit_now, 2, torch.where(step_in, NB, -1))
+
+
 def aux_targets(sim):
     o = sim.oracle(); atk = o["state"] == B_ATK
     seg = torch.where(atk, o["seg"], torch.full_like(o["seg"], 4))
@@ -141,7 +160,7 @@ def train(a):
     steps = 0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = fights = 0; fights_total = 0; best = -1; it = 0
     T, E, K = a.rollout, a.envs, a.unroll
     while steps < a.steps:
-        O, A, LP, V, R, D, TT, SG, AT, H0, TM = [], [], [], [], [], [], [], [], [], hx.clone(), []
+        O, A, LP, V, R, D, TT, SG, AT, H0, TM, OT = [], [], [], [], [], [], [], [], [], hx.clone(), [], []
         with torch.no_grad():
             for t in range(T):
                 tt, sg, at = aux_targets(sim)
@@ -155,6 +174,7 @@ def train(a):
                     act = torch.where(use, sa, dist.sample())
                 else: act = dist.sample()
                 if a.simsearch <= 0: tm = torch.zeros(E, dtype=torch.bool, device=dev)
+                ot = opening_teacher(sim) if a.open_bc > 0 else torch.full((E,), -1, device=dev)
                 sb = style.bonus(sim, act) * a.style if style is not None else 0.0
                 o2, r, d, info = sim.step(act); r = r + sb
                 if a.punish > 0:   # dodge-then-punish shaping: hits landed in the boss's opening, and clean roll dodges
@@ -163,14 +183,14 @@ def train(a):
                     last = ~((sim.b_ci + 1 < _L) & (nxt >= 0))
                     opening = ((sim.b_state == _BA) & (sim.b_seg == _SR) & last) | ((sim.b_state == _BS) & (sim.b_t < 20))
                     r = r + a.punish * (info["hit_dealt"] * opening.float() + 0.3 * info["roll_dodge"])
-                TM.append(tm); O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at)
+                TM.append(tm); O.append(o); A.append(act); LP.append(dist.log_prob(act)); V.append(v); R.append(r); D.append(d.float()); TT.append(tt); SG.append(sg); AT.append(at); OT.append(ot)
                 wins += int(info["win"].sum()); fights += int(d.sum()); fights_total += int(d.sum())
                 if d.any():
                     di = d.nonzero().squeeze(1); sim.reset(di); o2 = sim.obs()
                     if reader is not None: reader.reset_rows(di)
                 hx = hx2 * (1 - d.float())[:, None]; o = o2
             l, _ = net.belief(o, hx); _, nv = net.heads(l)
-        O, A, LP, V, R, D, TM = map(torch.stack, (O, A, LP, V, R, D, TM)); TT, SG, AT = map(torch.stack, (TT, SG, AT))
+        O, A, LP, V, R, D, TM = map(torch.stack, (O, A, LP, V, R, D, TM)); TT, SG, AT, OT = map(torch.stack, (TT, SG, AT, OT))
         adv = torch.zeros_like(R); last = torch.zeros(E, device=dev)
         for t in reversed(range(T)):
             nd = 1 - D[t]; delta = R[t] + a.gamma * nv * nd - V[t]; last = delta + a.gamma * a.lam * nd * last; adv[t] = last; nv = V[t]
@@ -209,6 +229,9 @@ def train(a):
                 tmm = TM[:, mb].float()
                 distil = -(lp * tmm).sum() / tmm.sum().clamp_min(1)          # imitate the simulator-planner's choices
                 loss = pg + vl - a.ent * ent.mean() + a.distil * distil + a.aux * (l_t + l_s) + a.wm * wm
+                if a.open_bc > 0:   # imitate the opening teacher only where it has a target
+                    otm = OT[:, mb]; om = otm >= 0
+                    if om.any(): loss = loss + a.open_bc * F.cross_entropy(lg[om], otm[om])
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
                 stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
         steps += T * E; it += 1
@@ -236,5 +259,5 @@ if __name__ == "__main__":
     ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
-    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--open_bc", type=float, default=0.0); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())
