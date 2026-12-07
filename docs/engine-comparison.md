@@ -2481,3 +2481,14 @@ Best setup stays: v3 at difficulty 0.8 + footage style prior (lam 0.03), checkpo
   (input reading). The real gap to humans is choosing when to attack: openings left alone 63-79% (human 58%), attacks
   per opening 0.2-0.4 (human 0.61), so most of its attacks are outside openings and get answered.
   "balance" and "counterhit" are opt-in; defaults unchanged.
+
+### Attack timing: ER-length openings + opening teacher (Dec 7, "v5")
+Diagnosis: end-of-combo recovery was 0.6-1.5 s; after a 0.2 s reaction and a ~0.33 s attack startup most openings could
+not be punished, so attacking in them rarely paid. v3 "openings": recovery x1.3 + 6 frames (~1-2 s, ER-like). Zero-shot
+this alone raised the style-prior agent from 0.23 to 0.34 (d0.8). A privileged training-only teacher (`opening_teacher`,
+--open_bc 0.5: light attack inside an opening when it can land after the input delay, step in when reachable) plus
+10M steps at d0.8 (full difficulty still ~5% after 15M more).
+- 32 held-out bosses x 8 fights, d0.8: **reader + planner 0.45 vs instinct 0.31** (previous best 0.32 vs 0.20).
+- Audit (reader + planner): openings left alone 59% (human 58%), attacks/opening 0.43 (0.61), rolls/strike 0.81 (0.49),
+  attacks/strike 0.79 (0.63), punish delay 0.4 s (1.0), 11% of time far, 7% on the wall. **Human gap 0.35** (prev 0.43;
+  cheese-era v2 0.31). Still 13 hits taken/min (human 1.8) and 5 flasks/min.
