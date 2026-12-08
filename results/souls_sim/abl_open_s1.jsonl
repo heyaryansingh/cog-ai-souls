@@ -1,0 +1,10 @@
+{"steps": 655360, "fights": 1211, "train_win": 0.314, "heldout_win": 0.296875, "heldout_dmg": 0.703, "sps": 3102, "min": 3.5, "pg": -0.002, "vl": 0.743, "tta": 0.06, "seg": 0.065, "wm": 1.46}
+{"steps": 1310720, "fights": 2848, "train_win": 0.316, "heldout_win": 0.28125, "heldout_dmg": 0.711, "sps": 3074, "min": 7.1, "pg": -0.0, "vl": 0.966, "tta": 0.056, "seg": 0.063, "wm": 1.734}
+{"steps": 1966080, "fights": 4540, "train_win": 0.3, "heldout_win": 0.25390625, "heldout_dmg": 0.713, "sps": 3018, "min": 10.9, "pg": 0.002, "vl": 0.986, "tta": 0.061, "seg": 0.072, "wm": 1.83}
+{"steps": 2621440, "fights": 5959, "train_win": 0.357, "heldout_win": 0.26953125, "heldout_dmg": 0.723, "sps": 2999, "min": 14.6, "pg": -0.002, "vl": 0.853, "tta": 0.06, "seg": 0.068, "wm": 1.705}
+{"steps": 3276800, "fights": 7351, "train_win": 0.342, "heldout_win": 0.36328125, "heldout_dmg": 0.764, "sps": 2982, "min": 18.3, "pg": -0.002, "vl": 1.037, "tta": 0.059, "seg": 0.056, "wm": 1.844, "heldout_win_search": 0.234375, "heldout_dmg_search": 0.6853902339935303}
+{"steps": 3932160, "fights": 8955, "train_win": 0.323, "heldout_win": 0.35546875, "heldout_dmg": 0.732, "sps": 2571, "min": 25.5, "pg": -0.001, "vl": 1.122, "tta": 0.058, "seg": 0.053, "wm": 1.992}
+{"steps": 4587520, "fights": 10716, "train_win": 0.328, "heldout_win": 0.31640625, "heldout_dmg": 0.727, "sps": 2655, "min": 28.8, "pg": 0.001, "vl": 1.277, "tta": 0.062, "seg": 0.062, "wm": 1.982}
+{"steps": 5242880, "fights": 12315, "train_win": 0.356, "heldout_win": 0.3125, "heldout_dmg": 0.728, "sps": 2746, "min": 31.8, "pg": 0.0, "vl": 0.978, "tta": 0.062, "seg": 0.051, "wm": 1.679}
+{"steps": 5898240, "fights": 13917, "train_win": 0.301, "heldout_win": 0.3359375, "heldout_dmg": 0.745, "sps": 2819, "min": 34.9, "pg": -0.0, "vl": 1.015, "tta": 0.055, "seg": 0.066, "wm": 1.878}
+{"steps": 6553600, "fights": 15443, "train_win": 0.368, "heldout_win": 0.33203125, "heldout_dmg": 0.743, "sps": 2879, "min": 37.9, "pg": -0.0, "vl": 1.058, "tta": 0.054, "seg": 0.052, "wm": 1.866, "heldout_win_search": 0.2421875, "heldout_dmg_search": 0.7151169776916504}

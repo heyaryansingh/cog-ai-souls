@@ -1,0 +1,9 @@
+{"mode": "hybrid", "fight": 1, "win": 0.667, "seen_moves": 4.29, "combos": 4.6}
+{"mode": "hybrid", "fight": 2, "win": 0.542, "seen_moves": 4.75, "combos": 5.48}
+{"mode": "hybrid", "fight": 3, "win": 0.542, "seen_moves": 4.83, "combos": 6.06}
+{"mode": "hybrid", "fight": 4, "win": 0.625, "seen_moves": 4.85, "combos": 6.65}
+{"mode": "hybrid", "fight": 5, "win": 0.583, "seen_moves": 4.88, "combos": 7.0}
+{"mode": "hybrid", "fight": 6, "win": 0.646, "seen_moves": 4.9, "combos": 7.25}
+{"mode": "hybrid", "fight": 7, "win": 0.562, "seen_moves": 4.92, "combos": 7.5}
+{"mode": "hybrid", "fight": 8, "win": 0.5, "seen_moves": 4.92, "combos": 7.77}
+{"mode": "hybrid", "per_fight": [0.667, 0.542, 0.542, 0.625, 0.583, 0.646, 0.562, 0.5], "mean": 0.583}

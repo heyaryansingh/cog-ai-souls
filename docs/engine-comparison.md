@@ -2492,3 +2492,22 @@ this alone raised the style-prior agent from 0.23 to 0.34 (d0.8). A privileged t
 - Audit (reader + planner): openings left alone 59% (human 58%), attacks/opening 0.43 (0.61), rolls/strike 0.81 (0.49),
   attacks/strike 0.79 (0.63), punish delay 0.4 s (1.0), 11% of time far, 7% on the wall. **Human gap 0.35** (prev 0.43;
   cheese-era v2 0.31). Still 13 hits taken/min (human 1.8) and 5 flasks/min.
+
+### Review-driven ablation of v5 (Dec 8)
+Fixes first: the input read drew its chance every frame for the first 3 frames of a press (~3 draws per attack); now one
+draw per press (v3 only). Then 2x2: v3+openings with and without the opening teacher (--open_bc 0 vs 0.5), 2 seeds each,
+from the same style-prior start, ~7M steps each (container restart; the ~7M checkpoints are compared). Evaluation: 48
+fresh held-out bosses (ids 1002000+) x 8 fights, per-boss win rate, 95% bootstrap CI over bosses, seeds averaged
+(`scripts/souls_stats.py`, dumps in results/stats/).
+| | instinct | reader + planner | planner gain (paired) |
+|---|---|---|---|
+| openings, no teacher | 0.46 [0.36, 0.56] | 0.52 [0.43, 0.62] | +0.06 [0.02, 0.11] |
+| openings + teacher | 0.46 [0.36, 0.56] | 0.54 [0.45, 0.64] | +0.09 [0.05, 0.12] |
+| teacher effect (paired) | -0.00 [-0.04, 0.04] | +0.02 [-0.02, 0.06] | |
+- The v5 gain came from the longer, ER-like openings, not the privileged teacher, which adds nothing measurable. So the
+  teacher is dropped (this also removes the concern that it reads the true combo table).
+- The reader + planner gain is real but small (+6-9 points, CI excludes 0).
+- No learning across fights: late-half minus early-half win rate is -0.08 to +0.10 per run, CIs straddle 0; median
+  deaths before the first win 0-1, never won 6-25% of bosses. The planner's advantage is there from fight 1 (its read
+  fills within the first fight), not built up over attempts. The earlier "0.75 -> 1.00" curve (v2) does not carry over.
+- Absolute numbers are higher than the v5 report (0.31 / 0.45) because of the read fix and a different boss set.
