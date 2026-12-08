@@ -2511,3 +2511,13 @@ fresh held-out bosses (ids 1002000+) x 8 fights, per-boss win rate, 95% bootstra
   deaths before the first win 0-1, never won 6-25% of bosses. The planner's advantage is there from fight 1 (its read
   fills within the first fight), not built up over attempts. The earlier "0.75 -> 1.00" curve (v2) does not carry over.
 - Absolute numbers are higher than the v5 report (0.31 / 0.45) because of the read fix and a different boss set.
+
+### ER-length fights (Dec 8)
+Review note: fights last ~40 s vs 2-4 min in Elden Ring, and the agent takes 13 hits/min (human 1.8). Boss HP x3
+("longfight", HP_X): the openings agent wins 0% zero-shot and still 0% after 15M steps. Curriculum: HP x1.5 for 8M
+steps -> 9-11% held-out (was 47% at x1), then x2 -> 3-4%. Audit at x1.5: hits taken 2.9/min (close to human 1.8), but
+it is back to kiting (73% of time far, 46% on the wall, 3.4 rolls per strike, 0.21 attacks per strike).
+Reading: the agent has two modes, aggressive (wins short fights, takes ~7-13 hits/min) and evasive (takes human-like
+2-3 hits/min but deals too little damage). It has not learned the human combination of both (dodge late, punish
+openings), and a longer fight exposes that. This is the clearest statement of the remaining gap to humans.
+"longfight" is opt-in (defaults unchanged).
