@@ -48,7 +48,7 @@ class SoulsSim:
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
         import os; off = set(os.environ.get("V3_OFF", "counterhit,balance").split(",")) if s.v3 else set()   # counter-hits are opt-in (V3_OFF="" turns them on)   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance", "openings")}
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance", "openings", "longfight")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -103,7 +103,7 @@ class SoulsSim:
         P["walk"] = _u(g, (n,), 1.6, 3.0, dev) * d ** 0.5
         P["think"] = _u(g, (n,), 8, 40, dev) / d                     # idle frames between combos
         P["pref"] = _u(g, (n,), 2.0, 3.5, dev)                        # preferred stalking distance
-        P["hp"] = _u(g, (n,), 700, 1200, dev)
+        P["hp"] = _u(g, (n,), 700, 1200, dev) * (3.0 if getattr(s, "F", {}).get("longfight") else 1.0)   # v3: ER-length fights (2-4 min)
         P["stance"] = _u(g, (n,), 90, 160, dev) * (2.5 if getattr(s, "F", {}).get("stance") else 1.0)
         P["arena"] = _u(g, (n,), 9.0, 15.0, dev) if getattr(s, "F", {}).get("arena") else torch.full((n,), ARENA_R, device=dev)
         return P
