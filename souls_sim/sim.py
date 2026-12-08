@@ -389,7 +389,7 @@ class SoulsSim:
         dmg = s._mv("dmg") * (1 + 0.1 * ph2) * (1.35 if s.v2 else 1.0)
         if s.F["balance"]: dmg = dmg * 1.5     # v3: ER-like stakes, a boss kills in 2-4 clean hits
         if s.F["counterhit"]:   # v3: getting hit mid-attack is a counter-hit (x1.5), as in souls games, so trading into wind-ups costs
-            dmg = dmg * torch.where((s.p_state == LIGHT) | (s.p_state == HEAVY), 1.5, 1.0)
+            dmg = dmg * torch.where((s.p_state == LIGHT) | (s.p_state == HEAVY), float(__import__("os").environ.get("COUNTER_X", "1.5")), 1.0)
         s.p_st = torch.where(blk, s.p_st - dmg * 1.6, s.p_st)
         gbreak = blk & (s.p_st <= 0)
         s.p_hp = s.p_hp - torch.where(blk, dmg * 0.15, 0.0) - torch.where(hit, dmg, 0.0)

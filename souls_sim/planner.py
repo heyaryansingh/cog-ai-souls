@@ -114,7 +114,15 @@ def opening_teacher(sim):
     hit_now = free & (t_av >= need) & (dist <= reach)
     walk_t = (dist - reach).clamp_min(0) / (sim.pp_walk / 30)
     step_in = free & ~hit_now & (t_av >= need + walk_t) & (dist <= reach + 2.5)
-    return torch.where(hit_now, 2, torch.where(step_in, NB, -1))
+    out = torch.where(hit_now, 2, torch.where(step_in, NB, -1))
+    if getattr(sim, "_dodge_teacher", False):   # late roll: press so the i-frames (after the input delay) cover the strike
+        o = sim.oracle(); from souls_sim.sim import SEG_HOLD as SH
+        tta = o["t_to_active"]; reach = sim._mv("reach") + sim._mv("lunge") + 0.8
+        lead = 3 * sim.lat + sim.pp_i0 + 3
+        threat = (sim.b_state == B_ATK) & (sim.b_seg <= SH) & (dist < reach + 0.5)
+        ok = free & threat & (tta <= lead + 6) & (tta >= lead - 3) & (sim.p_st > 0)
+        out = torch.where(ok, 3 * NB + 1, torch.where(free & threat & (tta > lead + 6), torch.where(out == 2, -1, out), out))   # sideways roll; no attack starts into a wind-up
+    return out
 
 
 def aux_targets(sim):
@@ -174,7 +182,7 @@ def train(a):
                     act = torch.where(use, sa, dist.sample())
                 else: act = dist.sample()
                 if a.simsearch <= 0: tm = torch.zeros(E, dtype=torch.bool, device=dev)
-                ot = opening_teacher(sim) if a.open_bc > 0 else torch.full((E,), -1, device=dev)
+                sim._dodge_teacher = a.dodge_bc; ot = opening_teacher(sim) if a.open_bc > 0 else torch.full((E,), -1, device=dev)
                 sb = style.bonus(sim, act) * a.style if style is not None else 0.0
                 o2, r, d, info = sim.step(act); r = r + sb
                 if a.punish > 0:   # dodge-then-punish shaping: hits landed in the boss's opening, and clean roll dodges
@@ -229,9 +237,9 @@ def train(a):
                 tmm = TM[:, mb].float()
                 distil = -(lp * tmm).sum() / tmm.sum().clamp_min(1)          # imitate the simulator-planner's choices
                 loss = pg + vl - a.ent * ent.mean() + a.distil * distil + a.aux * (l_t + l_s) + a.wm * wm
-                if a.open_bc > 0:   # imitate the opening teacher only where it has a target
-                    otm = OT[:, mb]; om = otm >= 0
-                    if om.any(): loss = loss + a.open_bc * F.cross_entropy(lg[om], otm[om])
+                if a.open_bc > 0:   # imitate the opening teacher only where it has a target (annealed to 0 with --anneal)
+                    otm = OT[:, mb]; om = otm >= 0; bcw = a.open_bc * (max(0.0, 1 - steps / (0.6 * a.steps)) if a.anneal else 1.0)
+                    if om.any() and bcw > 0: loss = loss + bcw * F.cross_entropy(lg[om], otm[om])
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(), 0.5); opt.step()
                 stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
         steps += T * E; it += 1
@@ -259,5 +267,5 @@ if __name__ == "__main__":
     ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
-    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--open_bc", type=float, default=0.0); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--open_bc", type=float, default=0.0); ap.add_argument("--dodge_bc", action="store_true"); ap.add_argument("--anneal", action="store_true"); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())
