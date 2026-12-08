@@ -103,7 +103,7 @@ class SoulsSim:
         P["walk"] = _u(g, (n,), 1.6, 3.0, dev) * d ** 0.5
         P["think"] = _u(g, (n,), 8, 40, dev) / d                     # idle frames between combos
         P["pref"] = _u(g, (n,), 2.0, 3.5, dev)                        # preferred stalking distance
-        P["hp"] = _u(g, (n,), 700, 1200, dev) * (3.0 if getattr(s, "F", {}).get("longfight") else 1.0)   # v3: ER-length fights (2-4 min)
+        P["hp"] = _u(g, (n,), 700, 1200, dev) * (float(__import__("os").environ.get("HP_X", "3")) if getattr(s, "F", {}).get("longfight") else 1.0)   # v3: ER-length fights (2-4 min)
         P["stance"] = _u(g, (n,), 90, 160, dev) * (2.5 if getattr(s, "F", {}).get("stance") else 1.0)
         P["arena"] = _u(g, (n,), 9.0, 15.0, dev) if getattr(s, "F", {}).get("arena") else torch.full((n,), ARENA_R, device=dev)
         return P
