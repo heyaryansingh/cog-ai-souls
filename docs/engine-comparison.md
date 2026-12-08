@@ -2539,3 +2539,9 @@ vs 1 light, 70 of ~106 hits mid-heavy), but hits taken fell 13.1 -> 9.8/min and 
 (more rolls: 1.29 per strike). No learning across fights in any arm.
 Root cause of heavy-only play: heavy posture damage was 4.2x a light's (38 x 70/40 vs 16) for 1.75x the damage, so heavies
 feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light's (ER-like).
+
+### Dec 8: poise arms, trace review, roll-spam stall found and fixed
+- Poise rule (heavy posture ~2x a light, as in ER) arms, 20M steps from h_counter. Instinct on 48 held-out bosses (poise rules): p_both 0.42, p_counter_s1 0.39, p_counter_s2 0.36, p_plain 0.36. Hybrid (reader+planner) partial (6 of 8 fights before a time limit): ~0.60 for p_both / p_counter arms. Full rerun with h_counter baseline on poise rules in progress.
+- Trace review (16 bosses, instinct): play style changed as intended. Lights now outnumber heavies (p_both 1626 lights vs 1025 heavies; h_counter was 339 vs 1543), and hits taken fell from 16.7/min to 3.0/min.
+- New cheese found: 7 of 16 p_both fights ended at the 300 s timer. The agent rolls continuously at 0 stamina for minutes, kiting at 7-9 m, and mashes heal with no flasks left. Two causes: (1) the stamina-regen delay counted from the start of a roll, so it expired during the roll and stamina refilled immediately; (2) the reward made a timeout (-6 - clock) slightly cheaper than dying (-6 - HP cost), so once a fight looked lost, stalling paid.
+- Fix: the 0.5 s regen delay now counts from the end of a roll or attack (as in ER), so a zero-stamina roller gets a ~0.6 s vulnerable gap every cycle; a timeout now costs 10, more than dying. Fine-tuning 4 arms (10M steps) on the fixed rules.

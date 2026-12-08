@@ -217,8 +217,9 @@ class SoulsSim:
         newly = (win | lose | tout) & ~s.done
         r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.09 * (hp0 - s.p_hp) + 5.0 * (win & newly) - 4.0 * ((lose | tout) & newly)
         if s.F["clock"]:   # v3 training reward: winning matters more than staying unhurt (taking a hit costs less, the result more)
-            r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.04 * (hp0 - s.p_hp) + 10.0 * (win & newly) - 6.0 * ((lose | tout) & newly)
+            r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.04 * (hp0 - s.p_hp) + 10.0 * (win & newly) - 6.0 * (lose & newly) - 10.0 * (tout & newly)
         if s.F["clock"]: r = r - 0.008 * (~s.done).float()      # v3 training signal: a fight has to be won, stalling costs (2.4 over 300 s)
+        # (timeout costs 10, more than dying (6 + hp loss): stalling to the timer is never better than fighting)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
                     **ev)
@@ -235,6 +236,7 @@ class SoulsSim:
         regen = torch.where(st == IDLE, 1.6, torch.where(st == GUARD, 0.5, 0.0)) * (s.b_since * 0 + 1)
         if s.F["stam"]: regen = regen * (s.p_spent >= 15)      # v3: stamina only refills 0.5 s after the last roll/attack (as in ER)
         s.p_spent = s.p_spent + 1
+        if s.F["stam"]: s.p_spent = torch.where((st == ROLL) | (st == LIGHT) | (st == HEAVY), 0.0, s.p_spent)   # the 0.5 s delay counts from the END of the roll/attack (fix: roll-spam at 0 stamina)
         s.p_st = (s.p_st + regen).clamp(max=100.0)
         # new actions (buffered only on the agent's decision frame: btn==0 on the other frames)
         can = free & (s.p_st > 0)
