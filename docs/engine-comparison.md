@@ -2521,3 +2521,21 @@ Reading: the agent has two modes, aggressive (wins short fights, takes ~7-13 hit
 2-3 hits/min but deals too little damage). It has not learned the human combination of both (dodge late, punish
 openings), and a longer fight exposes that. This is the clearest statement of the remaining gap to humans.
 "longfight" is opt-in (defaults unchanged).
+
+### Fight review + hard training (Dec 8)
+Frame-by-frame logs of 16 fights (reader + planner, openings agent): 146 heavy attacks vs 11 lights; 77 of 128 hits taken
+landed during its own heavy; early rolls (0.7-0.8 s) ending just before the strike; rolls on 0 stamina; drinking next
+to the boss (14 hits mid-drink); a press almost every 0.1 s (acts like perfect input buffering).
+Four arms, 25M steps each from the same start, eval on default v3 rules, 48 fresh bosses x 8 fights, 95% CI over bosses:
+| arm | instinct | reader + planner | vs start (planner, paired) |
+|---|---|---|---|
+| start (openings agent) | 0.47 [0.37, 0.58] | 0.54 [0.45, 0.64] | |
+| plain longer training | 0.46 | 0.57 [0.46, 0.67] | +0.03 [-0.03, 0.08] |
+| trained with counter damage x1.25 | 0.52 | **0.62 [0.53, 0.70]** | **+0.08 [0.01, 0.14]** |
+| late-dodge + punish teacher (annealed) | 0.46 | 0.60 [0.50, 0.69] | +0.06 [0.00, 0.11] |
+| both | 0.52 | 0.61 [0.51, 0.71] | +0.07 [0.02, 0.12] |
+Training under counter damage gives the best agent even when tested without it. Re-review: style unchanged (157 heavies
+vs 1 light, 70 of ~106 hits mid-heavy), but hits taken fell 13.1 -> 9.8/min and time on the wall 7% -> 2%; human gap 0.45
+(more rolls: 1.29 per strike). No learning across fights in any arm.
+Root cause of heavy-only play: heavy posture damage was 4.2x a light's (38 x 70/40 vs 16) for 1.75x the damage, so heavies
+feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light's (ER-like).

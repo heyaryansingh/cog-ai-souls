@@ -48,7 +48,7 @@ class SoulsSim:
         s.B, s.dev = B, torch.device(device); s.g = torch.Generator(device=s.dev); s.g.manual_seed(seed)
         s.tmax = int(tmax_s * FPS); s.diff = difficulty; s.v2 = rules in ("v2", "v3"); s.v3 = rules == "v3"; s.prev_in = prev_in
         import os; off = set(os.environ.get("V3_OFF", "counterhit,balance,longfight").split(",")) if s.v3 else set()   # counter-hits are opt-in (V3_OFF="" turns them on)   # ablations of single v3 rules
-        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance", "openings", "longfight")}
+        s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance", "openings", "longfight", "poise")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
@@ -272,7 +272,8 @@ class SoulsSim:
         facing_ok = s._wrap(lock_yaw - s.p_yaw).abs() < 0.9 if s.F["face"] else torch.ones_like(dist, dtype=torch.bool)
         # attacks land
         for kind, start, act, rec, dmg, stn in ((LIGHT, s.pp_lstart, s.pp_lact, s.pp_lrec, s.pp_ldmg, 16.0),
-                                                 (HEAVY, s.pp_hstart, s.pp_hact, s.pp_hrec, s.pp_hdmg, 38.0)):
+                                                 (HEAVY, s.pp_hstart, s.pp_hact, s.pp_hrec, s.pp_hdmg, 18.0 if s.F["poise"] else 38.0)   # v3 poise: heavy ~2x a light's posture damage (was 4x)
+                                                ):
             ins = st == kind
             active = ins & (pt >= start) & (pt < start + act) & ~s.p_hit
             inreach = dist < s.pp_reach + B_RAD
