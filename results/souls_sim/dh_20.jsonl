@@ -1,0 +1,2 @@
+{"steps": 655360, "fights": 3902, "train_win": 0.006, "heldout_win": 0.0, "heldout_dmg": 0.323, "sps": 6665, "min": 1.6, "pg": 0.004, "vl": 0.719, "tta": 0.159, "seg": 0.362, "wm": 1.605}
+{"steps": 1310720, "fights": 7627, "train_win": 0.008, "heldout_win": 0.0078125, "heldout_dmg": 0.319, "sps": 6390, "min": 3.4, "pg": 0.001, "vl": 0.507, "tta": 0.135, "seg": 0.35, "wm": 1.533}
