@@ -2592,3 +2592,8 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
   instinct: read rolled 0.45, hit 0.39, 6 wins; base rolled 0.38, hit 0.40, 4 wins.
   hybrid: read (no hand reflex) rolled 0.46, hit 0.30, punish 0.34, 21 wins; base WITH the hand reflex rolled 0.45, hit 0.29, 12 wins.
   The reader-conditioned policy matches the hand-written dodge reflex on dodging without it, and wins 21 vs 12 of 48 with the planner. Hits taken mid-heavy: 0 (base hybrid 4; was 94 in dr_base).
+
+### Dec 9: course-methods audit (Aryan: use the Cognitive AI course fully)
+- Mapping table added to the review doc (https://claude.ai/artifact/EjHoNj2xvPLoqnb6oCSE1X).
+- Bug found by the audit: the reader marks a move "seen" on its first frame, so on a move's first appearance the reader features (and the planner's imagined boss) used a wind-up length of 0-1 frames. "Known" now means a completed wind-up was observed (sim.read_feats and reader.apply).
+- Folded in Griffiths & Tenenbaum (2006) optimal prediction: READ_BAYES=1 adds E[time to hit | time elapsed] and its SD, from a population prior over boss timings (4096 bosses at the current difficulty; the overhypothesis) sharpened by this boss's read timings. Accuracy vs true time-to-hit (random play, diff 0.7): read moves MAE 1.4 frames, unseen moves 8.5 (old read feature 1.9 / 20.3; the policy's own aux estimate ~8).
