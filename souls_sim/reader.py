@@ -78,7 +78,7 @@ class BossReader:
         truth: the original sim, used only for the geometry of moves already seen (visible on first sight)."""
         P = c._boss_params(c.B, c.g)                              # prior draws for everything unknown
         rows = torch.as_tensor(idx).repeat_interleave(k)
-        seen = s.seen[rows] > 0
+        seen = s.wind[rows] > 0     # timing known only after a completed wind-up (seen counts the move from its first frame)
         def put(name, est):
             getattr(c, "bp_" + name).copy_(torch.where(seen, est, P[name]))
         put("wind", s.wind[rows].clamp_min(1)); put("act", s.act[rows].clamp_min(1))

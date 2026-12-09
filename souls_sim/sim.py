@@ -58,6 +58,8 @@ class SoulsSim:
         s.rd = None; s.keep_reader = False
         if s.read_obs:
             from souls_sim.reader import BossReader; s.rd = BossReader(B, dev=device)
+        s.read_bayes = s.read_obs and os.environ.get("READ_BAYES", "0") == "1"   # + Bayesian time-to-hit (Griffiths & Tenenbaum 2006 optimal prediction)
+        s._gt = None
         s.reset_all()
 
     # ------------------------------------------------------------------ procedural content
@@ -484,12 +486,47 @@ class SoulsSim:
         time to the hit. Zeros when the boss is not attacking or the move is new. Clones (search) keep a frozen copy."""
         if s.rd is not None:
             s.r_seen, s.r_wind, s.r_hmin, s.r_hmax = s.rd.seen.clone(), s.rd.wind.clone(), s.rd.holdmin.clone(), s.rd.holdmax.clone()
-        m = s.b_move; atk = (s.b_state == B_ATK); seen = s.r_seen[s.ar, m]; known = atk & (seen > 0)
-        w = s.r_wind[s.ar, m]; hmin = s.r_hmin[s.ar, m]; hmin = torch.where(hmin < 1e8, hmin, torch.zeros_like(hmin)); hmax = s.r_hmax[s.ar, m]
+        m = s.b_move; atk = (s.b_state == B_ATK); seen = s.r_seen[s.ar, m]
+        w = s.r_wind[s.ar, m]; known = atk & (w > 0)   # a completed wind-up of this move has been seen (the reader counts a move as seen when it starts)
+        hmin = s.r_hmin[s.ar, m]; hmin = torch.where(hmin < 1e8, hmin, torch.zeros_like(hmin)); hmax = s.r_hmax[s.ar, m]
         el = s.b_segt
         tta = torch.where(s.b_seg == SEG_WIND, w - el + hmin, torch.where(s.b_seg == SEG_HOLD, hmin - el, torch.zeros_like(el)))
         f = torch.stack([known.float(), (seen.clamp(max=5) / 5), w / 30, hmin / 30, hmax / 30, el / 30, tta.clamp(-30, 60) / 30], 1)
-        return f * known.float()[:, None]
+        f = f * known.float()[:, None]
+        if s.read_bayes: f = torch.cat([f, s.bayes_tta(known, w, hmin)], 1)
+        return f
+
+    def _gt_tables(s):
+        """Population prior over wind-up and delayed-release lengths (from many bosses drawn at this difficulty: what a
+        player knows about bosses in general), tabulated as conditional predictions given the time already elapsed:
+        E[T - t | T > t] and its spread (Griffiths & Tenenbaum 2006, 'optimal predictions in everyday cognition')."""
+        g = torch.Generator(device=s.dev); g.manual_seed(1234)
+        P = s._boss_params(4096, g); W = P["wind"].flatten(); H = P["hold"].flatten()
+        def cond(X, tmax=90):
+            m, sd = [], []
+            for t in range(tmax):
+                r = X[X > t] - t
+                if len(r) < 20: r = torch.zeros(1, device=s.dev)
+                m.append(float(r.mean())); sd.append(float(r.std()) if len(r) > 1 else 0.0)
+            return torch.tensor(m, device=s.dev), torch.tensor(sd, device=s.dev)
+        Wm, Ws = cond(W); Hm, Hs = cond(H)
+        s._gt = dict(Wm=Wm, Ws=Ws, Hm=Hm, Hs=Hs, H0=float(H.mean()), H0s=float(H.std()))
+
+    def bayes_tta(s, known, w, hmin):
+        """Posterior-predictive time until the swing lands, for every attack (also a move never seen before):
+        prior from the boss population, conditioned on the time elapsed, sharpened by this boss's read timings."""
+        if s._gt is None: s._gt_tables()
+        G = s._gt; el = s.b_segt; ei = el.long().clamp(0, 89); atk = s.b_state == B_ATK
+        hk = hmin * 1.0                                      # read hold of this move (fixed +-10%)
+        # wind-up segment: remaining wind + hold
+        wr_m = torch.where(known, (w - el).clamp_min(0), G["Wm"][ei]); wr_s = torch.where(known, torch.full_like(el, 1.0), G["Ws"][ei])
+        h_m = torch.where(known, hk, torch.full_like(el, G["H0"])); h_s = torch.where(known, 0.06 * hk + 0.5, torch.full_like(el, G["H0s"]))
+        # held segment: remaining hold given it has lasted el already
+        hr_m = torch.where(known, (hk - el).clamp_min(0), G["Hm"][ei]); hr_s = torch.where(known, 0.06 * hk + 0.5, G["Hs"][ei])
+        m = torch.where(s.b_seg == SEG_WIND, wr_m + h_m, torch.where(s.b_seg == SEG_HOLD, hr_m, torch.zeros_like(el)))
+        sd = torch.where(s.b_seg == SEG_WIND, (wr_s ** 2 + h_s ** 2).sqrt(), torch.where(s.b_seg == SEG_HOLD, hr_s, torch.zeros_like(el)))
+        on = (atk & (s.b_seg <= SEG_HOLD)).float()
+        return torch.stack([m.clamp(0, 60) / 30 * on, sd.clamp(0, 30) / 30 * on], 1)
 
     def oracle(s):
         """Privileged boss state for analysis and auxiliary targets only (never the agent's input)."""
