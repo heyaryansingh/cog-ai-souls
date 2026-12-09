@@ -839,6 +839,7 @@ func update_camera():
     var away := (p_pos - b_pos); away.y = 0
     if away.length() < 0.1: away = Vector3(0, 0, 1)
     away = away.normalized()
+    if rp_path != "": away = away.rotated(Vector3.UP, deg_to_rad(35))   # replay: three-quarter view so rolls read sideways against the boss
     var target := cam.position
     # pull back along the lock-on line as far as the courtyard allows (up to 6 m)
     # with a wall behind: swing round the player (up to 100 degrees off the lock-on line) to where there is room,

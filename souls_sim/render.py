@@ -76,12 +76,14 @@ def main():
                     if reader is not None:
                         nseen = int((reader.seen[0] > 0).sum())
                         if bool((reader.seen[0, sim.b_move[0]] > 0) & (sim.b_state[0] == 1)):   # hybrid: plan against moves it has read
-                            act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader, particles=4, dodge_cands=a.dodge, no_trade=a.dodge, hp_w=0.3 if a.dodge else 0.0)
+                            act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader, particles=4, no_trade=a.dodge)
                             info_now["txt"] = f"PLAN (4 imagined bosses from its read): {aname(act[0])}   moves learned {nseen}"
                         else:
                             lg0 = net.heads(l)[0]
                             if a.dodge and int(net.aux_seg(l).argmax(1)[0]) <= 1:   # sees a wind-up: don't start an attack into it
                                 am = torch.zeros(lg0.shape[1], dtype=torch.bool); am[2::NB] = True; am[5::NB] = True; lg0 = lg0.masked_fill(am[None], -1e9)
+                            if a.dodge and int(net.aux_seg(l).argmax(1)[0]) <= 2:   # sees a swing coming: don't drink into it
+                                hm2 = torch.zeros(lg0.shape[1], dtype=torch.bool); hm2[4::NB] = True; lg0 = lg0.masked_fill(hm2[None], -1e9)
                             act = lg0.argmax(1); info_now["txt"] = f"instinct: {aname(act[0])}   moves learned {nseen}"
                         if a.dodge:   # reader reflex: the per-boss timing it has read (wind-up length, earliest delayed release) -> roll so the i-frames cover the hit
                             mv = int(sim.b_move[0]); hm = float(reader.holdmin[0, mv]); hm = hm if hm < 1e8 else 0.0
