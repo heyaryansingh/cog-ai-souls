@@ -2582,3 +2582,13 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
   pn_15: punish rate 0.31 (from 0.17), rolled 0.33, hit 0.32, whiff 0.25 (fights closer), 12 wins, 0 timeouts, ~84 s fights, ~7 hits taken/min. The most human-looking mix so far: dodge, then punish.
   Videos (pn_15, --dodge): final-project/videos/sim_v9_dodge_punish_A.mp4 (boss 1002006, 65 s win), sim_v9_dodge_punish_B.mp4 (boss 1002003, 114 s win). Review: lights during recoveries, waits out the boss's idle to recover stamina, rolls on wind-ups.
 - pn_d07 (pn_15 recipe, 40M at diff 0.7): training held-out (instinct) flat at 3-5%. Filmed setting at diff 0.7 (24 bosses): pn_15 rolled 0.43, hit 0.26, punish 0.27, 6 wins; pn_d07 rolled 0.52, hit 0.26, punish 0.31, 8 wins, 0 timeouts. Dodging now dominates its defence (52% of swings rolled through), but at 0.7 it wins only a third of first fights.
+
+### Dec 9: architecture review -> reader-conditioned policy (READ_OBS)
+- Review write-up: Claude Doc "SoulsSim architecture review and final-model plan" (https://claude.ai/artifact/EjHoNj2xvPLoqnb6oCSE1X).
+- Change: the sim keeps an internal BossReader (READ_OBS=1) and appends 7 features about the coming move to the observation: seen?, count, read wind-up length, earliest/latest delayed release, frames into the segment, implied time-to-hit. The reader persists across fights of the same boss in evaluation (keep_reader). Cost: ~12% sim speed. Planner root no-trade now uses the agent's perceived wind-up (no privileged state).
+- A/B, 30M steps at diff 0.7 from pn_d07, same seed and recipe (counter x2, HIT_W 0.05, DODGE_R 0.5, ROLL_C 0.02, punish 1.5, teachers):
+  training: read 0.09 train win / 0.58 dmg vs base 0.06 / 0.52.
+  48 held-out bosses, diff 0.7, one fight each:
+  instinct: read rolled 0.45, hit 0.39, 6 wins; base rolled 0.38, hit 0.40, 4 wins.
+  hybrid: read (no hand reflex) rolled 0.46, hit 0.30, punish 0.34, 21 wins; base WITH the hand reflex rolled 0.45, hit 0.29, 12 wins.
+  The reader-conditioned policy matches the hand-written dodge reflex on dodging without it, and wins 21 vs 12 of 48 with the planner. Hits taken mid-heavy: 0 (base hybrid 4; was 94 in dr_base).
