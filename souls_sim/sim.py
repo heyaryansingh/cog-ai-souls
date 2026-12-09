@@ -224,6 +224,8 @@ class SoulsSim:
         _hx, _dr = float(_os.environ.get("HIT_W", "0")), float(_os.environ.get("DODGE_R", "0"))
         if _hx: r = r - _hx * (hp0 - s.p_hp).clamp_min(0)                              # extra price on taking a hit (training knob)
         if _dr: r = r + _dr * (ev["roll_dodge"] > 0).float() * (~s.done).float()      # shaping: a swing rolled through (training knob)
+        _rc = float(_os.environ.get("ROLL_C", "0"))
+        if _rc: r = r - _rc * ((s.pressed % NB) == 1).float() * (~s.done).float()   # small cost per roll press: no mashing (training knob)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
                     **ev)
