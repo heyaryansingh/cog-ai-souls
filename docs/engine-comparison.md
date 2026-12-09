@@ -2580,3 +2580,4 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
 - Punish shaping (from op_bc_rc, ROLL_C 0.02, --punish = reward per hit landed in a recovery/break + 0.3 per roll-dodge):
   pn_05: punish rate 0.18, rolled 0.25, hit 0.27, whiff 0.42, 13 wins.
   pn_15: punish rate 0.31 (from 0.17), rolled 0.33, hit 0.32, whiff 0.25 (fights closer), 12 wins, 0 timeouts, ~84 s fights, ~7 hits taken/min. The most human-looking mix so far: dodge, then punish.
+  Videos (pn_15, --dodge): final-project/videos/sim_v9_dodge_punish_A.mp4 (boss 1002006, 65 s win), sim_v9_dodge_punish_B.mp4 (boss 1002003, 114 s win). Review: lights during recoveries, waits out the boss's idle to recover stamina, rolls on wind-ups.
