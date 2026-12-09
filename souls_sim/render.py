@@ -38,7 +38,7 @@ def main():
     else:
         from souls_sim.train_ppo import RecPolicy; net = RecPolicy(nobs())
     net.load_state_dict(torch.load(a.ckpt)); net.eval()
-    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules, difficulty=a.diff)
+    sim = SoulsSim(1, seed=a.seed, boss_seed=a.boss, rules=a.rules, difficulty=a.diff); sim.keep_reader = True
     if a.rules == "v3": sim.bp_arena[:] = 12.0     # the 3D replay arena is 12 m
     frames = []; info_now = {"txt": "", "txt2": ""}; last = {}
     lastpos = [None]

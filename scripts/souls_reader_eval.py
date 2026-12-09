@@ -11,7 +11,7 @@ ap.add_argument("--ids0", type=int, default=10**6 + 500); ap.add_argument("--par
 a = ap.parse_args(); torch.set_num_threads(a.threads)
 net = Planner(nobs(a.rules)); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
 n = a.n; ids = torch.arange(a.ids0, a.ids0 + n)
-sim = SoulsSim(n, seed=a.seed, rules=a.rules, difficulty=a.diff, boss_seed=lambda m: ids[:m], body=a.body, body_seed=None if a.body == "knight" else 7); reader = BossReader(n); sim.recorder = reader.observe
+sim = SoulsSim(n, seed=a.seed, rules=a.rules, difficulty=a.diff, boss_seed=lambda m: ids[:m], body=a.body, body_seed=None if a.body == "knight" else 7); sim.keep_reader = True; reader = BossReader(n); sim.recorder = reader.observe
 per = []; M = []
 for f in range(a.fights):
     sim.reset(torch.arange(n)); o = sim.obs(); hx = torch.zeros(n, 256); fin = torch.zeros(n, dtype=torch.bool); w = torch.zeros(n)

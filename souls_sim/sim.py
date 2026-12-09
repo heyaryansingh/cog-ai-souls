@@ -54,6 +54,10 @@ class SoulsSim:
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
         s.ar = torch.arange(B, device=s.dev)
         s.dirs = torch.tensor([[0.0, 0.0]] + [[math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)] for k in range(8)], device=s.dev)
+        s.read_obs = s.v3 and os.environ.get("READ_OBS", "0") == "1"   # reader-conditioned policy: the boss reader's per-move timing estimates are part of the observation
+        s.rd = None; s.keep_reader = False
+        if s.read_obs:
+            from souls_sim.reader import BossReader; s.rd = BossReader(B, dev=device)
         s.reset_all()
 
     # ------------------------------------------------------------------ procedural content
@@ -183,6 +187,7 @@ class SoulsSim:
         s.b_hp[idx] = s.bp_hp[idx]; s.b_stance[idx] = s.bp_stance[idx]; s.b_vel[idx] = 0
         s.b_state[idx] = B_STALK; s.b_t[idx] = -30; s.b_move[idx] = 0; s.b_seg[idx] = 0; s.b_segt[idx] = 0; s.b_hit[idx] = False
         s.b_since[idx] = 0; s.t[idx] = 0; s.done[idx] = False; s.aq[idx] = 0
+        if s.rd is not None and not s.keep_reader: s.rd.reset_rows(idx)
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -212,6 +217,7 @@ class SoulsSim:
             s._player_frame(d_i, btn if f == 0 else torch.zeros_like(btn), d_i, ev)
             s._boss_frame(ev)
             s.t += 1
+            if s.rd is not None: s.rd.observe(s)
             if getattr(s, "recorder", None): s.recorder(s)
         win = s.b_hp <= 0; lose = s.p_hp <= 0; tout = s.t >= s.tmax
         newly = (win | lose | tout) & ~s.done
@@ -464,12 +470,26 @@ class SoulsSim:
         if s.lat:   # v3: presses still in flight (what my body is about to do): direction vector + button, per queued step
             qa = s.cmap.gather(1, s.aq); qd, qb = qa // NB, qa % NB
             o = torch.cat([o, s.dirs[qd].reshape(s.B, -1), torch.nn.functional.one_hot(qb, NB).float().reshape(s.B, -1)], 1)
+        if s.read_obs: o = torch.cat([o, s.read_feats()], 1)
         if s.prev_in:   # what I pressed last step and what my body did: lets the agent infer remapped controls in context
             la = getattr(s, "last_act", None)
             oh = torch.nn.functional.one_hot(la, NA).float() if la is not None else torch.zeros(s.B, NA, device=s.dev)
             dp = (s.p_pos - getattr(s, "pos0", s.p_pos)); eff = torch.stack([(dp * fwd).sum(1), (dp * rgt).sum(1)], 1) * 3
             o = torch.cat([o, oh, eff], 1)
         return o
+
+    def read_feats(s):
+        """What the boss reader has learned about the move now coming (all from earlier observation of this boss):
+        seen?, how often, wind-up length, earliest / latest delayed release, frames into this segment, and the implied
+        time to the hit. Zeros when the boss is not attacking or the move is new. Clones (search) keep a frozen copy."""
+        if s.rd is not None:
+            s.r_seen, s.r_wind, s.r_hmin, s.r_hmax = s.rd.seen.clone(), s.rd.wind.clone(), s.rd.holdmin.clone(), s.rd.holdmax.clone()
+        m = s.b_move; atk = (s.b_state == B_ATK); seen = s.r_seen[s.ar, m]; known = atk & (seen > 0)
+        w = s.r_wind[s.ar, m]; hmin = s.r_hmin[s.ar, m]; hmin = torch.where(hmin < 1e8, hmin, torch.zeros_like(hmin)); hmax = s.r_hmax[s.ar, m]
+        el = s.b_segt
+        tta = torch.where(s.b_seg == SEG_WIND, w - el + hmin, torch.where(s.b_seg == SEG_HOLD, hmin - el, torch.zeros_like(el)))
+        f = torch.stack([known.float(), (seen.clamp(max=5) / 5), w / 30, hmin / 30, hmax / 30, el / 30, tta.clamp(-30, 60) / 30], 1)
+        return f * known.float()[:, None]
 
     def oracle(s):
         """Privileged boss state for analysis and auxiliary targets only (never the agent's input)."""
@@ -495,7 +515,7 @@ def clone_rep(sim, idx, k):
         if torch.is_tensor(v) and v.dim() >= 1 and v.shape[0] == B and name != "ar":
             setattr(c, name, v[idx].repeat_interleave(k, 0).clone())
     c.B = n * k; c.ar = torch.arange(c.B, device=sim.dev); c.g = torch.Generator(device=sim.dev); c.g.manual_seed(int(torch.randint(0, 2**31, (1,))))
-    c.recorder = None
+    c.recorder = None; c.rd = None
     return c
 
 
