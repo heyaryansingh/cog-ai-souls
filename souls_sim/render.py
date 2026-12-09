@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 GODOT = os.environ.get("GODOT_BIN", "/tmp/claude-0/-home-user/6cc5a81c-ef61-58a1-9717-ae3548be89e0/scratchpad/engines/Godot_v4.3-stable_linux.x86_64")
 PS = {IDLE: "idle", ROLL: "roll", LIGHT: "light", HEAVY: "heavy", GUARD: "guard", HEAL: "heal", STUN: "stun", DEAD: "dead"}
 BS = {B_STALK: "stalk", B_ATK: "atk", B_REC: "stalk", B_BROKEN: "broken", B_DEAD: "dead"}
+VIS_SEP = 1.7
 ANIMS = ["2H_Melee_Attack_Slice", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "2H_Melee_Attack_Slice"]
 DIRN = ["", "forward", "fwd-left", "left", "back-left", "back", "back-right", "right", "fwd-right"]
 BTNN = ["", "roll", "light", "guard", "heal", "heavy"]
@@ -44,6 +45,8 @@ def main():
 
     def rec(s):
         pp = s.p_pos[0].tolist(); bp = s.b_pos[0].tolist(); m = int(s.b_move[0])
+        dx, dy = pp[0] - bp[0], pp[1] - bp[1]; dd = math.hypot(dx, dy)
+        if 1e-6 < dd < VIS_SEP: pp = [bp[0] + dx / dd * VIS_SEP, bp[1] + dy / dd * VIS_SEP]   # cosmetic: the 2x boss model is wider than its 0.9 m sim body, keep the knight out of its legs
         anim = "1H_Melee_Attack_Jump_Chop" if m == 0 else ("Stomp_AoE" if float(s.bp_ring[0, m]) > 0 else ANIMS[(m - 1) % len(ANIMS)])
         pv = 0.0 if lastpos[0] is None else math.hypot(pp[0] - lastpos[0][0], pp[1] - lastpos[0][1]) * 30
         to_b = math.atan2(bp[1] - pp[1], bp[0] - pp[0]); mvh = math.atan2(pp[1] - lastpos[0][1], pp[0] - lastpos[0][0]) if lastpos[0] and pv > 0.3 else to_b

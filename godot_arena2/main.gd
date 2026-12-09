@@ -1106,6 +1106,7 @@ var rp_frames := []
 var rp_i := 0
 var rp_label: Label
 var rp_label2: Label
+var rp_gait := 0.0
 const RP_SC := 1.125      # sim arena radius 12 m -> this courtyard's 13.5 m
 
 func replay_start():
@@ -1136,7 +1137,12 @@ func replay_frame():
                 else: p_anim = "Running_Strafe_Left" if rel > 0 else "Running_Strafe_Right"
             p_anim_t = t * DT
         "guard": p_anim = "Blocking"; p_anim_t = pt
-        "roll": p_anim = "Dodge_Forward"; p_anim_t = min(0.4, pt * 0.6)
+        "roll":
+            var rr: float = d.get("prel", 0.0)          # roll animation follows the roll direction relative to the boss
+            if abs(rr) < PI / 4: p_anim = "Dodge_Forward"
+            elif abs(rr) > 3 * PI / 4: p_anim = "Dodge_Backward"
+            else: p_anim = "Dodge_Left" if rr > 0 else "Dodge_Right"
+            p_anim_t = min(0.4, pt * 0.6)
         "light": p_anim = "1H_Melee_Attack_Slice_Horizontal"; p_anim_t = anim_len(p_ap, p_anim) * clampf(pt / (float(d.get("pdur", 28)) * DT), 0, 1)
         "heavy": p_anim = "1H_Melee_Attack_Chop"; p_anim_t = anim_len(p_ap, p_anim) * clampf(pt / (float(d.get("pdur", 49)) * DT), 0, 1)
         "heal": p_anim = "Use_Item"; p_anim_t = min(anim_len(p_ap, "Use_Item"), pt * 0.9)
@@ -1154,7 +1160,10 @@ func replay_frame():
         "broken": b_anim = "Hit_B"; b_anim_t = min(anim_len(b_ap, "Hit_B") * 0.6, d["bt"] * DT * 0.4)
         "dead": b_anim = "Death_A"; b_anim_t = min(anim_len(b_ap, "Death_A"), d["bt"] * DT)
         _:
-            b_anim = "Walking_D_Skeletons" if d.get("bv", 0.0) > 0.4 else "Idle"; b_anim_t = t * DT
+            var bvv: float = d.get("bv", 0.0)           # walk / run by actual speed, playback scaled to the ground speed (no skating)
+            if bvv > 3.2: b_anim = "Running_A"; rp_gait += DT * clampf(bvv / 5.0, 0.7, 1.4); b_anim_t = rp_gait
+            elif bvv > 0.4: b_anim = "Walking_D_Skeletons"; rp_gait += DT * clampf(bvv / 2.0, 0.6, 1.4); b_anim_t = rp_gait
+            else: b_anim = "Idle"; b_anim_t = t * DT
     render_actors(); update_camera()
     p_hp = d["php"]; b_hp = d["bhp"]; p_st = d.get("pst", 100.0); p_flasks = d.get("fl", 0); b_stun = 1 if d["bs"] == "broken" else 0
     update_hud()

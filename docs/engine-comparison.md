@@ -2553,3 +2553,10 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
 - Fine-tuning straight to diff 0.8 stalled (train win ~2% after 10M steps), as before; now training a 0.7 step (r_d07).
 - Videos: final-project/videos/sim_v6_win.mp4 (boss 1002001, 2/2 wins at 0.6), sim_v6_loss.mp4 (boss 1002002).
 - Review notes from the videos: it punishes recoveries (with heavies, which are now ER-valued), but sometimes backs off during an opening, and it uses its flasks early (0 flasks by 20 s in one fight).
+
+### Dec 9: "it didn't dodge anything" (Aryan, on sim_v6_win.mp4)
+- Swing audit (24 held-out bosses, diff 0.6, r_d06b): of boss swings that reach the active frames, hybrid gets hit 0.89, rolls through 0.04, blocks 0.07. It wins by trading: heavy attacks into wind-ups and flasks to out-heal.
+- A dodge is feasible: the privileged perfect-timing roller (dodge teacher alone, no attacks) rolls through 0.92 of swings (0.03 hit). Ablating catch/lat/chase barely changes that; 'ai' (reach-aware combos) lowers it to 0.75.
+- Why trading wins: a boss hit is ~17 of 100 HP and 4 flasks restore 45 each, so it takes ~16 hits to die (ER bosses kill in 3-5). The clock reward also prices a hit at only 0.04/HP. Fix under test: balance rule with BAL_X=2 (~34 per hit), from r_d07c at diff 0.7: dg_teach (open+dodge teacher, no anneal) vs dg_plain.
+- Video bug: render.py's default agent used net.search with an untrained world model (wm 0), so the filmed actions and "PLAN" HUD were not the evaluated hybrid agent. Use --agent reader from now on.
+- Replay fixes (cosmetic): roll animation now follows the roll direction (it always played a forward roll), boss walk/run cycles follow its ground speed (it skated while chasing), and the knight is kept 1.7 m from the 2x boss model so it no longer clips into its legs.
