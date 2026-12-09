@@ -31,7 +31,7 @@ def gyaw(th):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--ckpt", required=True); ap.add_argument("--agent", default="planner")
     ap.add_argument("--boss", type=int, default=1000003); ap.add_argument("--fights", type=int, default=2); ap.add_argument("--out", required=True)
-    ap.add_argument("--search", type=int, default=1); ap.add_argument("--rules", default="v2"); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default=""); ap.add_argument("--diff", type=float, default=1.0)
+    ap.add_argument("--search", type=int, default=1); ap.add_argument("--rules", default="v2"); ap.add_argument("--k", type=int, default=1); ap.add_argument("--depth", type=int, default=4); ap.add_argument("--beta", type=float, default=0.0); ap.add_argument("--seed", type=int, default=5); ap.add_argument("--title", default=""); ap.add_argument("--diff", type=float, default=1.0); ap.add_argument("--dodge", action="store_true")
     a = ap.parse_args(); torch.manual_seed(a.seed)
     if a.agent in ("planner", "reader"):
         from souls_sim.planner import Planner; net = Planner(nobs(a.rules))
@@ -76,10 +76,19 @@ def main():
                     if reader is not None:
                         nseen = int((reader.seen[0] > 0).sum())
                         if bool((reader.seen[0, sim.b_move[0]] > 0) & (sim.b_state[0] == 1)):   # hybrid: plan against moves it has read
-                            act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader, particles=4)
+                            act = sim_search(net, sim, torch.tensor([0]), o, hx_prev, 6, 10, reader=reader, particles=4, dodge_cands=a.dodge, no_trade=a.dodge, hp_w=0.3 if a.dodge else 0.0)
                             info_now["txt"] = f"PLAN (4 imagined bosses from its read): {aname(act[0])}   moves learned {nseen}"
                         else:
-                            act = net.heads(l)[0].argmax(1); info_now["txt"] = f"instinct: {aname(act[0])}   moves learned {nseen}"
+                            lg0 = net.heads(l)[0]
+                            if a.dodge and int(net.aux_seg(l).argmax(1)[0]) <= 1:   # sees a wind-up: don't start an attack into it
+                                am = torch.zeros(lg0.shape[1], dtype=torch.bool); am[2::NB] = True; am[5::NB] = True; lg0 = lg0.masked_fill(am[None], -1e9)
+                            act = lg0.argmax(1); info_now["txt"] = f"instinct: {aname(act[0])}   moves learned {nseen}"
+                        if a.dodge:   # reader reflex: the per-boss timing it has read (wind-up length, earliest delayed release) -> roll so the i-frames cover the hit
+                            mv = int(sim.b_move[0]); hm = float(reader.holdmin[0, mv]); hm = hm if hm < 1e8 else 0.0
+                            tta = (float(reader.wind[0, mv]) - float(reader.segf[0]) + hm) if int(sim.b_seg[0]) == 0 else hm - float(reader.segf[0])
+                            if (float(reader.seen[0, mv]) > 0 and int(sim.b_state[0]) == 1 and int(sim.b_seg[0]) <= 1 and 8 <= tta <= 14 and int(sim.p_state[0]) in (IDLE, GUARD)
+                                    and float((sim.b_pos[0] - sim.p_pos[0]).norm()) < 6 and float(sim.p_st[0]) > 0):
+                                act = torch.tensor([3 * NB + 1]); info_now["txt"] = f"DODGE (read: hit in {tta / 30:.2f} s)   moves learned {nseen}"
                     elif a.search:
                         act, q, top, plan = net.search(l, a.k, a.depth, beta=a.beta)
                         info_now["txt"] = "PLAN: " + "  >  ".join(aname(x) for x in plan[0][:4].tolist())
