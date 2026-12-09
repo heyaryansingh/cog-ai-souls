@@ -2571,3 +2571,7 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
 - dr_base, hybrid + dodge candidates + no-trade + reader reflex: rolled 0.27, hit 0.50, whiff 0.11, wins 14/24 (vs 9-11 without). Banning heavies outside perceived recoveries pushes hits to 0.39 and rolls to 0.32, but wins drop to 7/24 (the policy was never trained that way).
 - render.py --dodge films the 0.27/0.50 setting.
 - Filmed setting (render --dodge): hybrid + no-trade + no-drink-into-a-swing + reader reflex, without forced roll candidates (those caused roll mashing: 6442 presses vs 2713). Audit: rolled 0.23, hit 0.55, blocked 0.16, wins 15/24. Replay camera now sits 35 degrees off the lock-on line so rolls read against the boss. Videos: final-project/videos/sim_v7_dodge_A.mp4 (boss 1002001, 2/2), sim_v7_dodge_B.mp4 (boss 1002006, 2/2).
+- Counter-hit arms (counterhit on: x COUNTER_X damage when hit mid-attack, as in ER; DODGE_R 0.5, HIT_W 0.05, teacher; 20M from dr_base, diff 0.6). Audit with the filmed setting (24 bosses):
+  dr_base (COUNTER_X 1.5 test): hit 0.57, rolled 0.24, blocked 0.12, 94 hits mid-heavy, wins 11.
+  dc_c15: hit 0.54, rolled 0.22, blocked 0.19, 77 mid-heavy, wins 12.
+  dc_c20: hit 0.19, rolled 0.25, whiff 0.50, only 19 mid-heavy, wins 12; fights ~3x longer (~130 s), ~4 hits taken/min (was ~12; human 1.8). Checking whether the length is spacing or stalling (timeouts).
