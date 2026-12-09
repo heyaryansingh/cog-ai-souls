@@ -63,7 +63,7 @@ class Planner(nn.Module):
 
 
 @torch.no_grad()
-def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0, ident_ctrl=False, no_trade=False):
+def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, reader=None, particles=1, rtemp=0.0, ident_ctrl=False, no_trade=False, dodge_cands=False, hp_w=0.0):
     """Plan by simulation: for envs idx, try the prior's top-k actions in cloned simulators, follow the prior
     for `horizon` steps (1 s), score by return + value, averaged over `particles` sampled bosses (from the belief or
     the reader). rtemp > 0 samples rollout actions with that temperature instead of greedy. Returns the best action."""
@@ -80,6 +80,9 @@ def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, 
         w0 = ((sim.b_state == _BA) & (sim.b_seg <= _SH))[idx]; am = torch.zeros(lg.shape[1], dtype=torch.bool); am[2::NB] = True; am[5::NB] = True
         lg = lg.masked_fill(w0[:, None] & am[None], -1e9)
     top = lg.topk(k, 1).indices          # (n, k)
+    if dodge_cands:   # always consider the defensive options too (side rolls, back roll, stay), so a timed dodge can win the search even when the prior never proposes it
+        forced = torch.tensor([3 * NB + 1, 7 * NB + 1, 5 * NB + 1], device=lg.device)
+        top = torch.cat([top[:, :k - 3], forced[None].expand(len(idx), 3)], 1)
     kp = k * particles
     c = clone_rep(sim, idx, kp)
     if belief is not None:
@@ -90,7 +93,7 @@ def sim_search(net, sim, idx, o, hx, k=6, horizon=10, gamma=0.995, belief=None, 
     hh = h.repeat_interleave(kp, 0); a = top.repeat_interleave(particles, 1).reshape(-1)
     G = torch.zeros(c.B, device=o.device); disc = 1.0; alive = torch.ones(c.B, device=o.device)
     for t in range(horizon):
-        oo, r, d, _ = c.step(a); G = G + disc * r * alive; disc *= gamma; alive = alive * (1 - d.float())
+        php = c.p_hp.clone(); oo, r, d, _ = c.step(a); G = G + disc * (r - hp_w * (php - c.p_hp).clamp_min(0)) * alive; disc *= gamma; alive = alive * (1 - d.float())
         ll, hh = net.belief(oo, hh); plg, v = net.heads(ll); plg = _mask(plg, c)
         a = torch.distributions.Categorical(logits=plg / rtemp).sample() if rtemp > 0 else plg.argmax(1)
     G = G + disc * v * alive

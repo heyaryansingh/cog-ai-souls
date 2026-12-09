@@ -220,6 +220,10 @@ class SoulsSim:
             r = 20.0 * (bhp0 - s.b_hp) / s.bp_hp - 0.04 * (hp0 - s.p_hp) + 10.0 * (win & newly) - 6.0 * (lose & newly) - 10.0 * (tout & newly)
         if s.F["clock"]: r = r - 0.008 * (~s.done).float()      # v3 training signal: a fight has to be won, stalling costs (2.4 over 300 s)
         # (timeout costs 10, more than dying (6 + hp loss): stalling to the timer is never better than fighting)
+        import os as _os
+        _hx, _dr = float(_os.environ.get("HIT_W", "0")), float(_os.environ.get("DODGE_R", "0"))
+        if _hx: r = r - _hx * (hp0 - s.p_hp).clamp_min(0)                              # extra price on taking a hit (training knob)
+        if _dr: r = r + _dr * (ev["roll_dodge"] > 0).float() * (~s.done).float()      # shaping: a swing rolled through (training knob)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
                     **ev)
