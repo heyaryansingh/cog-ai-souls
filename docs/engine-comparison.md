@@ -2581,3 +2581,4 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
   pn_05: punish rate 0.18, rolled 0.25, hit 0.27, whiff 0.42, 13 wins.
   pn_15: punish rate 0.31 (from 0.17), rolled 0.33, hit 0.32, whiff 0.25 (fights closer), 12 wins, 0 timeouts, ~84 s fights, ~7 hits taken/min. The most human-looking mix so far: dodge, then punish.
   Videos (pn_15, --dodge): final-project/videos/sim_v9_dodge_punish_A.mp4 (boss 1002006, 65 s win), sim_v9_dodge_punish_B.mp4 (boss 1002003, 114 s win). Review: lights during recoveries, waits out the boss's idle to recover stamina, rolls on wind-ups.
+- pn_d07 (pn_15 recipe, 40M at diff 0.7): training held-out (instinct) flat at 3-5%. Filmed setting at diff 0.7 (24 bosses): pn_15 rolled 0.43, hit 0.26, punish 0.27, 6 wins; pn_d07 rolled 0.52, hit 0.26, punish 0.31, 8 wins, 0 timeouts. Dodging now dominates its defence (52% of swings rolled through), but at 0.7 it wins only a third of first fights.
