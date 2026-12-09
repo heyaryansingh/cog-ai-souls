@@ -2575,3 +2575,4 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
   dr_base (COUNTER_X 1.5 test): hit 0.57, rolled 0.24, blocked 0.12, 94 hits mid-heavy, wins 11.
   dc_c15: hit 0.54, rolled 0.22, blocked 0.19, 77 mid-heavy, wins 12.
   dc_c20: hit 0.19, rolled 0.25, whiff 0.50, only 19 mid-heavy, wins 12; fights ~3x longer (~130 s), ~4 hits taken/min (was ~12; human 1.8). Checking whether the length is spacing or stalling (timeouts).
+  dc_c20 rerun: 10 wins, 2 timeouts of 24, so the long fights are mostly real fights (~2-3 min, ER-like length), not stalling. Video review (final-project/videos/sim_v8_careful_win.mp4, boss 1002006, 190 s win): it rolls away from swings and keeps spacing, but often walks back during the boss's recovery instead of punishing, and it mashes roll (28% of decisions). Next: make it take its openings.
