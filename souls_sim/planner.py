@@ -252,7 +252,7 @@ def train(a):
                        sps=round(steps / (time.time() - t0)), min=round((time.time() - t0) / 60, 1), **{k: round(v, 3) for k, v in stats.items()})
             if it % (a.eval_every * 5) == 0:
                 rec["heldout_win_search"], rec["heldout_dmg_search"] = evaluate(net, 256, device=dev, use_search=True, k=a.k, depth=a.depth, difficulty=a.diff, rules=a.rules, prev_in=a.prev_in, ctrl_seed="mix_test" if a.ctrl == "mix" else (None if a.ctrl == "none" else int(a.ctrl)))
-            if a.auto_diff > 0 and rec["train_win"] > 0.35 and a.diff < a.auto_diff - 1e-6:   # automatic curriculum
+            if a.auto_diff > 0 and rec["train_win"] > a.auto_thr and a.diff < a.auto_diff - 1e-6:   # automatic curriculum
                 a.diff = round(min(a.auto_diff, a.diff + 0.05), 3); sim.diff = a.diff; rec["diff_up"] = a.diff
             rec["diff"] = a.diff
             print(json.dumps(rec), flush=True); wins = fights = 0
@@ -273,5 +273,5 @@ if __name__ == "__main__":
     ap.add_argument("--simsearch", type=int, default=0, help="envs per step that act with simulator search (expert iteration)")
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
-    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--open_bc", type=float, default=0.0); ap.add_argument("--dodge_bc", action="store_true"); ap.add_argument("--anneal", action="store_true"); ap.add_argument("--auto_diff", type=float, default=0.0, help="raise difficulty by 0.05 whenever the training win rate passes 0.35, up to this value"); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--open_bc", type=float, default=0.0); ap.add_argument("--dodge_bc", action="store_true"); ap.add_argument("--anneal", action="store_true"); ap.add_argument("--auto_thr", type=float, default=0.35); ap.add_argument("--auto_diff", type=float, default=0.0, help="raise difficulty by 0.05 whenever the training win rate passes 0.35, up to this value"); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
     train(ap.parse_args())
