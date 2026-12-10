@@ -2660,3 +2660,9 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
 - xd2 (OUT_OBS + REPEAT_FIGHTS=4 + keep_h): 0.599 (per fight .58 .58 .65 .62 .69 .56 .58 .52), slope -0.007/fight [-0.026, 0.010]. cont2 (plain): 0.570, slope +0.005. xd2 - cont2: +0.03 (p = 0.37), slope diff -0.013 (p = 0.36). Lower lr halves the fine-tune damage (-0.04/-0.07 vs final_b, n.s.).
 - Conclusion: RL^2-style memory + outcome features do not yield cross-death improvement at this budget; round 1's +0.012 slope was noise.
 - Next: headroom test (scripts/souls_rehearsal_eval.py --arm oracle: PPO between fights against the TRUE boss, same budget as rehearsal) and fast-boss practice (FAST_FRAC=0.3, fast1).
+
+## Dec 10 late morning: headroom and fast-boss practice
+
+- Oracle practice (PPO between fights against the TRUE bosses, same budget as rehearsal, shared policy): 0.674 (per fight .60 .75 .77 .67 .62 .67 .69 .62), +0.036 vs no update (p = 0.35). Fights 2-3 jump to 0.75-0.77, then drift back: early updates help, continued shared-weight updates drift. Fast bosses (mean wind-up < 0.8 s, n = 11): 0.43 vs 0.30 no update; rehearsal (imagined boss) 0.39.
+- Fast-boss practice (FAST_FRAC=0.3, 30% of training bosses with 0.7x wind-ups, 18M steps, lr 1e-4): 0.549 overall, fast bosses 0.22; vs cont2 -0.02 (p = 0.57). No help: practising on faster random bosses does not transfer.
+- Next: per-boss adapter (--adapter): network frozen, PPO learns only a per-boss logit bias indexed by the boss's current move (48 x 7 x 54), i.e. a boss-specific strategy that cannot drift the shared policy. Arms: oracle and rehearse.
