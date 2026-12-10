@@ -3,12 +3,12 @@
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 \definecolor{ember}{HTML}{C8551F}\definecolor{steel}{HTML}{3F6FB0}
 \begin{document}
-\begin{tikzpicture}[font=\scriptsize,
+\begin{tikzpicture}[font=\footnotesize,
   blk/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=2pt, fill=white, text width=#1},
   inf/.style={blk=#1, draw=ember, line width=0.8pt},
   ctl/.style={blk=#1, draw=steel, line width=0.8pt},
   arr/.style={-{Stealth[length=1.8mm]}, thick},
-  lab/.style={font=\scriptsize\itshape, text=black!65}]
+  lab/.style={font=\footnotesize\itshape, text=black!65}]
 \node[blk=15mm] (obs) at (0,0) {Observation $o_t$\\ poses, HP, stamina};
 \node[inf=24mm] (reader) at (3.1,0.85) {\textbf{Boss reader}\\ per-move counts, $w_m$, $h_m$};
 \node[inf=24mm] (bayes) at (3.1,-0.85) {\textbf{Bayesian predictor}\\ $\hat\tau_t,\ \hat\sigma_t$ };
