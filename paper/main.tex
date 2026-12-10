@@ -23,7 +23,7 @@
 \input{results_macros}
 \definecolor{ember}{HTML}{C8551F}\definecolor{steel}{HTML}{3F6FB0}
 
-\title{Reading the Boss: Explicit Within-Fight Timing Inference\\Lets a Learned Agent Beat Unseen Souls-like Bosses}
+\title{Reading the Boss: Explicit Timing Inference Lets a\\Learned Agent Beat Unseen Souls-like Bosses}
 
 \author{Aryan Singh\\ Cognitive AI, Final Project \\ \texttt{github.com/heyaryansingh/cog-ai-souls}}
 
@@ -46,7 +46,7 @@ Our agent takes its ingredients from the cognitive-science literature on predict
 \paragraph{Contributions.}
 \begin{enumerate}
 \item \textsc{SoulsSim}, a fast batched souls-like simulator with procedurally generated bosses, held-out boss splits and human reference statistics from footage (\S\ref{sec:env}).
-\item An agent that combines an explicit boss reader, a Bayesian time-to-hit predictor, a recurrent policy and a resource-gated sampling planner (\S\ref{sec:method}, Fig.~\ref{fig:arch}).
+\item An agent that combines an explicit boss reader, a Bayesian time-to-hit predictor, a recurrent policy and a resource-gated sampling planner (\S\ref{sec:method}, Fig.~\ref{fig:arch}, Algorithm~\ref{alg:hybrid}).
 \item A formal statement of the problem as a POMDP with a latent boss program, with the assumptions under which the reader's statistics are the exact posterior (\S\ref{sec:formulation}).
 \item A controlled evaluation on 48 unseen bosses with bootstrap CIs and paired permutation tests; test-time input ablations and a noise dose--response that show the policy depends entirely on the explicit within-fight timing estimate and not on the redundant prior channel; a matched-training control; a per-boss error analysis; a per-swing audit; and a comparison with human play statistics (\S\ref{sec:results}).
 \item An LLM coach that turns fight summaries into strategy between deaths, evaluated against a no-coach and a rule-based coach arm (\S\ref{sec:llm}).
@@ -55,37 +55,17 @@ Our agent takes its ingredients from the cognitive-science literature on predict
 \section{Related work}
 \label{sec:related}
 
-\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} compose five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness. Our simulator trades visual realism for speed and an unlimited supply of held-out bosses.
+\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} compose five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness (Table~\ref{tab:related}). Our simulator trades visual realism for speed and an unlimited supply of held-out bosses.
 
 \paragraph{Human-like learning in games.} \citet{tsividis2017human} showed that people learn Atari games in minutes, and EMPA \citep{tsividis2021human} matched human sample efficiency by inferring a theory of each game and planning with it. SSUP \citep{allen2020rapid} explains rapid tool use as sample, simulate, update. \citet{ying2025assessing} argue for evaluating world-model induction on continually novel games, and \citet{colas2026language} model how language advice and experience combine in learning such games. We follow this line in using explicit inference plus simulation, but in a real-time adversarial setting where a reactive policy is unavoidable.
 
 \paragraph{Meta-RL and amortized inference.} RL$^2$ \citep{duan2016rl2,wang2016learning} and VariBAD \citep{zintgraf2020varibad} learn recurrent policies that adapt within an episode; they are amortized Bayes-adaptive agents. Inference compilation \citep{le2017inference} amortizes posterior inference in a network. Our ablations ask which explicit inputs such a recurrent policy relies on once trained: it relies on the within-fight timing estimate absolutely, and ignores a second, redundant encoding of the same posterior (\S\ref{sec:results}).
 
-\paragraph{Planning with models.} MuZero \citep{schrittwieser2020mastering} and DreamerV3 \citep{hafner2025mastering} plan or learn in learned latent models; expert iteration \citep{anthony2017thinking} distils a slow planner into a fast policy, a computational analogue of dual-process cognition \citep{hamrick2019analogues}. Mental simulation is also a long-standing account of human physical reasoning \citep{battaglia2013simulation}. Our planner simulates in the true simulator but with a \emph{sampled} boss drawn from the reader, so its errors come from belief uncertainty rather than model error.
-
-\paragraph{Human-likeness.} Behavioural cloning at scale can produce human-like play \citep{pearce2022counter}, while superhuman agents such as AlphaStar \citep{vinyals2019grandmaster} require explicit constraints to keep their play human-plausible. We measure human-likeness with interpretable statistics compared with footage.
+\paragraph{Planning and human-likeness.} MuZero \citep{schrittwieser2020mastering} and DreamerV3 \citep{hafner2025mastering} plan in learned models; expert iteration \citep{anthony2017thinking} distils a slow planner into a fast policy, an analogue of dual-process cognition \citep{hamrick2019analogues,battaglia2013simulation}. Our planner simulates the true simulator with \emph{sampled} bosses, so its errors come from belief uncertainty, not model error. Behavioural cloning can make play human-like \citep{pearce2022counter}, and superhuman agents need explicit constraints to stay human-plausible \citep{vinyals2019grandmaster}; we measure human-likeness with interpretable statistics from footage.
 
 \paragraph{Language models.} LLM-driven agents such as Voyager \citep{wang2023voyager} plan in text, and \citet{wong2023word} propose translating language into probabilistic programs that a Bayesian agent can reason with. We place an LLM outside the 100\,ms control loop, as a between-fight coach (\S\ref{sec:llm}).
 
-\begin{table}[t]
-\centering\small
-\caption{Comparison with closely related agents. \cmark: yes; \pmark: partly; \xmark: no.}
-\label{tab:related}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-& Domain & \makecell{Unseen\\opponents} & \makecell{Explicit\\Bayes} & \makecell{Planning} & \makecell{Real-time\\policy} & \makecell{Human\\comparison} \\
-\midrule
-DSLE baselines \citep{gezgin2026dsle} & Dark Souls R & \xmark & \xmark & \xmark & \cmark & \xmark \\
-Skill graphs \citep{najar2026skills} & Dark Souls III & \pmark & \xmark & \xmark & \cmark & \xmark \\
-EMPA \citep{tsividis2021human} & Atari-like & \cmark & \cmark & \cmark & \xmark & \cmark \\
-SSUP \citep{allen2020rapid} & Physical tools & \cmark & \cmark & \cmark & \xmark & \cmark \\
-VariBAD \citep{zintgraf2020varibad} & Control tasks & \cmark & \pmark & \xmark & \cmark & \xmark \\
-DreamerV3 \citep{hafner2025mastering} & Many & \xmark & \xmark & \cmark & \cmark & \xmark \\
-\textbf{Ours} & SoulsSim & \cmark & \cmark & \cmark & \cmark & \cmark \\
-\bottomrule
-\end{tabular}
-\end{table}
+
 
 \section{Environment: SoulsSim}
 \label{sec:env}
@@ -169,7 +149,7 @@ Let the current attack be in its wind-up with elapsed time $e$. The time until t
 \end{aligned}
 \label{eq:prior}
 \end{equation}
-The prior $p(d)$ is the empirical distribution of wind-ups over $N=4{,}096$ bosses drawn from the generator at the training difficulty (Fig.~\ref{fig:prior}a), and Eq.~\ref{eq:prior} is tabulated once for $e=0,\dots,89$ frames. This is what a player who knows ``bosses in general'' but not this boss should predict.
+The prior $p(d)$ is the empirical distribution of wind-ups over $N=4{,}096$ bosses drawn from the generator at the training difficulty (Fig.~\ref{fig:prior}a, Appendix~\ref{app:alg}), and Eq.~\ref{eq:prior} is tabulated once for $e=0,\dots,89$ frames. This is what a player who knows ``bosses in general'' but not this boss should predict.
 
 Once move $m$ is read, the evidence sharpens the prior. In \textsc{SoulsSim} a move's wind-up is fixed and its hold varies by about $\pm10\%$, so the likelihood concentrates the posterior on the observed values:
 \begin{equation}
@@ -203,22 +183,7 @@ a_t^\star=\arg\max_{a\in\mathcal{A}_k}\ \frac1P\sum_{p=1}^{P}\Big[\sum_{j=0}^{T-
 where $b^{(p)}\sim q(b\mid\mathcal{R}_t)$ is the boss in rollout $p$.
 Averaging over sampled bosses makes the choice robust to what has not been read yet. Planning costs about $260\times$ an instinct decision (Table~\ref{tab:compute}, Appendix~\ref{app:extra}), so following resource-rational analysis \citep{lieder2020resource} the \emph{hybrid} agent calls it only when the boss is mid-attack and that move is read, which is when simulation is both informative and decision-relevant. The planner also refuses to start an attack into a wind-up the network itself perceives (from its auxiliary segment head, never the true state).
 
-\begin{algorithm}[t]
-\caption{Hybrid agent, one decision step}
-\label{alg:hybrid}
-\begin{algorithmic}[1]
-\State observe $o_t$; update reader $\mathcal{R}_t$ \Comment{counts, $w_m$, $h_m$ once a wind-up completes}
-\State $(\hat\tau_t,\hat\sigma_t)\gets$ Eq.~\ref{eq:post} if current move read, else Eq.~\ref{eq:prior}
-\State $\ell_t,h_t\gets$ belief$(x_t,h_{t-1})$ with $x_t=[o_t,\phi_t,\hat\tau_t,\hat\sigma_t]$
-\If{boss mid-attack \textbf{and} current move read} \Comment{metareasoning gate}
-  \State $\mathcal{A}_k\gets$ top-$k$ of $\pi_\theta(\cdot|\ell_t)$ $\cup$ \{side rolls, back roll\}
-  \State sample $b^{(1..P)}\sim q(b|\mathcal{R}_t)$; simulate each $a\in\mathcal{A}_k$ for $T$ steps under each $b^{(p)}$
-  \State $a_t\gets$ Eq.~\ref{eq:plan}
-\Else
-  \State $a_t\gets\arg\max_a\pi_\theta(a|\ell_t)$
-\EndIf
-\end{algorithmic}
-\end{algorithm}
+
 
 \subsection{Training}
 \label{sec:training}
@@ -261,27 +226,9 @@ Model & Mode & Win [95\% CI] & Fight 1 & Fight 8 & Never won & \makecell{Median 
 
 \subsection{Where the competence lives: test-time ablations}
 \label{sec:ablations}
-We remove or corrupt inputs of the frozen final policy at test time (instinct, 48 bosses $\times$ 4 fights; Table~\ref{tab:ablations}, Fig.~\ref{fig:ablations}a). This measures what the trained network relies on, without retraining. Three results stand out. (i) \emph{The reader's countdown is indispensable.} Zeroing the single feature $\tau^{\mathrm{R}}_t$ drops wins from $0.63$ to $0.005$, the same as removing the reader entirely; the policy has not learned any fallback. (ii) \emph{The Bayesian channel is redundant.} Zeroing $(\hat\tau,\hat\sigma)$, or keeping them only for read moves, leaves wins unchanged ($0.635$, $0.625$; $p=1.0$), and Gaussian noise on $\hat\tau$ with SD up to 16 frames (0.53\,s) has no significant effect (Fig.~\ref{fig:noise}, Appendix~\ref{app:extra}). For read moves $\hat\tau$ duplicates $\tau^{\mathrm{R}}$, and the policy reads the original. (iii) \emph{It is used as a confidence flag.} Replacing the posterior for read moves with the prior prediction (earlier mean, SD $\approx8$ frames instead of $\approx1.5$) cuts wins to $0.24$: a wide $\hat\sigma$ on a move whose countdown is known makes the policy hesitate. The population prior alone, with the reader removed, wins $0.005$.
+We remove or corrupt inputs of the frozen final policy at test time (instinct, 48 bosses $\times$ 4 fights; Fig.~\ref{fig:ablations}a, Table~\ref{tab:ablations} in the appendix). This measures what the trained network relies on, without retraining. Three results stand out. (i) \emph{The reader's countdown is indispensable.} Zeroing the single feature $\tau^{\mathrm{R}}_t$ drops wins from $0.63$ to $0.005$, the same as removing the reader entirely; the policy has not learned any fallback. (ii) \emph{The Bayesian channel is redundant.} Zeroing $(\hat\tau,\hat\sigma)$, or keeping them only for read moves, leaves wins unchanged ($0.635$, $0.625$; $p=1.0$), and Gaussian noise on $\hat\tau$ with SD up to 16 frames (0.53\,s) has no significant effect (Fig.~\ref{fig:noise}, Appendix~\ref{app:extra}). For read moves $\hat\tau$ duplicates $\tau^{\mathrm{R}}$, and the policy reads the original. (iii) \emph{It is used as a confidence flag.} Replacing the posterior for read moves with the prior prediction (earlier mean, SD $\approx8$ frames instead of $\approx1.5$) cuts wins to $0.24$: a wide $\hat\sigma$ on a move whose countdown is known makes the policy hesitate. The population prior alone, with the reader removed, wins $0.005$.
 
-\begin{table}[t]
-\centering\small
-\caption{Test-time ablations of the frozen final policy (instinct, 48 unseen bosses $\times$ fights 1--4). $\Delta$: paired difference from the unablated policy; $p$: sign-flip permutation test over bosses.}
-\label{tab:ablations}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Input change at test time & Win [95\% CI] & $\Delta$ & $p$ \\
-\midrule
-None (final policy) & 0.63 [0.52, 0.73] & -- & -- \\
-Bayesian inputs $(\hat\tau,\hat\sigma)$ zeroed & 0.64 [0.53, 0.75] & $+0.01$ & 1.0 \\
-Bayesian inputs only for read moves & 0.63 [0.52, 0.73] & $-0.01$ & 1.0 \\
-Noise on $\hat\tau$, SD 2 / 4 / 8 / 16 frames & 0.66 / 0.58 / 0.60 / 0.61 & $+0.03$ to $-0.05$ & $\ge0.21$ \\
-Bayesian inputs set to the prior (as if unread) & 0.24 [0.16, 0.32] & $-0.39$ & $<10^{-4}$ \\
-Reader countdown $\tau^{\mathrm{R}}$ zeroed & 0.005 [0.00, 0.02] & $-0.63$ & $<10^{-4}$ \\
-All reader features zeroed & 0.00 & $-0.63$ & $<10^{-4}$ \\
-Population prior only (reader zeroed) & 0.005 [0.00, 0.02] & $-0.63$ & $<10^{-4}$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+
 
 \begin{figure}[t]
 \centering
@@ -296,7 +243,7 @@ Population prior only (reader zeroed) & 0.005 [0.00, 0.02] & $-0.63$ & $<10^{-4}
 \label{sec:control}
 Stage M repeats Stage B exactly but without the Bayesian inputs. It wins \FMwin{} as instinct on the 48 bosses $\times$ 8 fights, against $0.64$ for the final agent (\FMtest). \FMcontrol
 
-\paragraph{Why explicit timing works.} Fig.~\ref{fig:timing}a compares mean absolute error in predicting when the hit lands. After one sighting of a move, the posterior (equivalently the reader's countdown) is off by $1.4$ frames ($47$\,ms), inside the roll's invulnerability window. The network's own auxiliary estimate, trained by regression on the true time-to-hit, is off by about $8$ frames, and the population prior alone by $8.5$. One observation is worth more than everything the network has distilled about bosses in general, which is exactly what A2 implies and why removing $\tau^{\mathrm{R}}$ is catastrophic. Fig.~\ref{fig:prior}b shows the two regimes: a broad conditional expectation for an unread move, a sharp countdown for a read one.
+\paragraph{Why explicit timing works.} Fig.~\ref{fig:timing}a compares mean absolute error in predicting when the hit lands. After one sighting of a move, the posterior (equivalently the reader's countdown) is off by $1.4$ frames ($47$\,ms), inside the roll's invulnerability window. The network's own auxiliary estimate, trained by regression on the true time-to-hit, is off by about $8$ frames, and the population prior alone by $8.5$. One observation is worth more than everything the network has distilled about bosses in general, which is exactly what A2 implies and why removing $\tau^{\mathrm{R}}$ is catastrophic. Fig.~\ref{fig:prior}b (Appendix~\ref{app:alg}) shows the two regimes: a broad conditional expectation for an unread move, a sharp countdown for a read one.
 
 \paragraph{Planning adds little once timing is explicit.} The hybrid adds $+0.07$ over instinct for the final agent ($p=0.16$) but $+0.19$ for Stage A ($p<10^{-4}$). Simulation compensates for a policy that cannot yet act on timing; once it can, the policy already takes most of what the planner would find. On an earlier rule set the planner was the main source of competence (Appendix~\ref{app:v2}).
 
@@ -306,14 +253,7 @@ We regress per-boss win rate (instinct, 8 fights) on ten properties of the boss 
 
 \paragraph{No learning across deaths.} Win rate is flat from fight 1 to fight 8 (instinct $0.60\to0.60$, mean per-boss slope $+0.006$ per fight, $p=0.50$; hybrid $0.73\to0.65$, slope $-0.015$, $p=0.048$). Even though the reader persists, all of the agent's adaptation happens within a fight. This is the clearest gap from human learning.
 
-\paragraph{Shaping toward punishing backfires.} Fine-tuning with a stronger punish bonus ($3.0$) and roll cost ($0.05$) lowered instinct to $0.56$ and did not increase attacks per opening ($0.10$ vs.\ $0.12$). An automatic curriculum started from the strong model raised $\delta$ from $0.8$ to $0.9$ within 2M steps and collapsed held-out wins from $0.38$ to $0.12$ (training curves in the repository log).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/prior.pdf}
-\caption{(a) The population prior over wind-up lengths. (b) The optimal prediction of frames to release as a function of elapsed wind-up time (Eq.~\ref{eq:prior}), for an unread move (blue, $\pm1$ SD) and for a read move with $w_m=24$ (orange, Eq.~\ref{eq:post}).}
-\label{fig:prior}
-\end{figure}
+\paragraph{Shaping toward punishing backfires.} A fine-tune with a stronger punish bonus ($3.0$) and roll cost lowered instinct to $0.56$ ($p=0.09$) without increasing attacks per opening ($0.10$ vs.\ $0.12$); an automatic curriculum restarted from the final model collapsed held-out wins from $0.38$ to $0.12$.
 
 \begin{figure}[t]
 \centering
@@ -328,19 +268,12 @@ A swing audit classifies every boss swing (Fig.~\ref{fig:timing}b). The final ag
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figs/human.pdf}
+\includegraphics[width=0.8\linewidth]{figs/human.pdf}
 \caption{Play statistics relative to human footage, as $\log(\text{agent}/\text{human})$. Bars above zero: the agent does more than humans. Roll lead is human; the agent over-rolls and under-punishes.}
 \label{fig:human}
 \end{figure}
 
-\subsection{Efficiency}
-\label{sec:efficiency}
-
-Three design choices keep the agent cheap enough to train on a laptop-class CPU and to act in real time (Table~\ref{tab:compute}, Appendix~\ref{app:extra}). (i) The simulator is batched in PyTorch, so thousands of fights run in parallel without a game engine. (ii) The Bayesian predictor is precomputed: Eq.~\ref{eq:prior} is a 90-entry table built once from 4,096 sampled bosses, and Eq.~\ref{eq:post} is closed form; the reader's statistics are $O(K)$ updates per frame. The component the policy depends on (\S\ref{sec:ablations}) is the cheapest one. (iii) The planner's $260\times$ cost is paid only when the gate opens, and even then 6\,ms is well inside the 100\,ms decision budget.
-
-
-
-
+\paragraph{Efficiency.} The simulator is batched (0.13\,ms per environment step), an instinct decision takes 0.023\,ms, the reader and predictor $<0.01$\,ms, and a planner decision 6\,ms ($260\times$ instinct), paid only when the gate opens (Appendix~\ref{app:extra}).
 
 \section{An LLM coach between deaths}
 \label{sec:llm}
@@ -350,12 +283,7 @@ A language model cannot sit in the control loop: one call takes seconds, the loo
 
 \paragraph{Results.} \FMcoachresult
 
-\begin{table}[t]
-\centering\small
-\caption{LLM coach experiment (hybrid agent, 48 unseen bosses). Fight 1 is uncoached in every arm; differences there are planner sampling noise. $\Delta_{2\text{--}4}$: mean win rate over fights 2--4 minus the \emph{none} arm, paired over bosses, with bootstrap 95\% CI.}
-\label{tab:coach}
-\FMcoachtable
-\end{table}
+
 
 \section{Discussion and limitations}
 \label{sec:discussion}
@@ -365,11 +293,9 @@ A language model cannot sit in the control loop: one call takes seconds, the loo
 
 \paragraph{Gap to human learning.} The agent's learning happens entirely inside a fight. People improve from death to death; the agent's win rate is flat across 8 fights even though its reader persists, and neither a rule-based nor an LLM coach changed that materially (\S\ref{sec:llm}). Its dodge timing is human, but its style is not: it over-rolls, rarely punishes, and loses to fast bosses that people handle with spacing.
 
-\paragraph{Limitations.} (1) \emph{Exact likelihood}: Eq.~\ref{eq:post} and the reader exploit deterministic wind-ups (A2) and observed move identities (A3); real bosses vary and must be recognized from pixels, which needs a noisy likelihood and a perception model. (2) \emph{Simulator only}: bosses are procedural and the arena is flat; commercial games need licensed copies and none was used. (3) \emph{One training seed} per stage: CIs cover bosses, not training runs. (4) \emph{Unseeded planner}: hybrid results move by several points between runs. (5) \emph{Coach scope}: the LLM sets four coarse knobs; richer interfaces, such as proposing boss hypotheses to the planner, were not tested. (6) \emph{Human data}: human statistics come from footage of Elden Ring play, not from people playing \textsc{SoulsSim}.
+\paragraph{Limitations.} (1) \emph{Exact likelihood}: Eq.~\ref{eq:post} and the reader exploit deterministic wind-ups (A2) and observed move identities (A3); real bosses vary and must be recognized from pixels. (2) \emph{Simulator only}: bosses are procedural and the arena is flat; commercial games need licensed copies and none was used. (3) \emph{One training seed} per stage: CIs cover bosses, not training runs. (4) \emph{Unseeded planner}: hybrid results move by several points between runs. (5) \emph{Coach scope}: the LLM sets four coarse knobs; richer interfaces, such as proposing boss hypotheses to the planner, were not tested. (6) \emph{Human data} come from Elden Ring footage, not from people playing \textsc{SoulsSim}.
 
-\paragraph{Future work.} A cross-fight posterior that feeds the policy, so that deaths teach; perception-based reading with a noisy likelihood; imitation of human openings from footage rather than reward shaping; and the reader on licensed games through SoulsGym-style interfaces \citep{schuck2023soulsgym,gezgin2026dsle}.
-
-\paragraph{Reproducibility.} Code, logs and checkpoints are at \url{https://github.com/heyaryansingh/cog-ai-souls} (branch \texttt{research}): final model \texttt{results/souls\_sim/final\_b.pt}; evaluation \texttt{scripts/souls\_reader\_eval.py --rules v3 --diff 0.8 --n 48 --fights 8 --particles 4} with \texttt{READ\_OBS=1 READ\_BAYES=1 V3\_OFF=balance,longfight COUNTER\_X=2.0}; test-time ablations via \texttt{BAYES\_ABL}; coach \texttt{scripts/souls\_llm\_coach.py}; statistics \texttt{paper/analysis.py}; figures \texttt{paper/make\_figs.py}.
+Next steps: a cross-fight posterior that feeds the policy, so that deaths teach; reading from perception with a noisy likelihood; and the reader on licensed games via SoulsGym-style interfaces \citep{schuck2023soulsgym,gezgin2026dsle}.
 
 \section*{Statement on the use of AI}
 This project used AI systems in two roles. \textbf{As a research and writing assistant:} Claude Opus 5.5 (Anthropic), through Claude Code, wrote and debugged most of the simulator, agent, training and analysis code under the author's direction, ran the experiments, produced the figures, searched and summarized related work, and drafted the text of this paper and the presentation; the author set the research questions, reviewed the results and edited the final text, and is responsible for all claims. \textbf{As a component under study:} Claude Sonnet 5.5, called through the headless Claude Code CLI, is the LLM coach evaluated in \S\ref{sec:llm}. No AI system was used to generate data presented as human data; human reference statistics were measured from gameplay footage.
@@ -398,8 +324,61 @@ Human-normalized evaluation & \citet{tsividis2017human,tsividis2021human} & Deat
 \end{tabular}
 \end{table}
 
+\section{Algorithm, related-work comparison and prior}
+\label{app:alg}
+\begin{algorithm}[H]
+\caption{Hybrid agent, one decision step}
+\label{alg:hybrid}
+\begin{algorithmic}[1]
+\State observe $o_t$; update reader $\mathcal{R}_t$ \Comment{counts, $w_m$, $h_m$ once a wind-up completes}
+\State $(\hat\tau_t,\hat\sigma_t)\gets$ Eq.~\ref{eq:post} if current move read, else Eq.~\ref{eq:prior}
+\State $\ell_t,h_t\gets$ belief$(x_t,h_{t-1})$ with $x_t=[o_t,\phi_t,\hat\tau_t,\hat\sigma_t]$
+\If{boss mid-attack \textbf{and} current move read} \Comment{metareasoning gate}
+  \State $\mathcal{A}_k\gets$ top-$k$ of $\pi_\theta(\cdot|\ell_t)$ $\cup$ \{side rolls, back roll\}
+  \State sample $b^{(1..P)}\sim q(b|\mathcal{R}_t)$; simulate each $a\in\mathcal{A}_k$ for $T$ steps under each $b^{(p)}$
+  \State $a_t\gets$ Eq.~\ref{eq:plan}
+\Else
+  \State $a_t\gets\arg\max_a\pi_\theta(a|\ell_t)$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+\begin{table}[H]
+\centering\small
+\caption{Comparison with closely related agents. \cmark: yes; \pmark: partly; \xmark: no.}
+\label{tab:related}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& Domain & \makecell{Unseen\\opponents} & \makecell{Explicit\\Bayes} & \makecell{Planning} & \makecell{Real-time\\policy} & \makecell{Human\\comparison} \\
+\midrule
+DSLE baselines \citep{gezgin2026dsle} & Dark Souls R & \xmark & \xmark & \xmark & \cmark & \xmark \\
+Skill graphs \citep{najar2026skills} & Dark Souls III & \pmark & \xmark & \xmark & \cmark & \xmark \\
+EMPA \citep{tsividis2021human} & Atari-like & \cmark & \cmark & \cmark & \xmark & \cmark \\
+SSUP \citep{allen2020rapid} & Physical tools & \cmark & \cmark & \cmark & \xmark & \cmark \\
+VariBAD \citep{zintgraf2020varibad} & Control tasks & \cmark & \pmark & \xmark & \cmark & \xmark \\
+DreamerV3 \citep{hafner2025mastering} & Many & \xmark & \xmark & \cmark & \cmark & \xmark \\
+\textbf{Ours} & SoulsSim & \cmark & \cmark & \cmark & \cmark & \cmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figs/prior.pdf}
+\caption{(a) The population prior over wind-up lengths. (b) The optimal prediction of frames to release as a function of elapsed wind-up time (Eq.~\ref{eq:prior}), for an unread move (blue, $\pm1$ SD) and for a read move with $w_m=24$ (orange, Eq.~\ref{eq:post}).}
+\label{fig:prior}
+\end{figure}
+
 \section{Training curves, compute and videos}
 \label{app:extra}
+\subsection*{Efficiency}
+\label{sec:efficiency}
+
+Three design choices keep the agent cheap enough to train on a laptop-class CPU and to act in real time (Table~\ref{tab:compute}, Appendix~\ref{app:extra}). (i) The simulator is batched in PyTorch, so thousands of fights run in parallel without a game engine. (ii) The Bayesian predictor is precomputed: Eq.~\ref{eq:prior} is a 90-entry table built once from 4,096 sampled bosses, and Eq.~\ref{eq:post} is closed form; the reader's statistics are $O(K)$ updates per frame. The component the policy depends on (\S\ref{sec:ablations}) is the cheapest one. (iii) The planner's $260\times$ cost is paid only when the gate opens, and even then 6\,ms is well inside the 100\,ms decision budget.
+
+
+
+
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figs/training.pdf}
@@ -441,7 +420,33 @@ Training (one stage) & $\approx$2 h & 40M steps at $\approx$5--9k steps/s, 4 CPU
 \label{app:v2}
 Before rules v3 (openings, posture, counter-hits), the same reader with the robust planner ($P=4$--$8$) won $81$--$89\%$ on held-out bosses versus $63\%$ for instinct, reaching $100\%$ by fight 8 with $P=8$; there, the planner was the main source of competence. Two generalization tests from that rule set: a controls reader inferred a randomly remapped control scheme in about 4\,s of play with $100\%$ accuracy ($37\%$ wins vs.\ $0\%$ without it), and with fresh controls every fight the planner won $0.64$ vs.\ $0.40$ for instinct; with a random body every fight, $0.70$ vs.\ $0.49$. These have not been re-run with the final model.
 
-\section{Statistical tests}
+\section{Statistical tests, ablation table and coach table}
+\begin{table}[H]
+\centering\small
+\caption{Test-time ablations of the frozen final policy (instinct, 48 unseen bosses $\times$ fights 1--4). $\Delta$: paired difference from the unablated policy; $p$: sign-flip permutation test over bosses.}
+\label{tab:ablations}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Input change at test time & Win [95\% CI] & $\Delta$ & $p$ \\
+\midrule
+None (final policy) & 0.63 [0.52, 0.73] & -- & -- \\
+Bayesian inputs $(\hat\tau,\hat\sigma)$ zeroed & 0.64 [0.53, 0.75] & $+0.01$ & 1.0 \\
+Bayesian inputs only for read moves & 0.63 [0.52, 0.73] & $-0.01$ & 1.0 \\
+Noise on $\hat\tau$, SD 2 / 4 / 8 / 16 frames & 0.66 / 0.58 / 0.60 / 0.61 & $+0.03$ to $-0.05$ & $\ge0.21$ \\
+Bayesian inputs set to the prior (as if unread) & 0.24 [0.16, 0.32] & $-0.39$ & $<10^{-4}$ \\
+Reader countdown $\tau^{\mathrm{R}}$ zeroed & 0.005 [0.00, 0.02] & $-0.63$ & $<10^{-4}$ \\
+All reader features zeroed & 0.00 & $-0.63$ & $<10^{-4}$ \\
+Population prior only (reader zeroed) & 0.005 [0.00, 0.02] & $-0.63$ & $<10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering\small
+\caption{LLM coach experiment (hybrid agent, 48 unseen bosses). Fight 1 is uncoached in every arm; differences there are planner sampling noise. $\Delta_{2\text{--}4}$: mean win rate over fights 2--4 minus the \emph{none} arm, paired over bosses, with bootstrap 95\% CI.}
+\label{tab:coach}
+\FMcoachtable
+\end{table}
+
 \begin{table}[H]
 \centering\small
 \caption{Paired tests over the 48 bosses (per-boss win rate over 8 fights). Permutation: two-sided sign-flip test, 20{,}000 permutations. Slope: mean per-boss least-squares slope of win against fight index.}
@@ -462,6 +467,8 @@ Slope per fight, hybrid (final) & $-0.015$ & $0.048$ & -- \\
 \end{table}
 
 \section{Evaluation details}
+\paragraph{Reproducibility.} Code, logs and checkpoints are at \url{https://github.com/heyaryansingh/cog-ai-souls} (branch \texttt{research}): final model \texttt{results/souls\_sim/final\_b.pt}; evaluation \texttt{scripts/souls\_reader\_eval.py -{}-rules v3 -{}-diff 0.8 -{}-n 48 -{}-fights 8 -{}-particles 4} with \texttt{READ\_OBS=1 READ\_BAYES=1 V3\_OFF=balance,longfight COUNTER\_X=2.0}; test-time ablations via \texttt{BAYES\_ABL}; coach \texttt{scripts/souls\_llm\_coach.py}; statistics \texttt{paper/analysis.py}; figures \texttt{paper/make\_figs.py}.
+
 Held-out boss ids are $10^6+500,\dots,10^6+547$; the swing audit and human-gap audit use ids $1{,}002{,}000$ onward. The reader persists across the 8 fights against one boss and is reset between bosses. The hybrid planner uses $k=6$, $T=10$, $\gamma=0.995$, $P=4$. Human statistics are normalized per boss strike because bosses differ in tempo.
 
 \end{document}

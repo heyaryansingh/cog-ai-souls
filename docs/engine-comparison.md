@@ -2628,3 +2628,15 @@ final_c attempt 1 (punish 3, ROLL_C 0.05, auto curriculum thr 0.35 -> 1.0): the 
 48 bosses x 8 fights, instinct: 0.555 (per fight 0.44 -> 0.54) vs final_b 0.638. Swing audit: hit 0.18 / rolled 0.72 / blocked 0.08 (same as final_b). Human gap 0.82 (final_b 0.77); attacks per opening 0.10 (final_b 0.12). Stronger punish shaping did not make it punish more. **final_b is frozen as the paper / presentation model.**
 
 Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper draft (Claude Doc): https://claude.ai/artifact/Rj3vvf99gtRZ5LRzZ3HT2R . Videos: final-project/videos/sim_final_b_{1002001,1002003,1002006}.mp4.
+
+## Dec 10 (night): test-time ablations, LLM coach, headline correction
+- Test-time input ablations of frozen final_b (instinct, 48 bosses x fights 1-4, base 0.63 [0.52,0.73]):
+  Bayes zeroed 0.635; Bayes only for read moves 0.625; noise on Bayes tta SD 2/4/8/16 frames 0.66/0.58/0.60/0.61 (all n.s.);
+  Bayes set to prior for read moves 0.24; reader countdown (tta feature) zeroed 0.005; reader zeroed 0.00; prior only (reader zeroed) 0.005.
+  => the policy depends entirely on the reader's countdown; the Bayes channel is redundant (used only as a confidence flag).
+  The final_a -> final_b gain (0.03 -> 0.64) was training (+40M steps, curriculum), not the Bayes input. Matched control final_m running.
+- Per-boss: win rate vs mean wind-up Spearman 0.67 (p=2e-7), min wind-up 0.55; only these survive Holm. Bosses with mean wind-up <0.8 s: 30% vs 74%.
+- LLM coach (Claude Sonnet 5.5 via claude -p; knobs plan_moves/no_attack_moves/punish_bias/heal_below), hybrid, 48 x 4 fights:
+  none .65/.73/.69/.71, rule .77/.73/.65/.71, llm .73/.67/.69/.75. Fights 2-4 vs none: llm -0.007 [-0.11,0.10] p=1.0; rule -0.014 p=0.90. No help.
+  Advice was specific and sensible (144/144 valid); knobs have little leverage over reflexes.
+- Planner sampling is unseeded: fight-1 hybrid ranged 0.65-0.77 across identical runs.
