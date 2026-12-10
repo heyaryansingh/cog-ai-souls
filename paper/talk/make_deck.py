@@ -1,6 +1,7 @@
 """Research talk (.pptx, imports into Google Slides; animated GIF clips play in both). 15 main slides + appendix.
 Run: python paper/talk/make_deck.py  (needs sfig/*.png from make_slide_figs.py, eqs/*.png, arch2/arch3.png; optional final_m.json)"""
 import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -216,18 +217,19 @@ cap(s, 7.3, 5.2, 5.4, "Planning is sample–simulate–update (Allen et al. 2020
 notes(s, "(35 s) The planner is a particle approximation to the belief over bosses, rolled out in the true simulator, so its errors come from belief uncertainty, not model error. It costs 260 times an instinct decision, so it only runs when a read attack is under way.")
 
 # 7 ── Model & training
-s = slide("Model and training: recurrent PPO, two stages + a control", 7, "All training on 3–4 CPU threads, no GPU. *Stage M stopped at the 2 h job limit (33.4M of 40M steps); its curve tracks Stage B at matched steps.", "Training")
-img(s, "arch3.png", 0.6, 1.5, w=12.1)
-eq(s, "ppo", 0.75, 4.95, 0.95)
+s = slide("Model: a recurrent policy network trained by PPO", 7, "All training on 3–4 CPU threads, no GPU. *Stage M stopped at the 2 h job limit (33.4M of 40M steps); its curve tracks Stage B at matched steps.", "Model")
+img(s, "arch3.png", 0.6, 1.45, w=12.1)
+text(s, 0.6, 4.42, 12.1, 0.95, [[B("One decision (every 100 ms):  "), "xₜ (58 numbers)  →  zₜ = MLP(xₜ)  →  hₜ = GRU(zₜ, hₜ₋₁)  →  ℓₜ = LN(W [zₜ ; hₜ])  →  aₜ = argmax π_θ(ℓₜ)"],
+                               [("0.75M parameters, 0.023 ms per decision. Memory: the GRU state hₜ holds the current fight; the reader holds the boss across fights. Auxiliary heads only shape training.", {"color": MUT})]], size=13, space=3)
 rows = [("Run", "Init", "Bayes input", "Steps", "Curriculum δ", "Wall clock"), ("Stage A", "scratch", "no", "40M", "0.7", "≈2 h"),
         ("Stage B (final)", "Stage A", "yes", "+40M", "0.7 → 0.8", "≈2 h"), ("Stage M (control)", "Stage A", "no", "+33M*", "0.7 → 0.8", "≈1.7 h")]
-tb = s.shapes.add_table(4, 6, Inches(0.6), Inches(5.55), Inches(8.2), Inches(1.4)).table
+tb = s.shapes.add_table(4, 6, Inches(0.6), Inches(5.5), Inches(8.2), Inches(1.4)).table
 for i, r in enumerate(rows):
     for j, c in enumerate(r):
         cell = tb.cell(i, j); cell.text = c; para = cell.text_frame.paragraphs[0]; para.font.size = Pt(12); para.font.name = "Arial"
         para.font.bold = i == 0; para.font.color.rgb = INK; cell.fill.solid(); cell.fill.fore_color.rgb = RGBColor(0xF2, 0xF2, 0xF2) if i == 0 else RGBColor(0xFF, 0xFF, 0xFF)
 text(s, 9.1, 5.5, 3.6, 1.5, [[B("Shaping  "), "HP cost 0.05, dodge bonus 0.5, roll cost 0.02, punish 1.5, opening/dodge BC teacher, footage style prior 0.03"],
-                             [B("PPO  "), "γ 0.995, λ 0.95, clip 0.2, lr 3e-4, 1,024 envs × 64 steps"]], size=11, space=4)
+                             [B("PPO  "), "clipped surrogate + value + entropy + aux losses; γ 0.995, λ 0.95, clip 0.2, lr 3e-4, 1,024 envs × 64 steps"]], size=11, space=4)
 notes(s, "(30 s) Encoder, GRU belief, latent, policy and value heads, plus two auxiliary heads that predict the time to hit and the boss segment. Stage A then Stage B adds the Bayesian inputs; Stage M repeats Stage B without them, to separate input from training.")
 
 # 8 ── Results
@@ -341,4 +343,12 @@ for i, r in enumerate(rows):
     for j, c in enumerate(r):
         cell = tb.cell(i, j); cell.text = c; para = cell.text_frame.paragraphs[0]; para.font.size = Pt(13); para.font.name = "Arial"; para.font.bold = i == 0 or i == len(rows) - 1
         para.font.color.rgb = INK; cell.fill.solid(); cell.fill.fore_color.rgb = RGBColor(0xF2, 0xF2, 0xF2) if i == 0 else RGBColor(0xFF, 0xFF, 0xFF)
+from notes import NOTES   # speaker notes (5-min talk)
+import re as _re
+_t = 0
+for i_, (s_, t_) in enumerate(zip(p.slides, NOTES)):
+    body = _re.sub(r"^\[.*?\]\s*", "", t_)
+    if i_ < 17:   # main slides: start time and length at 2.5 words/s
+        d = round(len(body.split()) / 2.5); t_ = f"[{_t // 60}:{_t % 60:02d}, {d} s] {body}"; _t += d
+    s_.notes_slide.notes_text_frame.text = t_
 p.save(OUT); print("wrote", OUT, round(os.path.getsize(OUT) / 1e6, 1), "MB")

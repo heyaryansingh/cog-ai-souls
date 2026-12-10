@@ -4,24 +4,24 @@
 \usepackage{xcolor}\usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 \definecolor{verm}{HTML}{D55E00}\definecolor{blu}{HTML}{0072B2}\definecolor{ink}{HTML}{222222}\definecolor{mut}{HTML}{666666}\definecolor{grn}{HTML}{009E73}
-\begin{document}
+\begin{document}\hyphenpenalty=10000\exhyphenpenalty=10000
 \begin{tikzpicture}[font=\normalsize, text=ink,
   in/.style={draw=#1, line width=1.2pt, rounded corners=3pt, fill=#1!6, align=left, text width=44mm, minimum height=13mm, inner sep=4pt},
   layer/.style={draw=ink, line width=1.1pt, rounded corners=3pt, fill=white, align=center, minimum height=13mm, inner sep=4pt},
-  head/.style={draw=blu, line width=1.1pt, rounded corners=3pt, fill=blu!6, align=left, text width=48mm, minimum height=9mm, inner sep=3pt},
+  head/.style={draw=blu, line width=1.1pt, rounded corners=3pt, fill=blu!6, align=left, text width=66mm, minimum height=9mm, inner sep=3pt},
   arr/.style={-{Stealth[length=2.6mm]}, line width=1.1pt},
   dim/.style={font=\small, text=mut}]
-\node[in=mut] (o) at (0,1.9) {\textbf{Observation} $o_t\in\mathbb{R}^{49}$\\ \small positions, velocities, HP, stamina, posture, boss segment $g_t$, elapsed $e_t$};
+\node[in=mut] (o) at (0,1.9) {\textbf{Game state} $o_t\in\mathbb{R}^{49}$\\ \small boss geometry + pose (17), player (12), wall + clock (4), queued presses (16)};
 \node[in=verm] (r) at (0,0) {\textbf{Reader features} $\phi_t\in\mathbb{R}^{7}$\\ \small read flag, count, $w_m$, $h^{\min}_m$, $h^{\max}_m$, $e_t$, countdown $\tau^R_t$};
 \node[in=verm] (b) at (0,-1.9) {\textbf{Bayesian inputs} $\in\mathbb{R}^{2}$\\ \small $\hat\tau_t$, $\hat\sigma_t$ (prior if unread, posterior if read)};
 \node[layer, text width=17mm] (x) at (3.9,0) {concat\\ $x_t\in\mathbb{R}^{58}$};
-\node[layer, text width=22mm] (enc) at (6.6,0) {MLP encoder\\ \small $58{\to}256{\to}256$\\ \small SiLU};
-\node[layer, text width=20mm] (gru) at (9.4,0) {GRU cell\\ \small 256 units\\ \small belief $h_t$};
-\node[layer, text width=22mm] (proj) at (12.2,0) {Linear + LN\\ \small $[\mathrm{enc},h_t]$: $512{\to}256$\\ \small latent $\ell_t$};
-\node[head] (pi) at (16.6,1.95) {$\pi_\theta(a\mid\ell_t)$: 54 action logits};
-\node[head] (v) at (16.6,0.65) {$V_\theta(\ell_t)$: value};
-\node[head, draw=mut, fill=mut!6] (at) at (16.6,-0.65) {aux: time-to-hit $\tau_t$ (MSE)};
-\node[head, draw=mut, fill=mut!6] (as) at (16.6,-1.95) {aux: boss segment, 5-way (CE)};
+\node[layer, text width=27mm] (enc) at (6.8,0) {MLP encoder $z_t$\\ \small $58{\to}256{\to}256$, SiLU\\ \small 81k params};
+\node[layer, text width=24mm] (gru) at (9.95,0) {GRU cell\\ \small belief $h_t\in\mathbb{R}^{256}$\\ \small 395k params};
+\node[layer, text width=29mm] (proj) at (13.2,0) {Linear+LayerNorm\\ \small $[z_t,h_t]$: $512{\to}256$\\ \small latent $\ell_t$, 132k};
+\node[head] (pi) at (18.6,1.95) {\textbf{policy} $\pi_\theta(a\mid\ell_t)$: MLP $\to$ 54 logits; act = argmax};
+\node[head] (v) at (18.6,0.65) {\textbf{value} $V_\theta(\ell_t)$: MLP $\to$ 1 (PPO baseline)};
+\node[head, draw=mut, fill=mut!6] (at) at (18.6,-0.65) {aux: time-to-hit $\tau_t$ (MSE; training only)};
+\node[head, draw=mut, fill=mut!6] (as) at (18.6,-1.95) {aux: boss segment, 5-way (CE; training only)};
 \draw[arr] (o.east) -- (x); \draw[arr] (r.east) -- (x); \draw[arr] (b.east) -- (x);
 \draw[arr] (x) -- (enc); \draw[arr] (enc) -- (gru); \draw[arr] (gru) -- (proj);
 \draw[arr] ([xshift=5mm]gru.south) -- ++(0,-0.6) -| node[dim, pos=0.25, below] {recurrent state $h_{t-1}$} ([xshift=-5mm]gru.south);
