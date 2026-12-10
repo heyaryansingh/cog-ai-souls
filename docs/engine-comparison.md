@@ -2646,3 +2646,11 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
 - Matched control final_m (Stage B recipe without READ_BAYES, 33.4M of 40M steps, job limit): instinct 0.565 [0.456, 0.669]. final_b - final_m = +0.073 [0.010, 0.135], permutation p = 0.035, Wilcoxon p = 0.024. Training explains +0.53 of the +0.60 Stage A->B gain.
 - Reader saturation (`scripts/souls_read_saturation.py`): the reader keeps its posterior across fights (keep_reader), but 88.9% of boss swings in fight 1, 99.8% in fight 2 and 100% in fight 3 come from moves already read. Nothing is left to infer after fight 1.
 - Rehearsal between deaths (`scripts/souls_rehearsal_eval.py`, stats `paper/reh_analysis.py`): after each fight, 15 PPO iterations (~0.7M steps, ~10 imagined fights per boss, lr 1e-4, one policy shared by the 48 bosses) on bosses sampled from the reader (read moves exact, unread from prior). Fights 2-8: no update 0.643; rehearse 0.649 (+0.006 [-0.065, 0.080], p = 0.94); generic random-boss practice 0.670 (+0.027 [-0.045, 0.101], p = 0.54); rehearse - generic -0.021 (p = 0.54). Null.
+
+## Dec 10 morning: cross-death learning, round 1 (fine-tunes from final_b, 20M steps, lr 3e-4, seed 131)
+
+- xd1: OUT_OBS=1 (outcome memory per boss move: hits taken, rolled, hit while attacking; fight index; last result) + REPEAT_FIGHTS=4 + --keep_h (GRU state kept across deaths). cont1: same fine-tune without any of it.
+- 48 bosses x 8 fights, instinct: xd1 0.518 (per fight .50 .44 .50 .50 .58 .54 .58 .50), cont1 0.505 (.50 .56 .44 .48 .56 .50 .52 .48); final_b 0.638.
+- Both fine-tunes lose ~0.12-0.13 vs final_b (CIs exclude 0): continuing training at lr 3e-4 with a fresh optimizer degrades the frozen model (as with the earlier punish fine-tune and curriculum restart).
+- Cross-fight slope: xd1 +0.011/fight [-0.007, 0.029], cont1 -0.001; paired difference +0.012 (p = 0.17). Late-minus-early: +0.07 vs +0.02. Directionally the first sign of cross-death improvement; not significant. xd1 training win rate 0.43 vs 0.34 (memory helps on repeated bosses during training).
+- Round 2: same pair at lr 1e-4, 18M steps (xd2, cont2).
