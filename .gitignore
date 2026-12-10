@@ -14,3 +14,7 @@ data/vision/
 results/hl/*.err
 godot_arena2/.godot/
 data/pose2/
+paper/talk/**/*.aux
+paper/talk/**/*.log
+paper/talk/*.aux
+paper/talk/*.log
