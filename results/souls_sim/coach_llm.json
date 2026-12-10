@@ -1,0 +1,1879 @@
+{
+ "coach": "llm",
+ "ckpt": "results/souls_sim/final_b.pt",
+ "ids0": 1000500,
+ "wins": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0
+  ]
+ ],
+ "per_fight": [
+  0.729,
+  0.667,
+  0.688,
+  0.75
+ ],
+ "log": [
+  {
+   "after_fight": 1,
+   "knobs": [
+    {
+     "plan_moves": [
+      1,
+      5
+     ],
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 hits landed in openings means the agent is wasting free damage, so raise punish_bias. Most damage taken comes from move 5 (delayed 0.6 s release, 4 hits while rolling, so it rolls too early), plus move 1 hit while rolling, so use the careful planner on moves 1 and 5 and instinct on the rest. HP finished at 83, so heal only below 50% to save time. No no_attack moves are needed because hits taken while attacking were rare."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 hits landed in openings and 21 mid-attack means it is trading blows instead of punishing recoveries, so raise punish_bias. Moves 1 and 2 have delayed releases (0.56 s and 0.67 s) that caused most hits taken, so use the careful planner on them and forbid starting attacks during move 2's wind-up. Moves 3, 4 and 5 are rolled through cleanly, so instinct is fine. Healing 4 times with 85 HP left is wasteful, so heal only below 50% HP."
+    },
+    {
+     "plan_moves": [
+      3,
+      5,
+      1
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Already winning with 97 HP, but 0 hits landed in openings. Raise punish_bias to convert recoveries into safe damage. Moves 3 and 5 have long delayed releases (0.52s and 0.63s) that cause mistimed rolls, so use the planner on them and don't start attacks in their wind-up. Move 1 also got a roll hit, so include it in the planner. Heal only below 50% HP to avoid wasting heals."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits in openings means the agent is trading mid-attack; raise punish_bias. Rolls get caught by delayed releases on moves 2 and 3, so use careful planning there and on move 1. Move 5 hits during the agent's own attacks, so no attacking in its wind-up. Healing 3 times ending at 61 HP was too eager, so heal only below 50%."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      5,
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent never punished openings (0 hits) and instead traded hits mid-attack; moves 5 and 2 have short wind-ups and hit it during its own attacks. Bias toward attacking during recovery, suppress attacks during those wind-ups, and heal only at lower HP."
+    },
+    {
+     "plan_moves": [
+      1,
+      4
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero openings punished and only 27% boss damage; deaths came from delayed-release moves 1 and 4 (and a stray hit from 2). Use careful planning only on the delayed-release moves 1 and 4, stop attacking during move 4's wind-up, strongly punish recovery openings, and heal at about 50% HP so the heal is used at a useful time."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings while 21 landed mid-attack; raise punish_bias to shift damage to safe recovery windows. Moves 1 and 2 hit the agent while it was attacking or guarding, so forbid attack starts during their wind-ups. Heals were used at 92 HP left, so heal only below 50% to stop wasting time."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2,
+      3
+     ],
+     "punish_bias": 2.5,
+     "heal_below": 0.5,
+     "why": "Agent only landed hits mid-boss-attack and none in openings, trading damage and dying. Boost punishing of recovery windows, forbid attacking during wind-ups of moves 2 (delayed release baits swings) and 3 (long wind-up, hit it while attacking/rolling), and heal only when HP is genuinely low."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits in openings and 22 mid-attack means the agent trades blows instead of punishing safe windows; raise punish_bias. Moves 1, 2 and 4 have delayed releases that fool instinct rolls, so plan on them; block attack starts during 2 and 4 where it got hit. Heal only below 50% to avoid wasted heals."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent wins but never punishes openings (0 hits) and attacks mid-boss-attack; raise punish_bias to hit during recovery. Damage is spread thin, so no attack bans. Keep the planner on everywhere to handle move 4's delayed release, and heal only when HP is below 50% to stop wasting heals."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Won safely but slowly: 0 hits in openings vs 17 mid-attack. Raise punish bias to hit during recovery, cut unnecessary heals, and keep planner/rolls that are working (few hits taken, no pattern to restrict)."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero damage came from openings; the agent attacked mid-boss-attack instead, which is risky. Raising punish_bias shifts attacks to recovery windows. Healing only below 50% HP reduces wasteful or ill-timed heals (one hit landed during a heal), and the planner stays on for all moves since hits are spread across moves with no single culprit."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent never punishes openings and gets hit mostly by move 3 (delayed release 0.4s fools its roll timing), so use the planner on delayed-release moves 1/3/4, forbid attacking during move 3's wind-up, push punishing of openings, and heal only when HP is actually low."
+    },
+    {
+     "plan_moves": [
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 hits in openings vs 17 mid-attack means the agent is greedy and ignores recovery windows; raise punish_bias. Moves 3, 4 and 5 account for 9 of 10 hits taken (some while healing or idle), so use the careful planner on them and forbid starting attacks during moves 3 and 5 wind-ups. Heal only below 50% HP so heals are not wasted or mistimed."
+    },
+    {
+     "plan_moves": [
+      0,
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits in openings and 11 mid-attack means it attacks at the wrong times. Block attacking during the fast, frequent moves 2 and 5, use careful planning only on the delayed-release moves 3 and 4 (plus 0 and 1), push it to punish real recovery windows, and save heals for lower HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings while 19 landed mid-attack, so raise punish_bias to attack recoveries. Move 2 hit the agent 3x, mostly while it was staggered, so don't start attacks during its wind-up. Healing 4x suggests heals at high HP, so only heal below 50%. Keep the planner on all moves since it won."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 opening hits means punish windows are wasted, so raise punish_bias. Move 2 landed 4 of the 6 hits taken, including while the agent was attacking or staggered, so block attacks during its wind-up and plan carefully on moves 2, 3 and 5. Heal only when HP is low, to avoid wasting heals."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.45,
+     "why": "Zero opening hits but 16 mid-attack trades: raise punish_bias so it attacks during recovery, and ban attacking during move 3 (4 hits taken, one while it was in a light attack). Use the careful planner on the delayed-release or hard-to-read moves 2, 3 and 5. Cap healing at 45% HP so it stops wasting heals and getting caught mid-heal."
+    },
+    {
+     "plan_moves": [
+      1,
+      3
+     ],
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Attacks landed mostly mid-boss-attack and never in openings, so raise punish_bias to hit during recovery. Planner only on delayed-release moves 1 and 3, which cause the timing hits. Instinct is fine on clean moves 2 and 4. Heal only when HP is below 50% so heals aren't wasted."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent never punishes openings (0 hits) and trades hits mid-attack. Raise punish bias, use careful planning only on the tricky moves (1, 2, 4), skip attacks during move 2's delayed-release wind-up, and heal only at low HP to avoid being hit while healing."
+    },
+    {
+     "plan_moves": [
+      2,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2,
+     "heal_below": 0.45,
+     "why": "Move 4 caused most damage, with hits while staggered, so don't start attacks during its wind-up. Moves 2, 4 and 5 have delayed or hurtful releases, so use the careful planner there and instinct on the harmless moves 1 and 3. There were 0 hits in openings, so raise punish_bias to turn recoveries into safe damage instead of trading blows mid-attack. Heal only when HP is low so heals aren't wasted."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 hits in openings vs 19 mid-attack: shift aggression to recovery windows; most damage taken is rolling into delayed releases (moves 3, 5), so keep the careful planner everywhere; heal only when low to avoid being hit while healing and wasting heals."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits in openings means free damage is being missed, so raise punish_bias. Heals look wasteful given 95 HP left, so heal only below 50%. Move 4 hit the agent while it was attacking, so no attacks during its wind-up."
+    },
+    {
+     "plan_moves": [
+      2,
+      5
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2,
+     "heal_below": 0.5,
+     "why": "0 hits in openings but 22 mid-attack means it trades greedily; push punish_bias to attack safe recovery windows. Plan carefully on move 2 (delayed release fools reflex rolls) and move 5 (most frequent, hit it 3x incl. during a light attack), and forbid starting attacks during move 5's wind-up. Heal only below 50% HP to stop wasting time on 4 heals at near-full HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 2,
+     "heal_below": 0.5,
+     "why": "Won with 100 HP but 0 openings punished and slow 137s; raise punish_bias to attack during recovery, lower heal_below to stop wasteful healing at full HP, keep planning since moves are mostly rolled through."
+    },
+    {
+     "plan_moves": [
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero opening hits and most damage came from moves 5 and 4 (delayed releases). Use careful planning on those, stop attacking into move 5's wind-up, punish real openings more, and heal only when HP is low to avoid wasting heals."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.45,
+     "why": "Hits landed mostly mid-attack and none in openings, so raise punish_bias to use recoveries. Heal only when low to avoid being hit while healing. Use the planner on slow or delayed moves (1, 3, 4) and instinct on the fast 0.44s moves. Don't start attacks during move 2's wind-up since it hit the agent 3x."
+    },
+    {
+     "plan_moves": [
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      3,
+      4
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "Stop trading hits mid-attack and attack the openings instead (0 opening hits last fight). Use the careful planner on the delayed-release move 3, the move 4 that lands most often, and the fast move 5. Don't start attacks during moves 3 and 4. Heal only below 50% HP so it doesn't heal in the middle of attacks like move 2."
+    },
+    {
+     "plan_moves": [
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      4,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings and 24 landed mid-attack. Moves 4 and 5 have delayed releases (0.6 s and 0.56 s) that catch the agent, and move 3 staggers it. So: careful planning on 3, 4 and 5, no attacking during the wind-ups of 4 and 5, a stronger punish bias to use recovery windows, and heals only when HP is below 50%."
+    },
+    {
+     "plan_moves": [
+      4
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings, so punish more. Move 4 caused most damage (3 of 5 hits, 2 while rolling) with a short wind-up and a small delay, so use the careful planner and no attacking during it. Heals were wasteful with 100 HP left, so heal only when low."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent never punishes openings (0 hits) and does its damage mid-boss-attack, which is risky. Raise punish_bias to shift attacks to recovery windows. Move 4 has the shortest wind-up and hit it during a light attack, so forbid attacking then. Keep the planner on everywhere because most hits came while rolling. Heal only below 50% HP to avoid wasteful heals."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      5
+     ],
+     "no_attack_moves": [
+      5,
+      3
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "0 hits in openings and 19 mid-attack; move 5's delayed release hits it while attacking, healing and rolling. Forbid attacking on 5 (and 3), push punishing in openings, plan only on the slow delayed moves, and heal only when HP is low."
+    },
+    {
+     "plan_moves": [
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      1
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent hits only mid-attack, never in openings, and move 1 hits it most while it attacks or is staggered. So: no attacks during move 1's wind-up, a higher punish bias to use real openings, and careful planning on the delayed-release moves 4 and 5 that bait early rolls. Heal only when HP is below 50% to avoid being hit while healing."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent lands 0 hits in openings but 16 mid-attack, and gets hit by moves 1 and 5 while attacking, healing or staggered. Stop attacking during their short wind-ups, punish recoveries harder, and heal only when HP is low so it isn't caught mid-heal."
+    },
+    {
+     "plan_moves": [
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Agent never punished openings (0 hits) and traded blows mid-attack. Raise punish_bias to attack recoveries. Planner on the frequent delayed-release moves 2 and 4 to time rolls. Don't attack during move 3's wind-up since it caught the agent mid-light-attack. Heal only when below 50% to avoid greedy heals under pressure."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      1
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Boss openings were never punished (0 hits) while 19 hits came mid-attack, so raise punish_bias. Move 1's long wind-up and delayed release caused half the damage, so no attacking during it and use the planner on the delayed moves 1 and 2. Moves 3 and 4 are handled fine by instinct. Heal later to stop wasting heals."
+    },
+    {
+     "plan_moves": [
+      5
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Move 5 does most of the damage (6 hits in 13 sightings) including hits during the agent's attacks, so use the careful planner there and forbid attacking in its wind-up. 0 openings were punished while 18 hits came mid-attack, so raise punish_bias to shift damage into safe windows. Heal only when HP is low to avoid wasting heals."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 hits landed in openings while 17 were traded mid-attack; punish recoveries instead. Move 5 hit the agent twice during light attacks, so block attacks in its wind-up. Heal only when HP is actually low to avoid wasted heals."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Rolls get caught by delayed releases on moves 2, 3 and 4, so the careful planner handles those. Move 2 also hit the agent mid-attack, so it should not start attacks during that wind-up. The agent never attacked during openings, so punish_bias goes up. Heals get a lower threshold so they are not wasted."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Moves 3 and 1 were the only ones that hit while rolling, and 3, 4 and 5 have delayed releases that bait early rolls, so careful planning there helps; the agent also got hit during a light attack on move 3, so it shouldn't start attacks in its wind-up. It landed 0 hits in openings, so raise punish_bias. It used 4 heals while losing only 5 HP, so heal only below 50% HP."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2,
+     "heal_below": 0.5,
+     "why": "Agent never hit in openings and took 20 mid-attack trades; moves 2 and 3 caused most damage via mistimed rolls and stagger, so use careful planning on 1-3, don't start attacks during move 3's wind-up, push attacks into recovery openings, and heal only when HP is actually low."
+    },
+    {
+     "plan_moves": [
+      1,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings, so raise punish_bias. Delayed-release moves 1, 4 and 5 get the careful planner so rolls are timed to the late hit. Move 2 hit the agent while it attacked, so no attacking during its wind-up. Heal only below 50% HP to avoid wasted heals."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero opening hits and 16 mid-attack hits show the agent trades blows instead of punishing recoveries, so punish_bias goes up. Moves 1 and 2 have delayed releases that fool instinct rolls, so the planner handles them and instinct handles the fast moves. Move 3 caught the agent mid-attack, so it gets a no-attack window during its wind-up. Healing only below 50% HP stops heals being wasted or interrupted at high HP."
+    },
+    {
+     "plan_moves": [
+      2,
+      4,
+      1
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 hits in openings and 18 mid-attack means the agent is missing safe punish windows, so raise punish_bias. Moves 2 and 4 (and 1) have delayed releases that bait early rolls, so use the careful planner there. Moves 3 and 5 have no delayed release and are handled by instinct. Move 5 hit the agent once during an attack, so block attacks in its wind-up. Healing whenever it wants wasted heals, so heal only below 50% HP."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      1,
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "0 opening hits vs 17 mid-attack hits means it trades blows instead of punishing recoveries, so raise punish_bias. Moves 1 and 3 hit it while staggered, so forbid attacking during their wind-ups. Move 3 has a delayed release, so use the careful planner there and on the other slow moves, while fast move 4 (0.52s, rolled 9/11) stays on instinct. Heal only below 50% HP to stop wasting heals."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero openings used and 22 risky mid-attack hits: boost punishing of recoveries. Delayed-release moves 1 and 4 (and long move 3) cause most hits while rolling, so use careful planning there; avoid starting attacks during frequent move 4 wind-up; heal only when HP is actually low."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Won with full HP but slow: 0 hits in openings, 21 mid-attack, and 3 heals wasted at 100 HP. Raise punish_bias to attack during recoveries and lower heal_below so it only heals when truly hurt. Keep planning on all moves since it worked; the few hits came mostly from move 4's short wind-up and delayed release, which is too small a problem to restrict attacking."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings while 18 came mid-attack, so punish recoveries more and stop trading. Move 2's delayed release baits light attacks into hits, so block attacking during its wind-up. Heal only at low HP to avoid wasted heals and heals taken while exposed."
+    }
+   ]
+  },
+  {
+   "after_fight": 2,
+   "knobs": [
+    {
+     "plan_moves": [
+      1,
+      5
+     ],
+     "no_attack_moves": [],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2's settings worked (faster, almost no damage taken). Move 5's delayed release is the main source of hits, so the planner stays on moves 1 and 5. Openings were never punished (0 hits), so punish_bias goes to the maximum to convert recovery windows into safe damage. No move hits the agent mid-attack often enough to justify blocking attacks."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3,
+      4
+     ],
+     "punish_bias": 1.5,
+     "heal_below": 0.8,
+     "why": "Fight 1 (plan all, default heal) won; fight 2's limited planner and late healing lost. Moves 3 and 4 hit the agent during its light attacks, so block attacking in their short wind-ups. Raise punish_bias slightly to convert openings, which had 0 hits in both fights, instead of trading blows mid-attack."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2,
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Move 2 caused most hits when unplanned (4/30 in Fight 2 vs 0/13 with full planning) and during light attacks, so plan everything and block attacking on its wind-up. Keep no-attack on delayed-release moves 3 and 5. The agent never hit the boss in openings (0 in both fights), so use maximum punish bias. Keep heal_below at 0.5."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Zero opening hits in both fights means the agent isn't punishing recoveries, so punish_bias goes to the max. The remaining hits land while it is attacking into the fast moves 3 and 5, so no attacking during their wind-ups. The planner on moves 1-3 and heal_below 0.5 made fight 2 about 34 s faster, so both stay."
+    },
+    {
+     "plan_moves": [
+      1,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "0 opening hits in both fights means free damage is wasted, so max punish_bias. Move 4 (long 1.24 s wind-up) hits while rolling and move 2 hits while idle/staggered, so don't start attacks during their wind-ups. Planner is reserved for slow, telegraphed moves 1 and 4, where careful timing pays off and latency is harmless. Heal threshold 0.5 gave much better survival, so keep it."
+    },
+    {
+     "plan_moves": [
+      1,
+      4
+     ],
+     "no_attack_moves": [
+      1,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.7,
+     "why": "Zero openings punished and all hits landed mid-boss-attack; the fast delayed-release moves 1 and 4 cause most damage, so plan carefully on them and don't start attacks during their wind-ups; max punish bias to attack during recoveries instead; heal earlier since fight 2 died with no heals used."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 1.0,
+     "why": "Fight 1 (defaults) won; fight 2's many changes, especially late healing at 0.5, lost. Return to baseline, add a mild punish bias for openings, and block attacking only during move 2's delayed-release wind-up."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2,
+      3,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.55,
+     "why": "Zero openings were punished in either fight, so max punish_bias; moves 2/3 kept on no-attack since that cut move 2 hits to 0; move 4 added because it hits during rolls with a long wind-up so dodge it cleanly instead of trading; keep the careful planner on all moves; heal threshold slightly higher than 0.5 so the agent heals before it gets low."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Moves 2 and 4 (short wind-up, delayed release) caused nearly all hits, so keep the planner and no-attack on them. The agent never punishes openings and instead trades blows mid-attack, so max punish_bias for safer, faster damage. Keep the heal threshold at 0.5, which worked in fight 2."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Zero hits landed in openings and most hits are risky mid-attack trades, so max punish_bias. Move 2 keeps hitting the agent during its light attacks, so no attacks during move 2's wind-up. The planner stays on all moves for the delayed-release move 4. A slightly higher heal threshold avoids the 33 HP finish."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Wins are stable, but 0 hits land in openings. Raising punish_bias to max shifts damage to safe recovery windows. Hits taken are rare and spread over moves, so no no-attack list. Keep the planner on all moves and the heal threshold at 0.5, which worked in fight 2."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2's settings (punish_bias 2, heal_below 0.5) improved HP left from 31 to 77, yet 0 hits landed in openings, so raise punish_bias to 3. Keep heal_below at 0.5. Use the planner on the delayed-release and fast moves (1, 3, 4, 5), which cause the mistimed rolls and guard hits, and leave move 2 to instinct."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      1,
+      3
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Moves 1 and 3 have 0.4s delayed releases that hit the agent while it attacked or rolled early, so plan carefully and don't start attacks during their wind-ups. Moves 2 and 5 are rolled through reliably, so instinct is fine. Zero hits landed in openings in both fights, so punish_bias goes to max to kill faster. Health is not an issue, so heal_below stays at 0.5."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      1,
+      3
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Zero hits landed in openings in both fights, so push punish_bias to max. Use the careful planner on the slow, readable moves 1/3/4 and leave fast move 5 to instinct. Stop attacking during the wind-ups of 1 and 3, which hit the agent while it was attacking or healing. Heal slightly earlier to avoid dying mid-heal."
+    },
+    {
+     "plan_moves": [
+      0,
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Moves 2, 3 and 5 keep hitting the agent while it attacks or idles, so it holds attacks during their wind-ups. It has 0 hits in boss recovery openings, so punish_bias goes to max to trade risky mid-attack trades for safe opening hits. The planner stays on for 0, 1, 3 and 4, where careful timing matters most, including move 4's long delayed release. Healing stays at 0.5 as in the winning fight."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 settings produced a clean win with full HP; the agent still lands 0 hits in openings, so raise punish_bias to the maximum to convert recovery windows into damage and shorten the fight, while keeping the planner on all moves, blocking attacks during move 2's wind-up, and healing only below 50% HP."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.6,
+     "why": "Zero opening hits means free damage is being wasted, so max punish_bias. Move 2 keeps hitting the agent mid-attack, so it stays in no_attack_moves and the planner. Move 1's delayed release caused 3 hits while rolling, so it gets the planner too. Move 5 has no delayed release and was never a threat, so it stays on instinct. Healing a bit earlier avoids the 12 HP scare."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      2,
+      3
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings; all damage came from trading mid-attack, which gets the agent staggered. Max punish_bias to push attacks into recovery windows, plan on the delayed-release moves 2/3/4 plus the long wind-up move 5 to avoid early rolls, and block attacking during moves 2 and 3 wind-ups where it kept getting staggered or hit while attacking. Heal a bit earlier at 0.5."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 1.0,
+     "why": "Fight 1 won with full planning and default healing, while fight 2 died with no heals and the planner off on moves 2 and 4. Move 1's delayed release caused most hits in fight 1, so avoid starting attacks during its wind-up. Zero opening hits in both fights means attacks were mistimed, so add a mild punish bias to shift attacks into recovery windows."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      2,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 config won cleanly; remaining waste is zero hits in openings and light attacks being punished during move 5's short wind-up, so ban attacking on 2 and 5, plan on 5 too, and push punish_bias to max to convert openings into damage."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2,
+     "heal_below": 0.6,
+     "why": "Moves 4 and 5 keep hitting (move 5 during heals, via its 0.56 s delayed release); fight 2 ended at 1 HP with heals starting too late. Use the careful planner everywhere (fight 1 ended with more HP), keep no-attack during move 4 wind-up, and heal earlier at 60% HP to stay out of one-hit range. Openings are never exploited, so keep the punish bias up."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Zero hits in openings and most damage taken while rolling or attacking into delayed-release moves 3 and 5. Use the careful planner on the delayed moves (2, 3, 5), stop attacking during the wind-ups of 3 and 5, push hard to punish recovery, and heal at a moderate threshold."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Hits land only mid-attack and never in openings, so push punish_bias to max. Moves 3 and 4 hit the agent while it attacks, so block attacks during their wind-ups. Heal slightly earlier to avoid being hit mid-heal."
+    },
+    {
+     "plan_moves": [
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.7,
+     "why": "Agent never punishes openings (0 hits) and trades mid-attack; max punish_bias. Planner on delayed-release move 2 and on move 3 (hit while staggered when unplanned). Keep no-attack on fast move 5. Heal threshold 0.7 to avoid ending near 36 HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in boss recovery openings in both fights, so the agent wastes its safest damage. Raise punish_bias to the max. Keep the heal threshold at 0.5, which cut heals from 4 to 1. Damage taken is low and spread across moves, so there are no no-attack restrictions. The planner stays on for the delayed-release moves 4 and 5."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 1.0,
+     "heal_below": 0.7,
+     "why": "Fight 1 (all planning, no restrictions) won. Fight 2's restrictions cost more than they saved: instinct on move 2 let it hit more, and healing at 50% was too late. Use the planner on all moves, drop the attack bans, heal earlier at 70%, and try a mild punish bias to start landing hits in openings."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 1.5,
+     "heal_below": 0.55,
+     "why": "Planning on all moves won fight 1, and restricting it lost fight 2. It never hit the boss in openings, so I'm raising punish_bias moderately. Move 2 kept hitting it during its own actions, so it holds attacks during that wind-up. A lower heal threshold avoids wasted heals and healing while being hit."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 1,
+     "heal_below": 0.6,
+     "why": "Fight 1 nearly won with full planning; Fight 2's restrictions cut damage and died faster. Restore full planning, ban attacking only during move 4 (hit while guarding), use a moderate punish bias to start hitting in openings, and heal at 0.6 to avoid late or wasted heals."
+    },
+    {
+     "plan_moves": [
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      3,
+      4,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Moves 3-5 cause nearly all damage, including move 3 hitting during light attacks, so block attacking during their wind-ups and use the planner on them. Zero opening hits in both fights means the agent is wasting recovery windows, so max punish_bias. Keep the heal threshold that worked in fight 2."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 1.0,
+     "heal_below": 1.0,
+     "why": "Fight 1's setup (planner on all moves, default healing) won at full HP. Fight 2 turned the planner off for moves 2 and 5, lowered heal_below and used a move 4 no-attack rule, and lost fast. Restore that baseline and add only a mild punish bias, because fight 1 landed 0 hits in openings."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 knobs cut damage a lot (87 HP left, 111 s). No hits landed in openings, so max punish_bias to turn boss recovery into safe damage. Move 1 still hit twice while the agent was idle or moving, so block attacks during its wind-up too. Keep move 4 blocked, since it went from 2 hits to 0. Keep the planner on all moves, because move 3's delayed release needs careful timing. Keep heal_below at 0.5."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      5,
+      3
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "Zero openings punished and all damage comes from mistimed rolls on delayed-release moves 2 and 5; planner on those (plus 1 and 3) fixed move 5 in fight 2, keep no-attack during 5/3 wind-ups, max punish bias to convert recovery windows into damage, and keep the heal threshold that worked."
+    },
+    {
+     "plan_moves": [
+      1,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      1
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.55,
+     "why": "Fight 2 knobs worked (77 HP left, faster win). Keep no-attack during move 1 wind-up since it kept hitting while the agent attacked. Zero openings were punished in both fights, so max punish_bias. Planner on all three moves for the delayed releases on 4 and 5 and the high frequency of 1. Heal slightly earlier to avoid being hit while healing."
+    },
+    {
+     "plan_moves": [
+      3
+     ],
+     "no_attack_moves": [
+      1,
+      2,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.4,
+     "why": "Agent trades hits mid-attack and gets 0 opening punishes; stop attacking during fast wind-ups (1,2,5), punish recoveries hard, use the careful planner only on slow move 3, and heal only when low since healing gets interrupted."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.45,
+     "why": "Planner on delayed-release moves 1/2/4 to fix early-roll hits; block attack starts during fast moves 3 and 5 that hit during light attacks; max punish bias since 0 opening hits so far; heal less often to avoid being hit while healing."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "No hits landed in openings in either fight, so punish bias goes to max to exploit boss recovery. Planning stays on moves 1 and 2, whose delayed releases trick instinct. Move 1 stopped hitting in fight 2, so its attack lock is dropped. Move 4 is fast with no delay and hit once during a light attack, so it gets the lock instead. Healing stays at 0.5."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Move 5 caused nearly all damage; keep planning and no-attack on it. Add careful planning for the long-wind-up move 1 and the delayed-release move 3. No hits ever landed in openings, so push punish_bias to max to shift attacks into safe recovery windows. Keep the heal threshold that worked."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 0.5,
+     "heal_below": 0.6,
+     "why": "Move 2 (fast 0.48s wind-up) did most of the damage, often while the agent was mid light attack, so forbid attacking during its wind-up. Move 5 was safe, so drop that restriction. Punish bias 2 produced no opening hits, so keep it low. Heal a bit earlier to avoid dying at 0 HP."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.45,
+     "why": "Fight 2's knobs cut damage taken (move 2 hit 3x in fight 1, 0x in fight 2) and won faster. Openings still went unpunished, so punish_bias goes to the max. Move 5 is the most frequent move and the only one that hit in fight 2, so the planner now covers it. Heals were not needed, so the threshold drops a little."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2's knobs gave zero damage taken and a faster win. Keep planning on the delayed-release moves (1, 3, 4, 5) and keep no-attack on move 3, which caused most of the hits in fight 1. Raise punish_bias to 3 because 0 hits landed in openings; that should shorten the fight and cut the risky mid-attack trades. Heal only below 50% HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "Safety is already good, but the agent never hits in openings (0 in both fights) and wastes time, so max punish_bias; keep no-attack on move 3, which stopped its staggered hits; plan on all moves to cover move 4's delayed release; heal below 0.5 as insurance."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 1.0,
+     "heal_below": 1.0,
+     "why": "Revert to the winning config (plan all, default healing, no attack bans); fight 2's restrictions got the agent killed fast. Add mild punish bias since the win landed 0 hits in openings and took 177s."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      2,
+      3
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.4,
+     "why": "Win came from planning the delayed-release moves 1 and 2, but zero hits landed in openings. Max punish_bias converts recoveries into damage, and no-attack on moves 2 and 3 stops the agent trading hits mid-wind-up. A lower heal threshold avoids getting hit mid-heal and wasting heals."
+    },
+    {
+     "plan_moves": [
+      2,
+      4,
+      1
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 settings took no damage and won fast; the only waste is zero hits in openings, so raise punish_bias to 3 to convert boss recovery into damage. Keep the planner on the slow, heavy moves (2, 4, 1), no-attack during move 5 wind-up, and heal below 50%."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      1,
+      3
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.4,
+     "why": "Fight 2 settings kept HP high; hits only came from move 1 (guarding) and from healing mid-attack. Opening hits were 0, so max punish bias should shift damage into safe recovery windows and shorten the fight; lower heal threshold reduces heal-exposure hits."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.45,
+     "why": "Move 4 (delayed release) still lands hits, mostly while guarding, so keep the planner on it and forbid attacking during its wind-up. Zero hits in openings across both fights means free damage is being wasted, so raise punish_bias to the max. Fight 2's settings otherwise worked well (fast win, high HP), so keep the planner on the delayed-release moves 1, 3, 4 and heal at a modest threshold."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 took no damage; the only wasted resource is openings (0 punish hits). Raise punish_bias to 3 to use recovery windows, and block attacking during move 4's fast wind-up and delayed release, the only move that ever hit the agent."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Zero hits landed in openings across both fights, with 18 hits taken mid-attack. Max out punish_bias to shift damage into recovery windows. Keep no-attack on move 2 (its 0.3s delayed release stopped hitting the agent) and keep the planner on all moves and heal_below at 0.5."
+    }
+   ]
+  },
+  {
+   "after_fight": 3,
+   "knobs": [
+    {
+     "plan_moves": [
+      1,
+      2,
+      5
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 settings were the best (fastest, 98 HP). Fight 3's punish_bias 3 was slower and ended at 19 HP. Move 5 is the main damage source (delayed 0.6 s release baits early rolls), so the agent does not attack during its wind-up and can time the roll. Planner is added to move 2 because it hit the agent mid-attack. Heal threshold stays at 0.5 to avoid heal-trading."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.8,
+     "why": "Zero hits in boss openings across all fights, so punish_bias goes to max to convert recovery windows into safe damage. The planner stays on all moves, since restricting it lost fight 2 to fast moves 3 and 4. No attacking during the wind-ups of moves 3 and 4 stops the light-attack hits on the agent. A heal threshold of 0.8 worked in fight 3."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Moves 3 and 5 have long delayed releases that punish attacking during wind-up, so hold attacks there. Move 2 is safe to attack through, and blocking it wasted time in fight 3. Planner on all moves avoids the move-2 hits seen in fight 2. Openings were never punished, so punish bias goes to max. Heal at 0.5 worked."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 3 was the best: highest HP left, only 1 heal, and moves 1, 2 and 5 never hit. The planner helps on the slow, delayed-release moves 1-3, and planning every move (fight 1) was slowest. Blocking attacks during moves 3 and 5 kept them safe. Max punish_bias keeps pushing the agent to attack openings, which it has never used. Healing at 50% avoids wasted heals without risking death."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      5,
+      2
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 0.55,
+     "why": "Fight 2 settings were the most robust (49 HP left). Fight 3 lost after narrowing the planner to moves 1 and 4, blocking attacks on the slow, safe move 4, and using max punish. Keep the planner on all moves, block attacks during fast moves 5 and 2, use a moderate punish bias because openings never produced hits, and heal slightly earlier."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      1,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Zero opening hits so far means punishing recovery is the main untapped damage, so keep punish_bias at max. Move 1's fast delayed-release hits the agent while it attacks, healing, or staggered, so keep no-attack on 1 and 4. Extend careful planning to all moves, since the idle and staggered hits on moves 2, 3 and 5 show instinct play is leaking damage, and heal at 0.6 to heal earlier than 0.5 without being greedy."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0,
+     "heal_below": 1.0,
+     "why": "Fight 1 (defaults) was the only win. Restricting attacks on moves 1 and 2 (which rarely hit) and lowering the heal threshold to 0.5 both hurt. Punish bias never produced opening hits, so it is off. The planner stays on for all moves, including move 5, whose variable delayed release causes the mid-roll hits."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2,
+      3,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.55,
+     "why": "Fight 3 was the best result (win, 97 HP left). Moves 2, 3 and 4 were hitting the agent while it attacked, so it holds off attacking during their wind-ups. It heals at 55% HP and keeps full-planning on every move. Opening hits stayed at 0 even with a high punish bias, but the bias did no harm, so I'm keeping the proven setup."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 3 config worked best; move 3 still hit the agent while staggered or attacking, so add it to the planner. Keep no-attack on the fast or delayed moves 2 and 4, max punish bias, and heal at 0.5."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      2
+     ],
+     "punish_bias": 1.5,
+     "heal_below": 1.0,
+     "why": "Zero hits in openings and low HP at the end. Heal late hurt (HP 3 at 0.6, 33 at 0.5, 77 at default), so heal freely. Block attacks during the fast moves 1 and 2 wind-ups. Keep the planner on all moves, and use a moderate punish bias to get hits in openings rather than mid-attack."
+    },
+    {
+     "plan_moves": [
+      3,
+      4
+     ],
+     "no_attack_moves": [],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Wins are safe, but the agent never attacks in openings and takes all its damage mid-attack. Use the careful planner only on the slow moves 3 and 4, let instinct handle the fast moves 1 and 5, keep punish_bias maxed, and keep healing at 0.5. No move hits the agent repeatedly, so no_attack_moves stays empty."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Fight 3 was the fastest win. Move 3 (0.52 s wind-up) hits most often, but while the agent is staggered, guarding or idle, so no_attack wouldn't help. Move 2 does better on instinct. Keep max punish bias to exploit openings, and heal a bit earlier to avoid ending low on HP."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 settings gave the best survival (95 HP). The planner on the delayed-release moves 1, 3 and 4 avoids rolling into the 0.4 s late release. No-attack on move 1 and punish bias 3 (fight 3) added no benefit: more hits taken, no hits landed in openings. Lower punish bias and keep free attacking on the other moves for speed."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      1,
+      3,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Fight 3 settings were best (fastest win, 63 HP left). Hits on the agent come mostly while it attacks or is staggered during wind-ups, and it never hit an opening, so I keep max punish bias and add move 4 to the no-attack list. Move 5 stays on instinct because its 0.64 s wind-up is too short for slow planning."
+    },
+    {
+     "plan_moves": [
+      0,
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Move 3 only hit the agent while it was rolling or guarding, not attacking, so banning attacks during its wind-up just wasted openings and slowed the fight to 119 s. Moves 2 and 5 are fast and hit the agent mid-attack, so they stay banned. Punish bias 3 produced no opening hits, so it goes back to 2, which gave the fastest win. Planner and heal threshold are unchanged."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2's settings gave the best result (100 HP left, 95 s). Raising punish_bias to 3 didn't turn on opening hits and the fight got slower. no_attack on move 2 stopped its hits, healing below 0.5 is efficient, and the planner on all moves is fine."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.6,
+     "why": "Fight 3 was the best run, so keep its settings. Add move 4 to planning because the agent rolls too early on its long 0.67 s delayed release and gets hit mid-roll. Moves 2 and 5 release almost instantly, so only reflexes help there. Keep no-attack on move 2, which hits the agent while it is attacking, staggered or guarding. Keep heal at 0.6, since 0.5 left it at 12 HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 0.6,
+     "why": "Default full planning did best (boss 8%), while restricting the planner and maxing punish bias got worse. Keep the planner on every move, ban attacking during move 3's fast wind-up, since it hit most often while the agent was attacking, guarding or healing, and use a mild punish bias to try to get openings, which have been 0 so far. Heal below 0.6 to avoid healing at a bad time."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      3
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 1.0,
+     "why": "Wins used full planning and default healing; the loss restricted planning to moves 1 and 3 and delayed healing. Fight 3's no-attack on move 1 plus punish 1 was the best run, so I keep it and also stop attacking during move 3's short wind-up, where the agent still got hit. Punish bias above 1 gave no opening hits, so I leave it at 1."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Repeat the winning fight-2 config. Fight 3's changes (planning move 5, banning attacks on move 5, punish 3) coincided with a quick loss. Move 3 is frequent but harmless, so leave it on instinct."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.65,
+     "why": "Move 4 causes most damage, mainly while the agent is idle or moving, so full planning plus no attacking during its wind-up. Zero hits landed in openings even at bias 2, so raise it to 3. Heal a bit earlier than 0.6 to avoid near-death."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Repeat the winning config: planner on the frequent moves 2/3/5 only, no attacking during wind-ups of 3 and 5 (which were hitting the agent), strong punish bias, and heal below 0.6."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3
+     ],
+     "no_attack_moves": [
+      3,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.6,
+     "why": "Wins every time and damage taken is low; hits land when attacking during moves 3/4, so keep no-attack on them. Punish bias yields no opening hits, so no change. Planner is slow, so use it only on long wind-up moves 1-3 and instinct on fast moves 4/5."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.6,
+     "why": "Planner on all moves was the safest (fight 1). Not attacking during move 5 wind-ups gave 0 hits from it in fight 3. Max punish_bias targets the unused opening damage. A heal threshold of 0.6 stops wasteful early heals while still leaving a safety margin."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "All three fights were won and the last was the fastest, with punish_bias 3 and heal_below 0.5. Damage taken is small and spread across moves, so there is no move to put on no_attack_moves. Keep the planner on all moves, keep the maximum punish bias, and keep the heal threshold unchanged."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0,
+     "why": "Only the all-default Fight 1 won. The knob changes in Fights 2 and 3 (limited planner, no-attack on move 5, punish bias, lower heal threshold) all lost. Punish bias never produced opening hits, so it is wasted. The full planner and free healing kept the agent alive longest."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 0.8,
+     "why": "Fight 1's default knobs won, while punish bias and the move-2 attack ban only made the agent passive and led to losses. Return to the winning setup and make one small tweak, healing only below 80% HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3,
+      4
+     ],
+     "punish_bias": 2,
+     "heal_below": 0.6,
+     "why": "Keep the planner on every move, since limiting it made Fight 2 worse. Block attacks during the wind-ups of moves 3 and 4, which keep hitting the agent while it attacks or guards. Raise punish_bias to 2 so it attacks in real openings instead of trading mid-attack, because it has 0 opening hits so far. Keep heal_below at 0.6 to avoid heals that get interrupted."
+    },
+    {
+     "plan_moves": [
+      3,
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      4,
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 3 was safest, but blocking attacks on move 3 (short 0.76s wind-up) likely cost speed for little gain. Return to blocking only on moves 4 and 5, which have the long delayed releases. Keep max punish bias and heal_below 0.5 to try to convert recoveries into hits and cut fight time."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0,
+     "heal_below": 1.0,
+     "why": "Fight 1 defaults won. Raising punish_bias made the agent lose to the fast move 4 without healing or landing opening hits, so revert to what worked."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      2,
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 3 was the best. Remaining damage came from moves 1 and 2 while the agent was rolling or moving. Block attacks in their wind-ups so the agent doesn't commit mid-attack, and push it to attack in recovery openings. Max punish bias, keep the planner on all moves, and keep healing at 0.5."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      5
+     ],
+     "no_attack_moves": [
+      2,
+      5
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "Zero opening hits and ~19 mid-attack trades mean the agent isn't punishing recoveries; damage comes from delayed-release moves 2 and 5 catching rolls. Use the planner only on 1/2/5 (worked best in fight 2), forbid attacking during 2 and 5 wind-ups, keep max punish bias and a moderate heal threshold."
+    },
+    {
+     "plan_moves": [
+      4,
+      5
+     ],
+     "no_attack_moves": [
+      1
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 was the best (fastest, most HP left). Planning on move 1 (fight 3) did not help, so keep the planner on the delayed-release moves 4 and 5. Keep attacks off during move 1's wind-up, a moderate punish bias, and heal below 50% HP."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      1,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.6,
+     "why": "Fight 3 shows that limiting the planner and banning attacks on move 2 was worse. Fight 2's setup was the best, so I'm keeping it: planner on all moves, no attacks in the wind-ups of the fast moves 1 and 5, and punish bias 2. I raised the heal threshold to 0.6 so the agent heals earlier and gets interrupted less."
+    },
+    {
+     "plan_moves": [
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      3,
+      5
+     ],
+     "punish_bias": 1.5,
+     "heal_below": 0.6,
+     "why": "Fight 2 was the best run, so I kept its planner on the common moves 2 and 4. I added move 5 to the no-attack list because it hit during light attacks, and kept move 3 on it. Punish bias is lowered from 3 because openings produced 0 hits anyway. Healing starts at 60% HP so the agent heals earlier."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 3 settings were the fastest win with 0 hits on moves 1-3. Move 4 (short 0.76s wind-up, no delayed release) is the only move still landing hits, so keep the attack lockout on it and leave it to instinct, since the planner is too slow for it. Openings are never exploited even at high punish_bias, but it does no harm, so keep it. Heal at 0.5 is fine."
+    },
+    {
+     "plan_moves": [
+      5
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.55,
+     "why": "Move 5 is the only real threat, so keep careful planning and no attacking during its wind-up. Drop planning on moves 1 and 3, which rarely hit and gained nothing from it. Max punish_bias to try to turn openings into hits, since there are 0 so far. Heal slightly earlier than 0.5 for safety."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      2
+     ],
+     "punish_bias": 1.0,
+     "heal_below": 0.6,
+     "why": "Fight 3 (no_attack on move 2, heal 0.6, punish 0.5) was the best run. Move 5 no-attack plus heal 0.5 plus punish 2.0 lost, probably because it cut offense and healed too late. Keep the fight 3 config and nudge punish up a little, since openings are never being exploited."
+    },
+    {
+     "plan_moves": [
+      2,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      2,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 settings were best (fastest, 0 heals, most HP). Move 2 has a delayed release, so keep it in no_attack and in the planner. Move 5 is fast and hit the agent while it was attacking, so skip attacks during its wind-up and leave it to instinct, as planning there did not help in Fight 3. Keep punish_bias at 2 and heal_below at 0.5."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2's setup was fastest and cleanest. Planning on move 3 with no attacking during its wind-up removed its hits. Punish bias 3 did not help and may have caused more hits during rolls, so I'm returning to 2. Planning on all moves also covers move 2, which hit the agent once while it was idle. Openings were never punished, so a moderate bias is enough. Heals are rarely needed, so heal_below stays at 0.5."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 3,
+     "heal_below": 0.5,
+     "why": "Fight 3 settings gave the fastest win (68.2 s) with no damage taken. Planner on all moves and no attacking during move 3's wind-up avoided the earlier hits, and heal_below 0.5 avoids wasteful early heals."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0,
+     "heal_below": 0.7,
+     "why": "Fight 1 (all planning, no restrictions, punish 0) was the only win. Punishing never landed an opening hit, and restricting planning (fight 2) was disastrous. Healing a bit earlier than default should avoid the low-HP deaths seen in fight 3."
+    },
+    {
+     "plan_moves": [
+      1,
+      2
+     ],
+     "no_attack_moves": [
+      3
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.55,
+     "why": "Fight 2's settings gave the best survivability (59 HP left). Fight 3's extra no-attack on move 2, punish 3 and heal 0.4 ended at 10 HP. Keep the fight 2 configuration and heal slightly earlier to avoid dying with heals unused."
+    },
+    {
+     "plan_moves": [
+      2,
+      4,
+      1,
+      3
+     ],
+     "no_attack_moves": [
+      5
+     ],
+     "punish_bias": 3.0,
+     "heal_below": 0.5,
+     "why": "Fight 3 was the fastest and cleanest win, so keep punish_bias 3, no-attack on fast move 5 and heal at 0.5. Add move 3 to the planner because it has the longest wind-up and was the only move to hit the agent in fight 3."
+    },
+    {
+     "plan_moves": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "no_attack_moves": [
+      1,
+      3
+     ],
+     "punish_bias": 1.5,
+     "heal_below": 0.55,
+     "why": "Fight 2 settings won cleanly; fight 3's lower heal threshold and max punish bias got the agent killed with only 1 heal and no extra opening hits. Revert toward fight 2, heal slightly earlier, and keep the planner on the slow, delayed-release moves while leaving fast move 4 to instinct."
+    },
+    {
+     "plan_moves": [
+      1,
+      3,
+      4
+     ],
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 knobs were fastest and cleanest. Move 4 (short wind-up, delayed release) and move 3 cause most damage, so keep the planner on them and no attacking during move 4's wind-up. Punish bias 3 gave no extra opening hits and was slower, so return to 2. Heal threshold 0.5 worked."
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [
+      4
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "Fight 2 settings were the cleanest (0 damage); move 4's short wind-up and delayed release is the only repeat damage source, so don't start attacks during it and rely on the planner to time the roll; keep punish_bias 2 to nudge attacks into recovery openings without greed."
+    },
+    {
+     "plan_moves": [
+      2,
+      4
+     ],
+     "no_attack_moves": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "punish_bias": 2.0,
+     "heal_below": 0.5,
+     "why": "All 18 hits per fight land mid-boss-attack and none in openings, so the agent trades blows and gets staggered. Block attacks during wind-ups so it rolls and then punishes the recovery. Use the careful planner only on the tricky moves (2 with its delayed release, 4 with its short wind-up) so instinct is fast elsewhere."
+    }
+   ]
+  }
+ ],
+ "examples": [
+  "Fight 1: WIN after 100.4 s; boss HP left 0%, your HP left 83/100, heals used 4.\n  Your hits on the boss: 0 in openings (boss recovering), 20 while the boss was mid-attack, 4 at other times.\n  move 1: wind-up 0.84 s, delayed release 0.0 s, seen 3x | hit you 2x (1 while rolling, 1 while healing); you rolled through 1x, blocked 0x\n  move 2: wind-up 1.24 s, delayed release 0.0 s, seen 6x | hit you 1x (1 while light attack); you rolled through 5x, blocked 0x\n  move 4: wind-up 1.0 s, delayed release 0.0 s, seen 9x | hit you 1x (1 while rolling); you rolled through 7x, blocked 1x\n  move 5: wind-up 0.88 s, delayed release 0.6 s, seen 21x | hit you 4x (4 while rolling); you rolled through 17x, blocked 0x",
+  "Fight 1: WIN after 111.8 s; boss HP left 0%, your HP left 85/100, heals used 4.\n  Your hits on the boss: 0 in openings (boss recovering), 21 while the boss was mid-attack, 2 at other times.\n  move 1: wind-up 1.0 s, delayed release 0.56 s, seen 10x | hit you 2x (1 while light attack, 1 while healing); you rolled through 8x, blocked 0x\n  move 2: wind-up 0.72 s, delayed release 0.67 s, seen 10x | hit you 3x (2 while rolling, 1 while light attack); you rolled through 4x, blocked 3x\n  move 3: wind-up 0.44 s, delayed release 0.0 s, seen 12x | hit you 0x (-); you rolled through 12x, blocked 0x\n  move 4: wind-up 0.6 s, delayed release 0.0 s, seen 9x | hit you 0x (-); you rolled through 9x, blocked 0x\n  move 5: wind-up 1.24 s, delayed release 0.0 s, seen 8x | hit you 1x (1 while idle/moving); you rolled through 7x, blocked 0x",
+  "Fight 1: WIN after 117.3 s; boss HP left 0%, your HP left 97/100, heals used 3.\n  Your hits on the boss: 0 in openings (boss recovering), 20 while the boss was mid-attack, 4 at other times.\n  move 1: wind-up 1.04 s, delayed release 0.0 s, seen 3x | hit you 1x (1 while rolling); you rolled through 2x, blocked 0x\n  move 2: wind-up 1.12 s, delayed release 0.07 s, seen 13x | hit you 0x (-); you rolled through 11x, blocked 2x\n  move 3: wind-up 0.68 s, delayed release 0.52 s, seen 10x | hit you 2x (2 while rolling); you rolled through 8x, blocked 0x\n  move 4: wind-up 0.68 s, delayed release 0.0 s, seen 7x | hit you 1x (1 while staggered); you rolled through 5x, blocked 1x\n  move 5: wind-up 0.84 s, delayed release 0.63 s, seen 18x | hit you 1x (1 while guarding); you rolled through 16x, blocked 0x"
+ ]
+}

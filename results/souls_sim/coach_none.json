@@ -1,0 +1,1099 @@
+{
+ "coach": "none",
+ "ckpt": "results/souls_sim/final_b.pt",
+ "ids0": 1000500,
+ "wins": [
+  [
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0
+  ]
+ ],
+ "per_fight": [
+  0.646,
+  0.729,
+  0.688,
+  0.708
+ ],
+ "log": [
+  {
+   "after_fight": 1,
+   "knobs": [
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    }
+   ]
+  },
+  {
+   "after_fight": 2,
+   "knobs": [
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    }
+   ]
+  },
+  {
+   "after_fight": 3,
+   "knobs": [
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    },
+    {
+     "plan_moves": "all",
+     "no_attack_moves": [],
+     "punish_bias": 0.0,
+     "heal_below": 1.0
+    }
+   ]
+  }
+ ],
+ "examples": [
+  "Fight 1: WIN after 85.4 s; boss HP left 0%, your HP left 82/100, heals used 3.\n  Your hits on the boss: 0 in openings (boss recovering), 19 while the boss was mid-attack, 5 at other times.\n  move 1: wind-up 0.84 s, delayed release 0.0 s, seen 2x | hit you 1x (1 while idle/moving); you rolled through 1x, blocked 0x\n  move 2: wind-up 1.2 s, delayed release 0.0 s, seen 6x | hit you 3x (1 while idle/moving, 1 while guarding, 1 while rolling); you rolled through 3x, blocked 0x\n  move 4: wind-up 1.0 s, delayed release 0.0 s, seen 7x | hit you 1x (1 while light attack); you rolled through 6x, blocked 0x\n  move 5: wind-up 0.92 s, delayed release 0.6 s, seen 18x | hit you 2x (2 while idle/moving); you rolled through 15x, blocked 1x",
+  "Fight 1: WIN after 116.2 s; boss HP left 0%, your HP left 91/100, heals used 2.\n  Your hits on the boss: 0 in openings (boss recovering), 21 while the boss was mid-attack, 2 at other times.\n  move 1: wind-up 1.0 s, delayed release 0.57 s, seen 16x | hit you 0x (-); you rolled through 15x, blocked 1x\n  move 2: wind-up 0.72 s, delayed release 0.68 s, seen 7x | hit you 2x (2 while rolling); you rolled through 5x, blocked 0x\n  move 3: wind-up 0.44 s, delayed release 0.0 s, seen 13x | hit you 0x (-); you rolled through 13x, blocked 0x\n  move 4: wind-up 0.6 s, delayed release 0.0 s, seen 8x | hit you 1x (1 while idle/moving); you rolled through 7x, blocked 0x\n  move 5: wind-up 1.24 s, delayed release 0.0 s, seen 8x | hit you 1x (1 while idle/moving); you rolled through 7x, blocked 0x",
+  "Fight 1: WIN after 102.4 s; boss HP left 0%, your HP left 81/100, heals used 4.\n  Your hits on the boss: 0 in openings (boss recovering), 20 while the boss was mid-attack, 3 at other times.\n  move 1: wind-up 1.04 s, delayed release 0.0 s, seen 4x | hit you 1x (1 while rolling); you rolled through 3x, blocked 0x\n  move 2: wind-up 1.12 s, delayed release 0.07 s, seen 15x | hit you 2x (1 while idle/moving, 1 while rolling); you rolled through 13x, blocked 0x\n  move 3: wind-up 0.7 s, delayed release 0.57 s, seen 2x | hit you 0x (-); you rolled through 1x, blocked 1x\n  move 4: wind-up 0.68 s, delayed release 0.0 s, seen 4x | hit you 0x (-); you rolled through 3x, blocked 1x\n  move 5: wind-up 0.84 s, delayed release 0.64 s, seen 17x | hit you 4x (1 while guarding, 3 while rolling); you rolled through 10x, blocked 3x"
+ ]
+}

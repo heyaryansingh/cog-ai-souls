@@ -1,0 +1,5 @@
+{"coach": "none", "fight": 1, "win": 0.646, "min": 5.7}
+{"coach": "none", "fight": 2, "win": 0.729, "min": 12.6}
+{"coach": "none", "fight": 3, "win": 0.688, "min": 19.6}
+{"coach": "none", "fight": 4, "win": 0.708, "min": 26.3}
+{"coach": "none", "per_fight": [0.646, 0.729, 0.688, 0.708]}
