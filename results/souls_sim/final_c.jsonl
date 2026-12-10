@@ -1,0 +1,9 @@
+{"steps": 655360, "fights": 483, "train_win": 0.008, "heldout_win": 0.1015625, "heldout_dmg": 0.591, "sps": 2966, "min": 3.7, "pg": -0.001, "vl": 1.298, "tta": 0.022, "seg": 0.011, "wm": 1.588, "diff": 0.8}
+{"steps": 1310720, "fights": 1464, "train_win": 0.155, "heldout_win": 0.15625, "heldout_dmg": 0.646, "sps": 1552, "min": 14.1, "pg": 0.0, "vl": 1.236, "tta": 0.022, "seg": 0.005, "wm": 1.387, "diff": 0.8}
+{"steps": 1966080, "fights": 2300, "train_win": 0.226, "heldout_win": 0.33203125, "heldout_dmg": 0.74, "sps": 1950, "min": 16.8, "pg": -0.001, "vl": 1.024, "tta": 0.016, "seg": 0.007, "wm": 1.178, "diff": 0.8}
+{"steps": 2621440, "fights": 3023, "train_win": 0.412, "heldout_win": 0.43359375, "heldout_dmg": 0.805, "sps": 2230, "min": 19.6, "pg": 0.001, "vl": 0.871, "tta": 0.016, "seg": 0.003, "wm": 0.999, "diff": 0.8}
+{"steps": 3276800, "fights": 3658, "train_win": 0.49, "heldout_win": 0.59375, "heldout_dmg": 0.834, "sps": 2435, "min": 22.4, "pg": -0.001, "vl": 0.773, "tta": 0.015, "seg": 0.004, "wm": 0.945, "heldout_win_search": 0.0, "heldout_dmg_search": 0.20645900070667267, "diff": 0.8}
+{"steps": 3932160, "fights": 4201, "train_win": 0.667, "heldout_win": 0.62890625, "heldout_dmg": 0.873, "sps": 2502, "min": 26.2, "pg": -0.001, "vl": 0.509, "tta": 0.013, "seg": 0.003, "wm": 0.652, "diff": 0.8}
+{"steps": 4587520, "fights": 4701, "train_win": 0.702, "heldout_win": 0.71484375, "heldout_dmg": 0.891, "sps": 2584, "min": 29.6, "pg": -0.003, "vl": 0.601, "tta": 0.013, "seg": 0.002, "wm": 0.733, "diff": 0.8}
+{"steps": 5242880, "fights": 5228, "train_win": 0.71, "heldout_win": 0.69140625, "heldout_dmg": 0.885, "sps": 2685, "min": 32.5, "pg": -0.002, "vl": 0.388, "tta": 0.013, "seg": 0.001, "wm": 0.574, "diff": 0.8}
+{"steps": 5898240, "fights": 5785, "train_win": 0.75, "heldout_win": 0.74609375, "heldout_dmg": 0.885, "sps": 2785, "min": 35.3, "pg": -0.0, "vl": 0.432, "tta": 0.012, "seg": 0.001, "wm": 0.556, "diff": 0.8}

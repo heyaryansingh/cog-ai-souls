@@ -5,7 +5,7 @@ import argparse, math, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ap = argparse.ArgumentParser(); ap.add_argument("rec"); ap.add_argument("--env", type=int, required=True); ap.add_argument("--fight", type=int, default=0)
-ap.add_argument("--out", required=True); ap.add_argument("--title", default=""); ap.add_argument("--still", default=""); ap.add_argument("--speed", type=float, default=1.0)
+ap.add_argument("--out", required=True); ap.add_argument("--title", default=""); ap.add_argument("--footer", default="network alone (final_c), no scripted moves"); ap.add_argument("--still", default=""); ap.add_argument("--speed", type=float, default=1.0)
 a = ap.parse_args()
 R = np.load(a.rec); X = R[f"fight{a.fight}"][:, a.env]; e = a.env
 reach, arc, ring, arena = R["reach"][e], R["arc"][e], R["ring"][e], float(R["arena"][e])
@@ -55,7 +55,7 @@ for t, x in enumerate(X):
     bs = SEGN[seg] if bst == 1 else BSN.get(bst, "")
     d.text((M, 96), f"Boss: {bs}", font=f_r, fill=SEGC[seg] if bst == 1 else (220, 220, 220))
     d.text((M, H - 40), f"Agent: {PSN[pst]}", font=f_b, fill=PSC[pst])
-    d.text((W - M - 330, H - 40), "network alone (final_b), no scripted moves", font=f_r, fill=(170, 170, 170))
+    d.text((W - M - 330, H - 40), a.footer, font=f_r, fill=(170, 170, 170))
     if x[DONE] > 0:
         d.text((cx - 60, cy - 15), "WIN" if won else "LOSS", font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 44), fill=(255, 255, 255))
     pr.stdin.write(im.tobytes())

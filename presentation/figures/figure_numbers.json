@@ -1,39 +1,98 @@
 {
+ "finetune": {
+  "final\\_b | none": [
+   0.568,
+   0.453,
+   0.682
+  ],
+  "final\\_b | 0.1 s": [
+   0.078,
+   0.042,
+   0.12
+  ],
+  "final\\_b | 0.2 s": [
+   0.026,
+   0.0,
+   0.073
+  ],
+  "control fine-tune | none": [
+   0.859,
+   0.781,
+   0.927
+  ],
+  "control fine-tune | 0.1 s": [
+   0.172,
+   0.099,
+   0.266
+  ],
+  "control fine-tune | 0.2 s": [
+   0.031,
+   0.0,
+   0.078
+  ],
+  "final\\_c (trained with 0.1 s) | none": [
+   0.771,
+   0.667,
+   0.865
+  ],
+  "final\\_c (trained with 0.1 s) | 0.1 s": [
+   0.771,
+   0.661,
+   0.875
+  ],
+  "final\\_c (trained with 0.1 s) | 0.2 s": [
+   0.146,
+   0.073,
+   0.224
+  ]
+ },
  "fights": {
+  "final_c, fresh bosses, 0.1 s extra delay": {
+   "mean": [
+    0.771,
+    0.656,
+    0.875
+   ],
+   "late_minus_early": [
+    0.021,
+    -0.042,
+    0.083
+   ]
+  },
   "final_b network alone, fresh bosses": {
    "mean": [
     0.57,
-    0.466,
-    0.667
+    0.461,
+    0.672
    ],
    "late_minus_early": [
     0.005,
     -0.068,
-    0.083
+    0.078
    ]
   },
   "final_b network alone, eval bosses": {
    "mean": [
     0.638,
-    0.523,
+    0.531,
     0.742
    ],
    "late_minus_early": [
     0.016,
     -0.047,
-    0.083
+    0.078
    ]
   },
   "final_b + planner, eval bosses": {
    "mean": [
     0.708,
-    0.612,
-    0.802
+    0.609,
+    0.807
    ],
    "late_minus_early": [
     -0.083,
-    -0.151,
-    -0.021
+    -0.146,
+    -0.026
    ]
   },
   "final_a network alone, eval bosses": {
@@ -52,8 +111,8 @@
  "perception": {
   "as trained": [
    0.568,
-   0.458,
-   0.682
+   0.453,
+   0.677
   ],
   "no Bayes inputs": [
    0.568,
@@ -68,7 +127,7 @@
   "timing noise 2 frames": [
    0.49,
    0.375,
-   0.594
+   0.599
   ],
   "0.1 s extra delay": [
    0.151,

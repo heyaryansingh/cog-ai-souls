@@ -1,13 +1,12 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{mathpazo}\usepackage[T1]{fontenc}\usepackage{booktabs,amsmath}
-\usetheme{default}\usecolortheme{dove}\setbeamertemplate{navigation symbols}{}
+\usetheme{default}\usefonttheme{serif}\usecolortheme{dove}\setbeamertemplate{navigation symbols}{}
 \definecolor{cblue}{HTML}{257DE0}\definecolor{corange}{HTML}{F47230}
 \setbeamercolor{frametitle}{fg=black}\setbeamerfont{frametitle}{size=\large,series=\bfseries}
 \setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\hspace{2mm}\vspace{2mm}}
 \setbeamercolor{block title}{bg=cblue!15,fg=black}\setbeamercolor{block body}{bg=cblue!5}
 \setbeamercolor{block title alerted}{bg=corange!20,fg=black}\setbeamercolor{block body alerted}{bg=corange!6}
 \graphicspath{{../figures/}{./}}
-\input{ft_numbers}
 \title{Learning to Fight Souls-like Bosses}
 \subtitle{The final model, what it learned, and where it cheats}
 \date{December 2026}
@@ -23,7 +22,7 @@
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Final model: \texttt{final\_b} (1.05M parameters)}
+\begin{frame}{Architecture (1.05M parameters, same for \texttt{final\_b} and \texttt{final\_c})}
 \centering\includegraphics[width=\linewidth]{arch.pdf}
 \end{frame}
 
@@ -37,50 +36,50 @@
 \end{frame}
 
 \begin{frame}{Headline}
-\begin{block}{48 never-evaluated bosses $\times$ 8 fights, difficulty 0.8}
-\centering\Large network alone wins \textbf{57\%} \normalsize(95\% CI 47--67\%)
+\begin{block}{Final model \texttt{final\_c}: 48 never-evaluated bosses, difficulty 0.8, 0.1\,s extra perception delay}
+\centering\Large network alone wins \textbf{77\%} \normalsize(95\% CI 66--88\%)
 \end{block}
-\vspace{4mm}
-\centering
-\begin{tabular}{lc}\toprule
-Setting & Win (95\% CI)\\\midrule
-\texttt{final\_b}, fresh bosses & 0.57 (0.47--0.67)\\
-\texttt{final\_b}, research eval bosses & 0.64 (0.53--0.74)\\
-\texttt{final\_b} + planner, eval bosses & 0.71 (0.61--0.81)\\
-\texttt{final\_a} (no curriculum), eval bosses & 0.03\\\bottomrule
+\vspace{3mm}
+\centering\small
+\begin{tabular}{lcc}\toprule
+Model (fresh bosses unless noted) & no extra delay & 0.1\,s delay\\\midrule
+\texttt{final\_c} (fine-tuned with delay) & 0.77 (0.67--0.87) & \textbf{0.77} (0.66--0.88)\\
+control fine-tune (no delay) & 0.86 (0.78--0.93) & 0.17 (0.10--0.27)\\
+\texttt{final\_b} (research checkpoint) & 0.57 (0.47--0.67) & 0.08 (0.04--0.12)\\
+\texttt{final\_b} + planner, eval bosses & 0.71 (0.61--0.81) & not run\\
+\texttt{final\_a} (no curriculum), eval bosses & 0.03 & not run\\\bottomrule
 \end{tabular}
 \end{frame}
 
 \begin{frame}{It does not learn across fights}
-\centering\includegraphics[width=0.74\linewidth]{fig_fights.pdf}\\
-\small Late minus early fights: +0.5 points (CI $-7$ to $+8$). It reads a boss within a fight, not across fights.
+\centering\includegraphics[height=0.72\textheight]{fig_fights.pdf}\\
+\small \texttt{final\_b} late minus early: +0.5 points (CI $-7$ to $+8$). It reads a boss within a fight, not across fights.
 \end{frame}
 
 \begin{frame}{Dodging is learned, not scripted}
 \centering\includegraphics[width=0.85\linewidth]{fig_swings.pdf}\\[3mm]
-\small Dec 9 agent won by trading hits and out-healing. \texttt{final\_b} rolls through 70\% of swings with no hand reflex.
+\small Dec 9 agent won by trading hits. \texttt{final\_c} rolls through 87\% of swings with no hand reflex.
 \end{frame}
 
 \begin{frame}{Style: safe, not human}
 \centering\includegraphics[width=0.78\linewidth]{fig_style.pdf}\\
-\small Human roll timing, but twice the rolls and a fifth of the punishes.
+\small \texttt{final\_c}: 97\% of openings unused, 78\% of damage dealt mid-strike. Roll and chip, not punish.
 \end{frame}
 
 \begin{frame}{Where it cheats: exact swing timing}
 \centering\includegraphics[width=0.72\linewidth]{fig_perception.pdf}
-\begin{alertblock}{}\small The reader is computed from the simulator's true swing phase. 0.1\,s of extra delay drops wins from 57\% to 15\%. The Bayesian features add nothing.\end{alertblock}
+\begin{alertblock}{}\small \texttt{final\_b}'s reader comes from the simulator's true swing phase. 0.1\,s of extra delay drops it from 57\% to 15\%. The Bayesian features add nothing.\end{alertblock}
 \end{frame}
 
-\begin{frame}{Training with human-like delay}
-\begin{block}{Fine-tune \FTsteps{} steps with 0.1\,s delay + 2-frame noise vs a matched control}
-\FTresult
-\end{block}
-\small Still not leak-free: segment lengths and move identity come from the simulator.
+\begin{frame}{Fix: train with the delay $\to$ \texttt{final\_c}}
+\centering\includegraphics[width=0.66\linewidth]{fig_finetune.pdf}\\
+\small Under 0.1\,s delay: 77\% vs control 17\% (paired +60, CI 49--70). Costs 9 points without delay. Fails again at 0.2\,s.\\
+Still not leak-free: segment lengths and move identity come from the simulator.
 \end{frame}
 
 \begin{frame}{Videos (network alone, bosses picked by a fixed rule)}
 \centering\includegraphics[width=0.8\linewidth]{C_stills.png}\\
-\small A: first fresh boss won on fight 1. B: first lost on fight 1. C: first lost then won (shown).
+\small \texttt{final\_c} with 0.1\,s delay. A: first fresh boss won on fight 1. B: first lost on fight 1. C: first lost then won (shown).
 \end{frame}
 
 \begin{frame}{Scripted vs learned, and what did not work}
@@ -88,7 +87,7 @@ Setting & Win (95\% CI)\\\midrule
 \column{0.48\linewidth}\small
 \textbf{Learned:} every action.\\[2pt]
 \textbf{Hand-coded:} boss reader, Bayesian prior (fit on the test generator).\\[2pt]
-\textbf{Training only:} privileged timing targets, attack and dodge teachers.\\[2pt]
+\textbf{Training only:} privileged timing targets; attack and dodge teachers (not in the final fine-tune).\\[2pt]
 \textbf{Older videos:} scripted dodge reflex or untrained search.
 \column{0.48\linewidth}\small
 \textbf{Did not work:}
@@ -105,7 +104,8 @@ Setting & Win (95\% CI)\\\midrule
 
 \begin{frame}{Next steps}
 \begin{enumerate}\itemsep5pt
-\item Infer swing phase from the pose; train with human reaction delay.
+\item Infer swing phase from the pose; train across delays up to 0.3\,s.
+\item Find what gave the control fine-tune its +29 points.
 \item Optimise fights-to-learn a boss, not fight-one wins.
 \item Fit the timing prior on training bosses; test on a shifted family.
 \item Train punishing to close the style gap.

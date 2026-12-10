@@ -15,7 +15,6 @@
 \newtheorem{remark}[definition]{Remark}
 \newtcolorbox{keybox}[1][]{colback=cblue!5,colframe=cblue!70!black,boxrule=0.8pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
 \newtcolorbox{warnbox}[1][]{colback=corange!6,colframe=corange!80!black,boxrule=0.8pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
-\input{ft_numbers}
 \graphicspath{{../figures/}{./}{../videos/}}
 \title{Learning to Fight Souls-like Bosses:\\ the Final Model, What It Learned, and Where It Cheats}
 \author{Cognitive AI project\\ \small Final model report, December 10, 2026}
@@ -25,13 +24,13 @@
 
 \begin{abstract}
 \noindent We train a recurrent actor-critic with a world model and a hand-coded ``boss reader'' to fight procedurally
-generated souls-like bosses in a 30\,FPS simulator with a 0.2\,s input delay. The final model, \texttt{final\_b}
-(1.05M parameters), wins 57\% of fights against 48 bosses it has never seen (95\% CI 47--67\%) at difficulty 0.8,
-up from 3\% for the same recipe without a difficulty curriculum. It dodges 70\% of boss swings with no scripted
-reflex. Three limits matter for how the result should be read. First, it does not get better across repeated fights
-with the same boss. Second, its play is safe rather than human: it rolls almost twice as often as human players and
-punishes a fifth as much. Third, and most important, it relies on frame-exact knowledge of when each swing started:
-adding 0.1\,s of perception delay at test time drops it to 15\%. Fine-tuning with that delay \FTsummary.
+generated souls-like bosses in a 30\,FPS simulator with a 0.2\,s input delay. The research checkpoint
+\texttt{final\_b} (1.05M parameters) wins 57\% of fights against 48 never-evaluated bosses at difficulty 0.8 (95\% CI
+47--67\%), but this review found that it depends on frame-exact knowledge of when each boss swing starts: with 0.1\,s
+of extra perception delay it wins 8\%. Fine-tuning it for 6M steps with that delay in its inputs gives the final model,
+\texttt{final\_c}, which wins \textbf{77\%} with the delay (66--88\%) and 77\% without it. It dodges 87\% of boss swings
+with no scripted reflex. It still does not improve across repeated fights with the same boss, it fails again at 0.2\,s
+of delay (15\%), and its play is a safe roll-and-chip pattern rather than human punishing.
 \end{abstract}
 
 \section{Task and simulator}
@@ -89,6 +88,12 @@ predict the boss's hidden timing and a residual world model. A planner can searc
 which the boss is replaced by the reader's estimate; it adds 7 points on the eval bosses with a paired CI that spans
 zero, so the reported model is the network alone.
 
+\begin{definition}[\texttt{final\_c}]
+The final model has the same architecture and inputs as \texttt{final\_b}. It is \texttt{final\_b} fine-tuned for 6M
+steps at difficulty 0.8 with every swing noticed 3 frames (0.1\,s) late and with a per-swing timing error of SD 2 frames
+(Section~\ref{sec:leak}). It is evaluated with that same perception.
+\end{definition}
+
 \section{Training}
 
 \begin{figure}[htbp]
@@ -106,7 +111,10 @@ with shaping terms for counter-hits, rolled-through swings, punishing in opening
 style bonus fitted to Elden Ring footage. Two privileged teachers are used only during training: one for when to
 attack in an opening and one for when to roll. \texttt{final\_b} ran 40M steps with an automatic curriculum that raised
 the difficulty from 0.7 to 0.75 at 6.6M steps and to 0.8 at 9.8M. Its twin \texttt{final\_a} used the same recipe but
-its curriculum never triggered.
+its curriculum never triggered. \texttt{final\_c} continues from \texttt{final\_b}
+for 6M steps at a fixed difficulty of 0.8 with delayed, noisy perception (\texttt{PERC\_LAG=3 PERC\_SD=2}), punish
+weight 1.5, style weight 0.03 and seed 7; the teachers and the extra hit, roll-through and roll-press shaping were not
+used in this stage. A control run used exactly the same settings without the perception change.
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=0.85\linewidth]{fig_training.pdf}
@@ -124,8 +132,10 @@ research claim that the Bayesian features caused the jump is confounded. Section
 \section{Results}
 
 \begin{keybox}[title=Result 1 (headline)]
-On 48 fresh bosses $\times$ 8 fights at difficulty 0.8, \texttt{final\_b} alone wins \textbf{57\%} (95\% CI 47--67\%).
-On the eval bosses it wins 64\% (53--74\%); with the planner 71\% (61--81\%). \texttt{final\_a} wins 3\%.
+On 48 fresh bosses at difficulty 0.8 with 0.1\,s of extra perception delay, \texttt{final\_c} wins \textbf{77\%}
+(95\% CI 66--88\%, 4 fights each). Without the delay it also wins 77\%. Before fine-tuning, \texttt{final\_b} won 57\%
+(47--67\%, 8 fights) without the delay and 8\% with it. On the research eval bosses \texttt{final\_b} wins 64\%, 71\%
+with the planner; \texttt{final\_a} wins 3\%.
 \end{keybox}
 
 \begin{figure}[htbp]
@@ -136,14 +146,14 @@ On the eval bosses it wins 64\% (53--74\%); with the planner 71\% (61--81\%). \t
 
 \begin{result}[No learning across fights]
 The reader keeps its memory between fights, yet the win rate does not rise: late fights minus early fights is
-$+0.5$ points on fresh bosses (CI $-7$ to $+8$), and $-8$ points for the planner on eval bosses
-(Figure~\ref{fig:fights}). The model reads a boss within a fight; it does not build on earlier fights.
+$+0.5$ points for \texttt{final\_b} on fresh bosses (CI $-7$ to $+8$), $-8$ points for the planner on eval
+bosses, and \texttt{final\_c} moves from 73\% on fight 1 to 79\% on fight 4, inside its CI (Figure~\ref{fig:fights}). The model reads a boss within a fight; it does not build on earlier fights.
 \end{result}
 
 \begin{result}[Dodging is learned]
-Of boss swings that reach their active frames, \texttt{final\_b} rolls through 70\%, blocks 9\% and is hit 18\%.
-On December 9 the best agent was hit by 89\% and rolled through 4\% (Figure~\ref{fig:swings}). No scripted dodge
-reflex is involved.
+Of boss swings that reach their active frames, \texttt{final\_b} rolls through 70\% and is hit by 18\%;
+\texttt{final\_c}, with delayed perception, rolls through 87\% and is hit by 9\%. On December 9 the best agent was hit
+by 89\% and rolled through 4\% (Figure~\ref{fig:swings}). No scripted dodge reflex is involved.
 \end{result}
 
 \begin{figure}[htbp]
@@ -153,9 +163,11 @@ reflex is involved.
 \end{figure}
 
 \begin{result}[Style is safe, not human]
-Compared with human Elden Ring players (Figure~\ref{fig:style}), the agent times its rolls like a human (0.30\,s
-before the hit) but rolls 0.87 times per boss strike against 0.49, attacks 0.12 times per opening against 0.61, and
-leaves 88\% of openings unused. 61\% of its damage lands while the boss is still mid-strike.
+Compared with human Elden Ring players (Figure~\ref{fig:style}), \texttt{final\_b} times its rolls like a human
+(0.30\,s before the hit) but rolls 0.87 times per boss strike against 0.49 and attacks 0.12 times per opening against
+0.61. \texttt{final\_c} moves further from human play: 0.03 attacks per opening, 97\% of openings unused, and 78\% of
+its damage dealt while the boss is still mid-strike. It wins by rolling through swings and chipping during long
+strikes, in fights that last about two minutes.
 \end{result}
 
 \begin{figure}[htbp]
@@ -183,17 +195,33 @@ precision by perturbing its inputs at test time, without retraining (Figure~\ref
 \label{fig:perception}
 \end{figure}
 
-\begin{warnbox}[title=Result 2 (the main caveat)]
+\begin{warnbox}[title=Result 2 (the leak in final\_b)]
 Removing the Bayesian features changes nothing (57\%). Removing all reader inputs drops wins to 0\%. One frame of
 timing noise costs 1 point and two frames 8 points, but \textbf{0.1\,s of extra delay drops wins to 15\%}, and 0.2\,s
 with noise and 10\% misrecognised moves to 0.5\%. The policy depends on knowing the exact frame each swing began.
 With a total delay near a human reaction time it would barely win.
 \end{warnbox}
 
-\begin{result}[Training with the delay]
-Fine-tuning \texttt{final\_b} for \FTsteps{} steps with 0.1\,s delay and 2-frame timing noise in its inputs, against a
-control fine-tuned the same way without them: \FTresult
-\end{result}
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\linewidth]{fig_finetune.pdf}
+\caption{Win rate under test-time delay after 6M fine-tuning steps. The control used the same fine-tuning settings
+without the delay. 48 fresh bosses $\times$ 4 fights, 95\% CI over bosses.}
+\label{fig:finetune}
+\end{figure}
+
+\begin{keybox}[title=Result 3 (training with the delay)]
+Fine-tuning with 0.1\,s delay and 2-frame noise (\texttt{final\_c}) against a control fine-tuned identically without
+them (Figure~\ref{fig:finetune}): under the delay, 77\% vs 17\% (paired difference $+60$ points, CI 49--70);
+without the delay, 77\% vs 86\% ($-9$, CI $-16$ to $-3$). Robustness covers the delay it was trained on: at 0.2\,s
+\texttt{final\_c} falls to 15\% (control 3\%).
+\end{keybox}
+
+\begin{remark}[An unplanned finding]
+The control alone gained 29 points over \texttt{final\_b} without delay (86\% vs 57\%, CI of the difference 20--38).
+The fine-tune differs from the \texttt{final\_b} recipe in three ways at once: 6M more steps, a fixed difficulty of 0.8,
+and no teachers or extra shaping. Which of these matters is untested; the teachers and shaping may have been holding the
+policy back late in training.
+\end{remark}
 
 \begin{remark}
 Even the delayed version is not leak-free: the reader still measures each segment's length from true phase changes,
@@ -207,13 +235,14 @@ and the move identity is still exact. A fully honest reader would infer the phas
 bosses come from.
 \item \textbf{Privileged, training only:} boss-timing targets for the auxiliary heads and the two teachers.
 \item \textbf{Older videos} (v6 to v9) used a scripted dodge reflex or an untrained search agent. The three videos that
-accompany this report (a win, a loss, and a boss lost then beaten) are the network alone, with bosses picked by a
-fixed rule: the first fresh boss won on fight 1, the first lost on fight 1, and the first lost then won.
+accompany this report (a win, a loss, and a boss lost then beaten) are \texttt{final\_c} alone with the 0.1\,s delay,
+recorded from the same loop as the evaluation, with bosses picked by a fixed rule: the first fresh boss won on fight 1
+(1005000), the first lost on fight 1 (1005005), and the first lost then won (1005012).
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=0.9\linewidth]{C_stills.png}
-\caption{Stills from video C (fresh boss 1005001, second fight, a win after losing the first). Left: the agent rolls
+\caption{Stills from video C (\texttt{final\_c}, fresh boss 1005012, second fight, a win after losing the first). Left: the agent rolls
 through an active swing. Right: it attacks during the boss's recovery. The red or blue sector is the boss's true
 attack area, drawn for the viewer; the agent does not see it.}
 \end{figure}
@@ -230,7 +259,9 @@ attack area, drawn for the viewer; the agent does not see it.}
 
 \section{Next steps}
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-\item Replace the reader's true-phase timing with timing inferred from the pose, and train with human-like delay.
+\item Replace the reader's true-phase timing with timing inferred from the pose, and train with a range of delays up to
+human reaction time (0.2--0.3\,s), since \texttt{final\_c} only covers the delay it saw.
+\item Find which part of the fine-tune recipe gave the control its 29 points.
 \item Make fights-to-learn a boss the objective: reward improvement across fights, not only fight-one wins.
 \item Fit the Bayesian prior on training bosses only and test on a shifted boss family.
 \item Train punishing explicitly (higher punish weight, roll cost) to close the style gap.
