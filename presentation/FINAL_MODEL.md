@@ -83,6 +83,6 @@ recipe where the curriculum never fired (stayed at 0.7).
 
 Paired: final_c minus control under 0.1 s delay +0.60 (0.49-0.70); without delay -0.09 (-0.16 to -0.03).
 Also: final_b on the research eval bosses 0.64 (0.53-0.74), with the planner 0.71 (0.61-0.81); final_a 0.03.
-No learning across fights for any model (final_b late minus early +0.5 points, -7 to +8).
+Across fights (final_c, 0.1 s delay, 48 bosses x 4 runs, seeds 21-24, `KEEP_READER=0` wipes the move memory): fight 1 0.77; fights 2-4 0.80 with memory kept, 0.76 wiped; kept minus wiped +0.047 (0.016-0.082). One-time gain from remembered move timings, no new strategy (weights frozen). Research run: final_b +0.10 the same way. The old one-run eval (final_b late minus early +0.5 points) was too noisy to show it. Stats: `presentation/xfight_stats.py`.
 Swings (48 bosses, 0.1 s delay): final_c rolls through 0.87, is hit by 0.09. Style: 0.03 attacks per opening (human
 0.61), 97% of openings unused, 78% of damage during the boss's strike.

@@ -1,0 +1,5 @@
+{"mode": "instinct", "fight": 1, "win": 0.771, "seen_moves": 4.65, "combos": 4.85}
+{"mode": "instinct", "fight": 2, "win": 0.812, "seen_moves": 4.65, "combos": 5.04}
+{"mode": "instinct", "fight": 3, "win": 0.771, "seen_moves": 4.65, "combos": 5.12}
+{"mode": "instinct", "fight": 4, "win": 0.792, "seen_moves": 4.65, "combos": 5.15}
+{"mode": "instinct", "per_fight": [0.771, 0.812, 0.771, 0.792], "mean": 0.786}

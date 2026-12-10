@@ -29,7 +29,7 @@ generated souls-like bosses in a 30\,FPS simulator with a 0.2\,s input delay. Th
 47--67\%), but this review found that it depends on frame-exact knowledge of when each boss swing starts: with 0.1\,s
 of extra perception delay it wins 8\%. Fine-tuning it for 6M steps with that delay in its inputs gives the final model,
 \texttt{final\_c}, which wins \textbf{77\%} with the delay (66--88\%) and 77\% without it. It dodges 87\% of boss swings
-with no scripted reflex. It still does not improve across repeated fights with the same boss, it fails again at 0.2\,s
+with no scripted reflex. Across repeated fights with the same boss it gains a few points once, after the first death, because its reader remembers each move's timing; it learns no new strategy, it fails again at 0.2\,s
 of delay (15\%), and its play is a safe roll-and-chip pattern rather than human punishing.
 \end{abstract}
 
@@ -144,10 +144,15 @@ with the planner; \texttt{final\_a} wins 3\%.
 \label{fig:fights}
 \end{figure}
 
-\begin{result}[No learning across fights]
-The reader keeps its memory between fights, yet the win rate does not rise: late fights minus early fights is
-$+0.5$ points for \texttt{final\_b} on fresh bosses (CI $-7$ to $+8$), $-8$ points for the planner on eval
-bosses, and \texttt{final\_c} moves from 73\% on fight 1 to 79\% on fight 4, inside its CI (Figure~\ref{fig:fights}). The model reads a boss within a fight; it does not build on earlier fights.
+\begin{result}[Remembers the boss's moves, learns no new strategy]
+With 4 independent runs on each of the 48 fresh bosses (0.1\,s delay), \texttt{final\_c} wins 77\% in fight 1 and
+80\% in fights 2--4 when the reader keeps its memory of the boss's moves, and 76\% when that memory is wiped before
+each fight. Kept minus wiped over fights 2--4 is $+4.7$ points (95\% CI $1.6$--$8.2$, paired over bosses); with the
+memory wiped there is no rise ($-1.4$, CI $-4.3$ to $+1.4$). The gain comes once and then stops, and the network's
+weights never change, so it is memory of move timings, not a new strategy. The research run finds the same pattern for
+\texttt{final\_b} ($+10$ points, 48 bosses $\times$ 4 runs). The simulator hands the reader each move's identity and
+fixed timing, so one sighting is enough; a real boss would take more. The earlier one-run-per-boss evaluation was too
+noisy to see this.
 \end{result}
 
 \begin{result}[Dodging is learned]
@@ -253,7 +258,7 @@ attack area, drawn for the viewer; the agent does not see it.}
 \item Fine-tuning directly at difficulty 0.8 stalled; only the curriculum got there.
 \item A balance rule at weight 2 collapsed training.
 \item A longer planning horizon had no effect.
-\item Hidden moves and a noisy reader did not produce learning across fights.
+\item Hidden moves and a noisy reader did not produce learning across fights beyond the one-time memory gain.
 \item The planner adds +7 points, with a CI that spans zero.
 \end{itemize}
 

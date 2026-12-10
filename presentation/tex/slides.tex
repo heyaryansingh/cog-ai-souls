@@ -51,9 +51,10 @@ control fine-tune (no delay) & 0.86 (0.78--0.93) & 0.17 (0.10--0.27)\\
 \end{tabular}
 \end{frame}
 
-\begin{frame}{It does not learn across fights}
-\centering\includegraphics[height=0.72\textheight]{fig_fights.pdf}\\
-\small \texttt{final\_b} late minus early: +0.5 points (CI $-7$ to $+8$). It reads a boss within a fight, not across fights.
+\begin{frame}{After one death it remembers the moves, not a new strategy}
+\centering\includegraphics[height=0.66\textheight]{fig_fights.pdf}\\
+\small \texttt{final\_c}, 48 bosses $\times$ 4 runs: 77\% in fight 1, 80\% after with its move memory, 76\% with it wiped
+(+4.7 points, CI 1.6--8.2). One-time gain from remembered timings; the weights never change.
 \end{frame}
 
 \begin{frame}{Dodging is learned, not scripted}
@@ -96,7 +97,7 @@ Still not leak-free: segment lengths and move identity come from the simulator.
 \item fine-tuning straight at 0.8
 \item balance rule weight 2 (collapse)
 \item longer planning horizon
-\item hidden moves / noisy reader for cross-fight learning
+\item hidden moves / noisy reader: no gain beyond move memory
 \item planner: +7, CI spans 0
 \end{itemize}
 \end{columns}
