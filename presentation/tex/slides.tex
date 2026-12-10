@@ -1,0 +1,115 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{mathpazo}\usepackage[T1]{fontenc}\usepackage{booktabs,amsmath}
+\usetheme{default}\usecolortheme{dove}\setbeamertemplate{navigation symbols}{}
+\definecolor{cblue}{HTML}{257DE0}\definecolor{corange}{HTML}{F47230}
+\setbeamercolor{frametitle}{fg=black}\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\hspace{2mm}\vspace{2mm}}
+\setbeamercolor{block title}{bg=cblue!15,fg=black}\setbeamercolor{block body}{bg=cblue!5}
+\setbeamercolor{block title alerted}{bg=corange!20,fg=black}\setbeamercolor{block body alerted}{bg=corange!6}
+\graphicspath{{../figures/}{./}}
+\input{ft_numbers}
+\title{Learning to Fight Souls-like Bosses}
+\subtitle{The final model, what it learned, and where it cheats}
+\date{December 2026}
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}{The task}
+\begin{itemize}\itemsep6pt
+\item One player vs one procedurally generated boss, simulated at 30 FPS.
+\item 54 actions every 0.1\,s: 9 directions $\times$ \{none, roll, light, heavy, guard, heal\}; presses land 0.2\,s later.
+\item Bosses: random movesets with wind-ups, random delayed releases, combos, reach and arcs. Difficulty 0.8.
+\item Goal: beat bosses the model has never seen, and ideally improve over repeated tries like a human.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Final model: \texttt{final\_b} (1.05M parameters)}
+\centering\includegraphics[width=\linewidth]{arch.pdf}
+\end{frame}
+
+\begin{frame}{Training}
+\centering\includegraphics[width=\linewidth]{pipeline.pdf}
+\end{frame}
+
+\begin{frame}{Training curve}
+\centering\includegraphics[width=0.78\linewidth]{fig_training.pdf}\\
+\small The curriculum (0.7 $\to$ 0.8) is what separates \texttt{final\_b} from \texttt{final\_a}.
+\end{frame}
+
+\begin{frame}{Headline}
+\begin{block}{48 never-evaluated bosses $\times$ 8 fights, difficulty 0.8}
+\centering\Large network alone wins \textbf{57\%} \normalsize(95\% CI 47--67\%)
+\end{block}
+\vspace{4mm}
+\centering
+\begin{tabular}{lc}\toprule
+Setting & Win (95\% CI)\\\midrule
+\texttt{final\_b}, fresh bosses & 0.57 (0.47--0.67)\\
+\texttt{final\_b}, research eval bosses & 0.64 (0.53--0.74)\\
+\texttt{final\_b} + planner, eval bosses & 0.71 (0.61--0.81)\\
+\texttt{final\_a} (no curriculum), eval bosses & 0.03\\\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{It does not learn across fights}
+\centering\includegraphics[width=0.74\linewidth]{fig_fights.pdf}\\
+\small Late minus early fights: +0.5 points (CI $-7$ to $+8$). It reads a boss within a fight, not across fights.
+\end{frame}
+
+\begin{frame}{Dodging is learned, not scripted}
+\centering\includegraphics[width=0.85\linewidth]{fig_swings.pdf}\\[3mm]
+\small Dec 9 agent won by trading hits and out-healing. \texttt{final\_b} rolls through 70\% of swings with no hand reflex.
+\end{frame}
+
+\begin{frame}{Style: safe, not human}
+\centering\includegraphics[width=0.78\linewidth]{fig_style.pdf}\\
+\small Human roll timing, but twice the rolls and a fifth of the punishes.
+\end{frame}
+
+\begin{frame}{Where it cheats: exact swing timing}
+\centering\includegraphics[width=0.72\linewidth]{fig_perception.pdf}
+\begin{alertblock}{}\small The reader is computed from the simulator's true swing phase. 0.1\,s of extra delay drops wins from 57\% to 15\%. The Bayesian features add nothing.\end{alertblock}
+\end{frame}
+
+\begin{frame}{Training with human-like delay}
+\begin{block}{Fine-tune \FTsteps{} steps with 0.1\,s delay + 2-frame noise vs a matched control}
+\FTresult
+\end{block}
+\small Still not leak-free: segment lengths and move identity come from the simulator.
+\end{frame}
+
+\begin{frame}{Videos (network alone, bosses picked by a fixed rule)}
+\centering\includegraphics[width=0.8\linewidth]{C_stills.png}\\
+\small A: first fresh boss won on fight 1. B: first lost on fight 1. C: first lost then won (shown).
+\end{frame}
+
+\begin{frame}{Scripted vs learned, and what did not work}
+\begin{columns}[T]
+\column{0.48\linewidth}\small
+\textbf{Learned:} every action.\\[2pt]
+\textbf{Hand-coded:} boss reader, Bayesian prior (fit on the test generator).\\[2pt]
+\textbf{Training only:} privileged timing targets, attack and dodge teachers.\\[2pt]
+\textbf{Older videos:} scripted dodge reflex or untrained search.
+\column{0.48\linewidth}\small
+\textbf{Did not work:}
+\begin{itemize}\itemsep1pt
+\item reward one-liner alone
+\item fine-tuning straight at 0.8
+\item balance rule weight 2 (collapse)
+\item longer planning horizon
+\item hidden moves / noisy reader for cross-fight learning
+\item planner: +7, CI spans 0
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Next steps}
+\begin{enumerate}\itemsep5pt
+\item Infer swing phase from the pose; train with human reaction delay.
+\item Optimise fights-to-learn a boss, not fight-one wins.
+\item Fit the timing prior on training bosses; test on a shifted family.
+\item Train punishing to close the style gap.
+\item Three seeds and paired tests for every number.
+\end{enumerate}
+\end{frame}
+\end{document}

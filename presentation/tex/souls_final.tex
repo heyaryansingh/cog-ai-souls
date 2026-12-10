@@ -1,0 +1,240 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathpazo}
+\usepackage[T1]{fontenc}
+\usepackage{microtype,booktabs,graphicx,enumitem,xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\definecolor{cblue}{HTML}{257DE0}\definecolor{corange}{HTML}{F47230}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{result}[definition]{Result}
+\newtheorem{remark}[definition]{Remark}
+\newtcolorbox{keybox}[1][]{colback=cblue!5,colframe=cblue!70!black,boxrule=0.8pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\newtcolorbox{warnbox}[1][]{colback=corange!6,colframe=corange!80!black,boxrule=0.8pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\input{ft_numbers}
+\graphicspath{{../figures/}{./}{../videos/}}
+\title{Learning to Fight Souls-like Bosses:\\ the Final Model, What It Learned, and Where It Cheats}
+\author{Cognitive AI project\\ \small Final model report, December 10, 2026}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent We train a recurrent actor-critic with a world model and a hand-coded ``boss reader'' to fight procedurally
+generated souls-like bosses in a 30\,FPS simulator with a 0.2\,s input delay. The final model, \texttt{final\_b}
+(1.05M parameters), wins 57\% of fights against 48 bosses it has never seen (95\% CI 47--67\%) at difficulty 0.8,
+up from 3\% for the same recipe without a difficulty curriculum. It dodges 70\% of boss swings with no scripted
+reflex. Three limits matter for how the result should be read. First, it does not get better across repeated fights
+with the same boss. Second, its play is safe rather than human: it rolls almost twice as often as human players and
+punishes a fifth as much. Third, and most important, it relies on frame-exact knowledge of when each swing started:
+adding 0.1\,s of perception delay at test time drops it to 15\%. Fine-tuning with that delay \FTsummary.
+\end{abstract}
+
+\section{Task and simulator}
+
+\begin{definition}[SoulsSim fight]
+A fight is one player against one boss in a circular arena, simulated at 30 frames per second. The agent acts every 3
+frames by choosing one of $54 = 9 \times 6$ actions (a movement direction and one of none, roll, light attack, heavy
+attack, guard, heal). A press reaches the body 2 decisions (0.2\,s) later. The player has 100 HP, a stamina bar and
+4 flasks of 45 HP. A fight ends with a win, a loss, or a timeout.
+\end{definition}
+
+\begin{definition}[Boss]
+A boss is drawn from a generator by an integer id. It has a moveset of attacks, each with a wind-up, an optional
+delayed release (``hold'', random each time), an active window, a recovery, a reach and an arc or ring shape, and it
+chains moves into combos. Damage per hit is 14--34 times the difficulty. All results here are at difficulty 0.8.
+\end{definition}
+
+\begin{definition}[Held-out and fresh bosses]
+Training draws bosses from ids that are never evaluated. The research eval used ids 1000500--1000547 (``eval
+bosses''). Because those ids were used repeatedly while choosing the model, this review adds ids 1005000--1005047
+(``fresh bosses''), which no earlier run evaluated.
+\end{definition}
+
+\section{Final model}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{arch.pdf}
+\caption{Architecture of \texttt{final\_b}. Green: hand-coded features about the coming swing. Orange: where exact
+simulator timing enters, and the optional planner. Grey heads are trained only as auxiliary losses.}
+\label{fig:arch}
+\end{figure}
+
+\begin{definition}[Observation]
+The network sees 58 numbers per decision: 49 about the game state (distances, boss facing and velocity, an 8-number
+boss ``pose'' that stands in for its animation, HP, stamina, flasks, own state, walls, clock, and the presses still in
+flight), 7 from the boss reader, and 2 Bayesian timing features.
+\end{definition}
+
+\begin{definition}[Boss reader]
+The reader is a hand-coded module that remembers, per boss and per move, how long the wind-up took, the shortest and
+longest delayed release seen, and how often the move was seen. For the move now coming it reports those values,
+the frames elapsed in the current swing segment, and the implied time until the hit. It persists across fights of
+the same boss.
+\end{definition}
+
+\begin{definition}[Bayesian timing features]
+Following Griffiths and Tenenbaum (2006), the reader also reports $\mathbb{E}[T - t \mid T > t]$ and its standard
+deviation, where $T$ is the time to the hit and $t$ the time elapsed, under a population prior fitted to 4096 bosses
+from the generator, sharpened by what this boss has shown.
+\end{definition}
+
+The network (Figure~\ref{fig:arch}) encodes the observation with a two-layer MLP, keeps a GRU memory of 256 units, and
+projects both to a latent $l$. From $l$ it outputs the policy over 54 actions and a value, plus two auxiliary heads that
+predict the boss's hidden timing and a residual world model. A planner can search over copies of the simulator in
+which the boss is replaced by the reader's estimate; it adds 7 points on the eval bosses with a paired CI that spans
+zero, so the reported model is the network alone.
+
+\section{Training}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{pipeline.pdf}
+\caption{Training lineage. Each stage starts from the previous checkpoint and adds to the recipe.}
+\label{fig:pipeline}
+\end{figure}
+
+Training is PPO with 1024 parallel fights and 64-step rollouts, plus the auxiliary and world-model losses on the same
+data (Figure~\ref{fig:pipeline}). The reward is
+\[
+r_t = 20\,\frac{\Delta \text{boss HP}}{\text{boss HP}_{\max}} - 0.04\,\Delta\text{own HP} + 10\cdot\mathbb{1}[\text{win}] - 6\cdot\mathbb{1}[\text{loss}] - 10\cdot\mathbb{1}[\text{timeout}] - 0.008,
+\]
+with shaping terms for counter-hits, rolled-through swings, punishing in openings, a small cost per roll press, and a
+style bonus fitted to Elden Ring footage. Two privileged teachers are used only during training: one for when to
+attack in an opening and one for when to roll. \texttt{final\_b} ran 40M steps with an automatic curriculum that raised
+the difficulty from 0.7 to 0.75 at 6.6M steps and to 0.8 at 9.8M. Its twin \texttt{final\_a} used the same recipe but
+its curriculum never triggered.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\linewidth]{fig_training.pdf}
+\caption{Held-out wins during training (sampled actions, at the difficulty in force at that moment). The final
+evaluation uses greedy actions, which win more.}
+\label{fig:training}
+\end{figure}
+
+\begin{remark}
+The exact command line and seed of \texttt{final\_b} were not logged; the recipe above is reconstructed from the
+research log and the checkpoint lineage. The Bayesian features and the curriculum were introduced together, so the
+research claim that the Bayesian features caused the jump is confounded. Section~\ref{sec:leak} tests it directly.
+\end{remark}
+
+\section{Results}
+
+\begin{keybox}[title=Result 1 (headline)]
+On 48 fresh bosses $\times$ 8 fights at difficulty 0.8, \texttt{final\_b} alone wins \textbf{57\%} (95\% CI 47--67\%).
+On the eval bosses it wins 64\% (53--74\%); with the planner 71\% (61--81\%). \texttt{final\_a} wins 3\%.
+\end{keybox}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\linewidth]{fig_fights.pdf}
+\caption{Win rate by fight number against the same boss. CIs are 95\% bootstrap intervals over bosses.}
+\label{fig:fights}
+\end{figure}
+
+\begin{result}[No learning across fights]
+The reader keeps its memory between fights, yet the win rate does not rise: late fights minus early fights is
+$+0.5$ points on fresh bosses (CI $-7$ to $+8$), and $-8$ points for the planner on eval bosses
+(Figure~\ref{fig:fights}). The model reads a boss within a fight; it does not build on earlier fights.
+\end{result}
+
+\begin{result}[Dodging is learned]
+Of boss swings that reach their active frames, \texttt{final\_b} rolls through 70\%, blocks 9\% and is hit 18\%.
+On December 9 the best agent was hit by 89\% and rolled through 4\% (Figure~\ref{fig:swings}). No scripted dodge
+reflex is involved.
+\end{result}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\linewidth]{fig_swings.pdf}
+\caption{What happens to each boss swing. The earlier agent won by trading hits and out-healing.}
+\label{fig:swings}
+\end{figure}
+
+\begin{result}[Style is safe, not human]
+Compared with human Elden Ring players (Figure~\ref{fig:style}), the agent times its rolls like a human (0.30\,s
+before the hit) but rolls 0.87 times per boss strike against 0.49, attacks 0.12 times per opening against 0.61, and
+leaves 88\% of openings unused. 61\% of its damage lands while the boss is still mid-strike.
+\end{result}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\linewidth]{fig_style.pdf}
+\caption{Play-style features of \texttt{final\_b} relative to human footage (log scale, 1x = human).}
+\label{fig:style}
+\end{figure}
+
+\begin{remark}[Reconciling two evaluation scripts]
+The research audit script reported 44\% while the eval script reported 64\%. On the same 48 bosses, the eval script
+with the audit's random seed gives 46\% on fight 1 instead of 60\%. The scripts also differ in whether the reader is
+kept across fights and in how many fights are averaged. The gap is sampling noise in the swing randomness, which a
+48-boss CI already reflects: the honest headline is the fresh-boss interval.
+\end{remark}
+
+\section{Where it cheats: timing perception}\label{sec:leak}
+
+The reader and the Bayesian features are computed from the simulator's true swing phase and its exact frame counter.
+A human sees the swing start a few frames late and with some error. We tested how much the network depends on that
+precision by perturbing its inputs at test time, without retraining (Figure~\ref{fig:perception}).
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\linewidth]{fig_perception.pdf}
+\caption{Perturbing the reader inputs at test time. Blue: unchanged inputs. Green: timing noise. Orange: delay.}
+\label{fig:perception}
+\end{figure}
+
+\begin{warnbox}[title=Result 2 (the main caveat)]
+Removing the Bayesian features changes nothing (57\%). Removing all reader inputs drops wins to 0\%. One frame of
+timing noise costs 1 point and two frames 8 points, but \textbf{0.1\,s of extra delay drops wins to 15\%}, and 0.2\,s
+with noise and 10\% misrecognised moves to 0.5\%. The policy depends on knowing the exact frame each swing began.
+With a total delay near a human reaction time it would barely win.
+\end{warnbox}
+
+\begin{result}[Training with the delay]
+Fine-tuning \texttt{final\_b} for \FTsteps{} steps with 0.1\,s delay and 2-frame timing noise in its inputs, against a
+control fine-tuned the same way without them: \FTresult
+\end{result}
+
+\begin{remark}
+Even the delayed version is not leak-free: the reader still measures each segment's length from true phase changes,
+and the move identity is still exact. A fully honest reader would infer the phase from the pose alone.
+\end{remark}
+
+\section{Scripted versus learned}
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+\item \textbf{Learned:} every action, including all dodging, attacking and healing.
+\item \textbf{Hand-coded:} the boss reader and the Bayesian prior. The prior is fitted to the same generator the test
+bosses come from.
+\item \textbf{Privileged, training only:} boss-timing targets for the auxiliary heads and the two teachers.
+\item \textbf{Older videos} (v6 to v9) used a scripted dodge reflex or an untrained search agent. The three videos that
+accompany this report (a win, a loss, and a boss lost then beaten) are the network alone, with bosses picked by a
+fixed rule: the first fresh boss won on fight 1, the first lost on fight 1, and the first lost then won.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.9\linewidth]{C_stills.png}
+\caption{Stills from video C (fresh boss 1005001, second fight, a win after losing the first). Left: the agent rolls
+through an active swing. Right: it attacks during the boss's recovery. The red or blue sector is the boss's true
+attack area, drawn for the viewer; the agent does not see it.}
+\end{figure}
+
+\section{What did not work}
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+\item The one-line reward alone trained worse than the shaped reward.
+\item Fine-tuning directly at difficulty 0.8 stalled; only the curriculum got there.
+\item A balance rule at weight 2 collapsed training.
+\item A longer planning horizon had no effect.
+\item Hidden moves and a noisy reader did not produce learning across fights.
+\item The planner adds +7 points, with a CI that spans zero.
+\end{itemize}
+
+\section{Next steps}
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item Replace the reader's true-phase timing with timing inferred from the pose, and train with human-like delay.
+\item Make fights-to-learn a boss the objective: reward improvement across fights, not only fight-one wins.
+\item Fit the Bayesian prior on training bosses only and test on a shifted boss family.
+\item Train punishing explicitly (higher punish weight, roll cost) to close the style gap.
+\item Report every number with three seeds and paired tests.
+\end{enumerate}
+
+\end{document}

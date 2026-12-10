@@ -480,20 +480,41 @@ class SoulsSim:
             o = torch.cat([o, oh, eff], 1)
         return o
 
+    def _perceived(s):
+        """Leak test knobs (all off by default). What the agent perceives of the current boss swing: elapsed time with an
+        onset-detection lag (PERC_LAG frames) and a per-swing error (PERC_SD frames), and the move identity, mistaken for
+        a random other move with probability MOVE_ERR. Redrawn whenever a new segment starts."""
+        import os
+        lag, sd, me = float(os.environ.get("PERC_LAG", "0")), float(os.environ.get("PERC_SD", "0")), float(os.environ.get("MOVE_ERR", "0"))
+        el, m = s.b_segt, s.b_move
+        if lag == 0 and sd == 0 and me == 0: return el, m, torch.ones_like(el, dtype=torch.bool)
+        if getattr(s, "_p_last", None) is None or s._p_last.shape != el.shape:
+            s._p_last = torch.full_like(el, 1e9); s._p_off = torch.zeros_like(el); s._p_mv = m.clone()
+        new = (el < s._p_last) | (m != getattr(s, "_p_true", m))
+        s._p_off = torch.where(new, torch.randn(el.shape, generator=s.g, device=s.dev) * sd, s._p_off)
+        swap = torch.rand(el.shape, generator=s.g, device=s.dev) < me
+        other = (m + 1 + torch.randint(0, K - 1, m.shape, generator=s.g, device=s.dev)) % K
+        s._p_mv = torch.where(new, torch.where(swap, other, m), s._p_mv)
+        s._p_last, s._p_true = el.clone(), m.clone()
+        return (el - lag + s._p_off).clamp_min(0), s._p_mv, el >= lag
+
     def read_feats(s):
         """What the boss reader has learned about the move now coming (all from earlier observation of this boss):
         seen?, how often, wind-up length, earliest / latest delayed release, frames into this segment, and the implied
         time to the hit. Zeros when the boss is not attacking or the move is new. Clones (search) keep a frozen copy."""
         if s.rd is not None:
             s.r_seen, s.r_wind, s.r_hmin, s.r_hmax = s.rd.seen.clone(), s.rd.wind.clone(), s.rd.holdmin.clone(), s.rd.holdmax.clone()
-        m = s.b_move; atk = (s.b_state == B_ATK); seen = s.r_seen[s.ar, m]
+        el_p, m, vis = s._perceived(); atk = (s.b_state == B_ATK) & vis; seen = s.r_seen[s.ar, m]   # review: perceived (defaults = truth)
         w = s.r_wind[s.ar, m]; known = atk & (w > 0)   # a completed wind-up of this move has been seen (the reader counts a move as seen when it starts)
         hmin = s.r_hmin[s.ar, m]; hmin = torch.where(hmin < 1e8, hmin, torch.zeros_like(hmin)); hmax = s.r_hmax[s.ar, m]
-        el = s.b_segt
+        el = el_p
         tta = torch.where(s.b_seg == SEG_WIND, w - el + hmin, torch.where(s.b_seg == SEG_HOLD, hmin - el, torch.zeros_like(el)))
         f = torch.stack([known.float(), (seen.clamp(max=5) / 5), w / 30, hmin / 30, hmax / 30, el / 30, tta.clamp(-30, 60) / 30], 1)
         f = f * known.float()[:, None]
-        if s.read_bayes: f = torch.cat([f, s.bayes_tta(known, w, hmin)], 1)
+        if s.read_bayes: f = torch.cat([f, s.bayes_tta(known, w, hmin, el_p, vis)], 1)
+        import os
+        if os.environ.get("READ_ZERO", "0") == "1": f = f * 0          # review leak test: no reader inputs at all
+        if os.environ.get("BAYES_ZERO", "0") == "1" and s.read_bayes: f[:, -2:] = 0   # review leak test: no Bayesian inputs
         return f
 
     def _gt_tables(s):
@@ -512,11 +533,11 @@ class SoulsSim:
         Wm, Ws = cond(W); Hm, Hs = cond(H)
         s._gt = dict(Wm=Wm, Ws=Ws, Hm=Hm, Hs=Hs, H0=float(H.mean()), H0s=float(H.std()))
 
-    def bayes_tta(s, known, w, hmin):
+    def bayes_tta(s, known, w, hmin, el_p=None, vis=None):
         """Posterior-predictive time until the swing lands, for every attack (also a move never seen before):
         prior from the boss population, conditioned on the time elapsed, sharpened by this boss's read timings."""
         if s._gt is None: s._gt_tables()
-        G = s._gt; el = s.b_segt; ei = el.long().clamp(0, 89); atk = s.b_state == B_ATK
+        G = s._gt; el = s.b_segt if el_p is None else el_p; ei = el.long().clamp(0, 89); atk = (s.b_state == B_ATK) & (True if vis is None else vis)
         hk = hmin * 1.0                                      # read hold of this move (fixed +-10%)
         # wind-up segment: remaining wind + hold
         wr_m = torch.where(known, (w - el).clamp_min(0), G["Wm"][ei]); wr_s = torch.where(known, torch.full_like(el, 1.0), G["Ws"][ei])

@@ -1,0 +1,10 @@
+tex/*.aux
+tex/*.log
+tex/*.out
+tex/*.fls
+tex/*.fdb_latexmk
+tex/*.nav
+tex/*.snm
+tex/*.toc
+tex/*.png
+!tex/C_stills.png

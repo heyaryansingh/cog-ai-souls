@@ -1,0 +1,31 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{amsmath}\usepackage{mathpazo}\usepackage[none]{hyphenat}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\definecolor{cblue}{HTML}{257DE0}\definecolor{corange}{HTML}{F47230}\definecolor{caqua}{HTML}{00B894}\definecolor{cgray}{HTML}{9C9C9C}
+\tikzset{box/.style={draw=#1!80!black,fill=#1!10,rounded corners=3pt,thick,align=center,font=\small,minimum height=9mm,inner sep=4pt},
+ box/.default=cgray, arr/.style={-{Stealth[length=2.2mm]},thick,draw=black!70}, lab/.style={font=\scriptsize,text=black!70,align=center}}
+\begin{document}
+\begin{tikzpicture}[node distance=5mm and 6mm]
+\node[box,text width=25mm] (a) {\textbf{r\_d06 / r\_d06b}\\ \scriptsize PPO + world model,\\ diff 0.6};
+\node[box,right=of a,text width=25mm] (b) {\textbf{dr\_base / dc\_c20}\\ \scriptsize counter-hit $\times2$,\\ hit price, roll reward};
+\node[box,right=of b,text width=25mm] (c) {\textbf{op\_bc\_rc}\\ \scriptsize opening + dodge\\ teachers, roll cost};
+\node[box,right=of c,text width=25mm] (d) {\textbf{pn\_15, pn\_d07}\\ \scriptsize punish shaping 1.5,\\ diff 0.7};
+\node[box=caqua,right=of d,text width=25mm] (e) {\textbf{READ\_OBS A/B}\\ \scriptsize reader features in the\\ observation, 30M @ 0.7};
+\node[box=cblue,right=of e,text width=26mm] (f) {\textbf{final\_b}\\ \scriptsize + Bayesian timing,\\ 40M steps, auto\\ curriculum 0.7$\to$0.8};
+\node[box,below=6mm of f,text width=26mm,xshift=0mm] (fa) {\textbf{final\_a}\\ \scriptsize same, curriculum\\ never fired (0.7)};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\x) -- (\y);
+\draw[arr] (e.south) |- (fa.west);
+% training ingredients
+\node[box=cgray,below=16mm of a.south west,anchor=north west,text width=118mm,align=left] (ing) {\textbf{Every stage: one loss on the same rollouts} (1024 envs $\times$ 64 steps)\\[2pt]
+\scriptsize PPO ($\gamma{=}0.995$, $\lambda{=}0.95$, clip 0.2, entropy 0.01, lr $3\!\cdot\!10^{-4}$)
+ + boss-timing heads (privileged targets) + world-model unroll (5 steps)\\
+\scriptsize reward: $20\,\Delta\text{boss HP}/\text{HP}_{\max} - 0.04\,\Delta\text{own HP} + 10\,\text{win} - 6\,\text{loss} - 10\,\text{timeout} - 0.008/\text{step}$\\
+\scriptsize shaping: counter-hit $\times2$, hit price 0.05, roll-through $+0.5$, roll press $-0.02$, punish 1.5, footage style 0.03\\
+\scriptsize teachers (privileged, training only): opening attack timing, late-roll dodge timing};
+\draw[arr,dashed] (ing.north -| c) -- (c.south) node[lab,midway,right]{each stage adds to the recipe};
+% eval
+\node[box=corange,below=5mm of fa.south east,anchor=north east,text width=52mm,align=left] (ev) {\textbf{Evaluation} (argmax actions, diff 0.8)\\[2pt]
+\scriptsize 48 held-out bosses $\times$ 8 fights, reader kept across fights; 48 fresh bosses never evaluated before; perception tests: delay, noise, wrong move, inputs zeroed};
+\draw[arr] (f.east) -- ++(4mm,0) |- (ev.east);
+\end{tikzpicture}
+\end{document}

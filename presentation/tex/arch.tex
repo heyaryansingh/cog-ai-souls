@@ -1,0 +1,39 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{mathpazo}\usepackage[none]{hyphenat}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\definecolor{cblue}{HTML}{257DE0}\definecolor{corange}{HTML}{F47230}\definecolor{caqua}{HTML}{00B894}\definecolor{cgray}{HTML}{9C9C9C}
+\tikzset{box/.style={draw=#1!80!black,fill=#1!10,rounded corners=3pt,thick,align=center,font=\small,minimum height=8mm,inner sep=4pt},
+ box/.default=cgray, arr/.style={-{Stealth[length=2.2mm]},thick,draw=black!70}, lab/.style={font=\scriptsize,text=black!70,align=center}}
+\begin{document}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+% inputs
+\node[box=cgray,text width=36mm] (game) {\textbf{Game state, 49}\\[1pt]\scriptsize distance, facing, boss velocity,\\ boss pose (8), HP, stamina, flasks,\\ own state, walls, clock,\\ presses still in flight (0.2\,s lag)};
+\node[box=caqua,text width=36mm,below=5mm of game] (reader) {\textbf{Boss reader, 7}\\[1pt]\scriptsize hand-coded: seen?, count,\\ wind-up, min/max delay,\\ frames into swing, time to hit};
+\node[box=caqua,text width=36mm,below=4mm of reader] (bayes) {\textbf{Bayesian timing, 2}\\[1pt]\scriptsize $\mathbb{E}[T-t\mid T>t]$ and SD from a\\ 4096-boss population prior};
+\node[box=corange,text width=36mm,below=5mm of bayes] (sim) {\textbf{SoulsSim} (30 FPS)\\[1pt]\scriptsize true swing phase and timer\\ \texttt{b\_seg}, \texttt{b\_segt}, \texttt{b\_move}};
+\draw[arr,draw=corange] (sim) -- node[lab,right,xshift=1mm]{exact frame\\counts} (bayes);
+\draw[arr,draw=corange] (sim.west) -- ++(-4mm,0) |- (reader.west);
+% network
+\node[box=cblue,right=14mm of reader,text width=27mm] (enc) {\textbf{Encoder}\\ \scriptsize Linear $58\!\to\!256$, SiLU\\ Linear $256\!\to\!256$, SiLU};
+\node[box=cblue,right=8mm of enc,text width=17mm] (gru) {\textbf{GRU cell}\\ \scriptsize 256 memory};
+\node[box=cblue,right=8mm of gru,text width=24mm] (proj) {\textbf{Projection}\\ \scriptsize $[z,h]\!\to\!256$\\ LayerNorm $\to$ latent $l$};
+\coordinate (in) at ($(enc.west)+(-7mm,0)$);
+\draw[arr] (game.east) -| (in) -- (enc.west);
+\draw[arr] (reader.east) -- (enc.west);
+\draw[arr] (bayes.east) -| (in);
+\draw[arr] (enc) -- node[lab,above]{$z$} (gru);
+\draw[arr] (gru) -- node[lab,above]{$h$} (proj);
+\draw[arr] (gru.south) -- ++(0,-5mm) -| node[lab,pos=0.25,below]{$h_{t-1}$} ($(gru.south west)+(2mm,0)$);
+% heads
+\node[box=cblue,right=11mm of proj,yshift=16mm,text width=36mm] (pi) {\textbf{Policy} $\pi(a\mid l)$\\ \scriptsize 54 actions = 9 dirs $\times$ 6 buttons};
+\node[box=cblue,below=3mm of pi,text width=36mm] (v) {\textbf{Value} $V(l)$};
+\node[box=cgray,below=3mm of v,text width=36mm] (aux) {\textbf{Boss-timing heads}\\ \scriptsize time to active, swing phase (5)\\ trained on privileged targets};
+\node[box=cgray,below=3mm of aux,text width=36mm] (wm) {\textbf{World model}\\ \scriptsize $l'=l+f(l,a)$, reward $r(l,a)$};
+\foreach \n in {pi,v,aux,wm} \draw[arr] (proj.east) -- (\n.west);
+% optional planner
+\node[box=corange,below=9mm of proj,text width=56mm,xshift=-14mm] (plan) {\textbf{Optional planner} (hybrid mode)\\ \scriptsize when a read move is mid-swing: copy the sim,\\ boss replaced by the reader's estimate,\\ top-6 actions $\times$ 10 steps $\times$ 4 particles};
+\draw[arr,dashed,draw=corange] (pi.east) -- ++(4mm,0) |- (plan.east);
+\node[lab,below=1mm of plan,text width=70mm] {final model = network alone; planner adds +7 points (CI spans 0)};
+\node[font=\small\bfseries,above=3mm of gru] {final\_b: 1{,}054{,}910 parameters};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,94 @@
+{
+ "fights": {
+  "final_b network alone, fresh bosses": {
+   "mean": [
+    0.57,
+    0.466,
+    0.667
+   ],
+   "late_minus_early": [
+    0.005,
+    -0.068,
+    0.083
+   ]
+  },
+  "final_b network alone, eval bosses": {
+   "mean": [
+    0.638,
+    0.523,
+    0.742
+   ],
+   "late_minus_early": [
+    0.016,
+    -0.047,
+    0.083
+   ]
+  },
+  "final_b + planner, eval bosses": {
+   "mean": [
+    0.708,
+    0.612,
+    0.802
+   ],
+   "late_minus_early": [
+    -0.083,
+    -0.151,
+    -0.021
+   ]
+  },
+  "final_a network alone, eval bosses": {
+   "mean": [
+    0.034,
+    0.016,
+    0.055
+   ],
+   "late_minus_early": [
+    0.005,
+    -0.026,
+    0.036
+   ]
+  }
+ },
+ "perception": {
+  "as trained": [
+   0.568,
+   0.458,
+   0.682
+  ],
+  "no Bayes inputs": [
+   0.568,
+   0.458,
+   0.677
+  ],
+  "timing noise 1 frame": [
+   0.557,
+   0.443,
+   0.672
+  ],
+  "timing noise 2 frames": [
+   0.49,
+   0.375,
+   0.594
+  ],
+  "0.1 s extra delay": [
+   0.151,
+   0.083,
+   0.224
+  ],
+  "0.1 s delay + 3 fr noise": [
+   0.104,
+   0.052,
+   0.161
+  ],
+  "0.2 s delay, noise, 10\\% wrong move": [
+   0.005,
+   0.0,
+   0.016
+  ],
+  "no reader inputs": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}
