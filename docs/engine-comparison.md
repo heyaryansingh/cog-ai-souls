@@ -2622,3 +2622,9 @@ Human gap vs ER footage (`souls_sim/audit.py` + `scripts/human_gap.py` features)
 Next: final_c fine-tune from final_b with --punish 3.0, ROLL_C 0.05, style 0.05, auto curriculum 0.8 -> 1.0.
 
 final_c attempt 1 (punish 3, ROLL_C 0.05, auto curriculum thr 0.35 -> 1.0): the strong init passed the threshold at once, diff jumped to 0.9 by 2M steps and held-out win collapsed 0.38 -> 0.12 (dmg 0.74 -> 0.53) by 6.5M; the container restart then stopped it. Aborted (results/souls_sim/aborted/). Restarting at fixed diff 0.8 so the punish change is not confounded with difficulty.
+
+### final_c (punish 3.0, ROLL_C 0.05, style 0.05, fixed diff 0.8, 16M steps from final_b): rejected
+
+48 bosses x 8 fights, instinct: 0.555 (per fight 0.44 -> 0.54) vs final_b 0.638. Swing audit: hit 0.18 / rolled 0.72 / blocked 0.08 (same as final_b). Human gap 0.82 (final_b 0.77); attacks per opening 0.10 (final_b 0.12). Stronger punish shaping did not make it punish more. **final_b is frozen as the paper / presentation model.**
+
+Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper draft (Claude Doc): https://claude.ai/artifact/Rj3vvf99gtRZ5LRzZ3HT2R . Videos: final-project/videos/sim_final_b_{1002001,1002003,1002006}.mp4.
