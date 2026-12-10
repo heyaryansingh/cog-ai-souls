@@ -171,7 +171,7 @@ def train(a):
     steps = 0; t0 = time.time(); log = open(a.log, "a") if a.log else None; wins = fights = 0; fights_total = 0; best = -1; it = 0
     T, E, K = a.rollout, a.envs, a.unroll
     while steps < a.steps:
-        O, A, LP, V, R, D, TT, SG, AT, H0, TM, OT = [], [], [], [], [], [], [], [], [], hx.clone(), [], []
+        O, A, LP, V, R, D, TT, SG, AT, H0, TM, OT = [], [], [], [], [], [], [], [], [], hx.clone(), [], []; DRL = []
         with torch.no_grad():
             for t in range(T):
                 tt, sg, at = aux_targets(sim)
@@ -199,9 +199,10 @@ def train(a):
                 if d.any():
                     di = d.nonzero().squeeze(1); sim.reset(di); o2 = sim.obs()
                     if reader is not None: reader.reset_rows(di)
-                hx = hx2 * (1 - d.float())[:, None]; o = o2
+                rs = (d & sim.newboss) if a.keep_h else d   # keep_h: the recurrent state survives deaths against the same boss (RL^2-style)
+                hx = hx2 * (1 - rs.float())[:, None]; o = o2; DRL.append(rs.float())
             l, _ = net.belief(o, hx); _, nv = net.heads(l)
-        O, A, LP, V, R, D, TM = map(torch.stack, (O, A, LP, V, R, D, TM)); TT, SG, AT, OT = map(torch.stack, (TT, SG, AT, OT))
+        O, A, LP, V, R, D, TM = map(torch.stack, (O, A, LP, V, R, D, TM)); DR = torch.stack(DRL); TT, SG, AT, OT = map(torch.stack, (TT, SG, AT, OT))
         adv = torch.zeros_like(R); last = torch.zeros(E, device=dev)
         for t in reversed(range(T)):
             nd = 1 - D[t]; delta = R[t] + a.gamma * nv * nd - V[t]; last = delta + a.gamma * a.lam * nd * last; adv[t] = last; nv = V[t]
@@ -211,7 +212,7 @@ def train(a):
             for mb in torch.randperm(E, device=dev).chunk(a.minibatches):
                 h = H0[mb]; Ls = []
                 for t in range(T):
-                    l, h = net.belief(O[t, mb], h); Ls.append(l); h = h * (1 - D[t, mb])[:, None]
+                    l, h = net.belief(O[t, mb], h); Ls.append(l); h = h * (1 - (DR[t, mb] if a.keep_h else D[t, mb]))[:, None]
                 Lt = torch.stack(Ls)                                            # (T, m, lat)
                 lg, v = net.heads(Lt.reshape(-1, Lt.shape[-1])); lg = lg.reshape(T, len(mb), -1); v = v.reshape(T, len(mb))
                 dd = torch.distributions.Categorical(logits=lg); lp = dd.log_prob(A[:, mb]); ent = dd.entropy()
@@ -274,4 +275,5 @@ if __name__ == "__main__":
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--reader", action="store_true"); ap.add_argument("--distil", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--threads", type=int, default=4); ap.add_argument("--device", default="cpu")
     ap.add_argument("--eval_every", type=int, default=10); ap.add_argument("--init", default=""); ap.add_argument("--style", type=float, default=0.0); ap.add_argument("--punish", type=float, default=0.0); ap.add_argument("--open_bc", type=float, default=0.0); ap.add_argument("--dodge_bc", action="store_true"); ap.add_argument("--anneal", action="store_true"); ap.add_argument("--auto_thr", type=float, default=0.35); ap.add_argument("--auto_diff", type=float, default=0.0, help="raise difficulty by 0.05 whenever the training win rate passes 0.35, up to this value"); ap.add_argument("--out", default=""); ap.add_argument("--log", default="")
+    ap.add_argument("--keep_h", action="store_true", help="keep the GRU state across fights against the same boss (use with REPEAT_FIGHTS)")
     train(ap.parse_args())

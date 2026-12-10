@@ -60,6 +60,9 @@ class SoulsSim:
         if s.read_obs:
             from souls_sim.reader import BossReader; s.rd = BossReader(B, dev=device)
         s.read_bayes = s.read_obs and os.environ.get("READ_BAYES", "0") == "1"   # + Bayesian time-to-hit (Griffiths & Tenenbaum 2006 optimal prediction)
+        s.out_obs = s.read_obs and os.environ.get("OUT_OBS", "0") == "1"   # + outcome memory: what happened against this boss's moves in earlier fights (persists like the reader)
+        s.repeat_fights = int(os.environ.get("REPEAT_FIGHTS", "0"))         # training: each boss is fought this many times in a row (reader + outcome memory kept)
+        s.newboss = torch.ones(B, dtype=torch.bool, device=s.dev)
         s._gt = None
         s.reset_all()
 
@@ -72,6 +75,10 @@ class SoulsSim:
             P = {k: torch.stack([o[k] for o in out]) for k in out[0]}
         else:
             P = s._boss_params(n, s.g)
+            ff = float(_os.environ.get("FAST_FRAC", "0"))
+            if ff > 0:   # training only: a fraction of random bosses gets 30% shorter wind-ups (more practice on fast bosses)
+                fast = torch.rand(n, generator=s.g, device=dev) < ff
+                P["wind"] = torch.where(fast[:, None], (P["wind"] * 0.7).clamp_min(8), P["wind"])
         for k, v in P.items():
             if not hasattr(s, "bp_" + k): setattr(s, "bp_" + k, torch.zeros((s.B,) + v.shape[1:], dtype=v.dtype, device=dev))
             getattr(s, "bp_" + k)[idx] = v.to(dev)
@@ -180,7 +187,20 @@ class SoulsSim:
         seeds = None
         if s.boss_seed is not None:
             seeds = torch.as_tensor(s.boss_seed, device=dev).reshape(-1).repeat((n + 1))[:n] if not callable(s.boss_seed) else s.boss_seed(n)
-        s._sample_bosses(idx, seeds); s._sample_bodies(idx); s._sample_ctrl(idx)
+        idx = torch.as_tensor(idx, device=dev); fresh = torch.ones(n, dtype=torch.bool, device=dev)
+        if s.repeat_fights > 1 and hasattr(s, "fcount"):   # same boss again until it has been fought repeat_fights times
+            s.fcount[idx] += 1; fresh = s.fcount[idx] >= s.repeat_fights; s.fcount[idx[fresh]] = 0
+        elif not hasattr(s, "fcount"): s.fcount = torch.zeros(s.B, dtype=torch.long, device=dev)
+        s.newboss[idx] = fresh
+        if fresh.all(): s._sample_bosses(idx, seeds)
+        elif fresh.any(): s._sample_bosses(idx[fresh], seeds[fresh] if seeds is not None else None)
+        s._sample_bodies(idx); s._sample_ctrl(idx)
+        if s.out_obs:
+            if not hasattr(s, "om"): s.om = torch.zeros(s.B, K, 3, device=dev); s.fidx = torch.zeros(s.B, device=dev); s.lastres = torch.zeros(s.B, device=dev)
+            if not getattr(s, "keep_reader", False):
+                nb = idx[fresh]; s.om[nb] = 0; s.fidx[nb] = 0; s.lastres[nb] = 0
+                s.fidx[idx[~fresh]] += 1
+            else: s.fidx[idx] += (s.t[idx] > 0).float()
         ang = _u(s.g, (n,), 0, 2 * math.pi, dev)
         s.b_pos[idx] = 0.0; s.p_pos[idx] = torch.stack([torch.cos(ang), torch.sin(ang)], 1) * _u(s.g, (n,), 6, 8, dev)[:, None]
         d = s.b_pos[idx] - s.p_pos[idx]
@@ -190,7 +210,8 @@ class SoulsSim:
         s.b_hp[idx] = s.bp_hp[idx]; s.b_stance[idx] = s.bp_stance[idx]; s.b_vel[idx] = 0
         s.b_state[idx] = B_STALK; s.b_t[idx] = -30; s.b_move[idx] = 0; s.b_seg[idx] = 0; s.b_segt[idx] = 0; s.b_hit[idx] = False
         s.b_since[idx] = 0; s.t[idx] = 0; s.done[idx] = False; s.aq[idx] = 0
-        if s.rd is not None and not s.keep_reader: s.rd.reset_rows(idx)
+        if s.rd is not None and not s.keep_reader:
+            if fresh.any(): s.rd.reset_rows(idx[fresh])
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -235,6 +256,10 @@ class SoulsSim:
         if _dr: r = r + _dr * (ev["roll_dodge"] > 0).float() * (~s.done).float()      # shaping: a swing rolled through (training knob)
         _rc = float(_os.environ.get("ROLL_C", "0"))
         if _rc: r = r - _rc * ((s.pressed % NB) == 1).float() * (~s.done).float()   # small cost per roll press: no mashing (training knob)
+        if s.out_obs and hasattr(s, "om"):   # outcome memory: per boss move, hits taken, swings rolled through, hits taken while attacking
+            m = s.b_move; ht = (ev["hit_taken"] > 0) & ~s.done; atk = (s.st0 == LIGHT) | (s.st0 == HEAVY)
+            s.om[s.ar, m, 0] += ht.float(); s.om[s.ar, m, 1] += ((ev["roll_dodge"] > 0) & ~s.done).float(); s.om[s.ar, m, 2] += (ht & atk).float()
+            s.lastres = torch.where(newly, torch.where(win, 1.0, -1.0), s.lastres)
         s.done = s.done | newly
         info = dict(win=win & newly, lose=lose & newly, timeout=tout & newly & ~win & ~lose, dmg_dealt=1 - s.b_hp.clamp_min(0) / s.bp_hp,
                     **ev)
@@ -474,6 +499,12 @@ class SoulsSim:
             qa = s.cmap.gather(1, s.aq); qd, qb = qa // NB, qa % NB
             o = torch.cat([o, s.dirs[qd].reshape(s.B, -1), torch.nn.functional.one_hot(qb, NB).float().reshape(s.B, -1)], 1)
         if s.read_obs: o = torch.cat([o, s.read_feats()], 1)
+        if s.out_obs:
+            if not hasattr(s, "om"): s.om = torch.zeros(s.B, K, 3, device=s.dev); s.fidx = torch.zeros(s.B, device=s.dev); s.lastres = torch.zeros(s.B, device=s.dev)
+            m = s.b_move; seen = s.rd.seen[s.ar, m].clamp_min(1); atk = (s.b_state == B_ATK).float()
+            om = s.om[s.ar, m] / seen[:, None] * atk[:, None]
+            if _os.environ.get("OUT_ABL", "") == "zero": om = om * 0
+            o = torch.cat([o, om, (s.fidx / 8).clamp(max=1)[:, None], s.lastres[:, None]], 1)
         if s.prev_in:   # what I pressed last step and what my body did: lets the agent infer remapped controls in context
             la = getattr(s, "last_act", None)
             oh = torch.nn.functional.one_hot(la, NA).float() if la is not None else torch.zeros(s.B, NA, device=s.dev)
