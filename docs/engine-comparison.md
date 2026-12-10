@@ -2666,3 +2666,10 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
 - Oracle practice (PPO between fights against the TRUE bosses, same budget as rehearsal, shared policy): 0.674 (per fight .60 .75 .77 .67 .62 .67 .69 .62), +0.036 vs no update (p = 0.35). Fights 2-3 jump to 0.75-0.77, then drift back: early updates help, continued shared-weight updates drift. Fast bosses (mean wind-up < 0.8 s, n = 11): 0.43 vs 0.30 no update; rehearsal (imagined boss) 0.39.
 - Fast-boss practice (FAST_FRAC=0.3, 30% of training bosses with 0.7x wind-ups, 18M steps, lr 1e-4): 0.549 overall, fast bosses 0.22; vs cont2 -0.02 (p = 0.57). No help: practising on faster random bosses does not transfer.
 - Next: per-boss adapter (--adapter): network frozen, PPO learns only a per-boss logit bias indexed by the boss's current move (48 x 7 x 54), i.e. a boss-specific strategy that cannot drift the shared policy. Arms: oracle and rehearse.
+
+## Dec 10 midday: per-boss strategy adapter (network frozen; PPO learns a 48 x 7 x 54 logit bias by boss and boss move)
+
+- Practice against the TRUE boss (oracle, --adapter): 0.701, per fight .60 .62 .73 .77 .69 .73 .71 .75; slope +0.016/fight [0.004, 0.030] (first CI above 0 in this project); fights 2-8 vs no update +0.071 [0.006, 0.146], permutation p = 0.06.
+- Practice against bosses imagined from the reader (rehearse, --adapter): 0.674, .60 .69 .73 .69 .71 .67 .67 .65; slope 0.000; fights 2-8 +0.042 [-0.018, 0.110], p = 0.25.
+- Compared with updating the whole network (reh_oracle +0.042, reh_rehearse +0.006), the boss-specific adapter learns more and does not drift.
+- Reading: real cross-death improvement exists when the practice model is the true boss; the reader's model (timings only, prior for behaviour and stats) closes about half of it. Model-gap test running: rehearse + true behaviour params (walk, think, pref, read) and rehearse + true stats (dmg, hp, stance).

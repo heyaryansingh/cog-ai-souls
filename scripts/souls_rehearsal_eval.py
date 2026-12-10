@@ -19,6 +19,7 @@ ap.add_argument("--reps", type=int, default=16, help="rehearsal envs per boss");
 ap.add_argument("--lr", type=float, default=1e-4); ap.add_argument("--rollout", type=int, default=64); ap.add_argument("--dump", default="")
 ap.add_argument("--adapter", action="store_true", help="freeze the network; learn only a per-boss, per-move logit bias (boss-specific strategy)")
 ap.add_argument("--ad_lr", type=float, default=0.03)
+ap.add_argument("--true", default="", help="rehearse arm: comma list of boss parameters copied from the TRUE boss instead of the prior (model-gap test), e.g. walk,think,pref,read or dmg,hp,stance")
 a = ap.parse_args(); torch.set_num_threads(a.threads); torch.manual_seed(a.seed)
 net = Planner(nobs("v3")); net.load_state_dict(torch.load(a.ckpt, map_location="cpu")); net.eval()
 from souls_sim.sim import K as NK, B_ATK, NA
@@ -44,6 +45,8 @@ def imagine(reh, real_rd, reset_rows):
     """Overwrite the boss of the given rehearsal envs with a draw from the reader's belief about boss r // R."""
     keep = {k: v.clone() for k, v in reh.__dict__.items() if (k.startswith("bp_") or k in BOSS_STATE) and torch.is_tensor(v)}
     real_rd.apply(reh, torch.arange(n), R, sim)
+    for g in [x for x in a.true.split(",") if x]:   # model-gap test: these parameters from the true boss
+        getattr(reh, "bp_" + g).copy_(getattr(sim, "bp_" + g)[torch.arange(n).repeat_interleave(R)])
     m = torch.ones(E, dtype=torch.bool); m[reset_rows] = False
     for k, v in keep.items():
         cur = getattr(reh, k); cur[m] = v[m]

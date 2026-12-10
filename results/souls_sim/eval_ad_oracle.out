@@ -1,0 +1,9 @@
+{"arm": "oracle", "fight": 1, "win": 0.604, "min": 0.3, "practice_win": 0.392, "practice_fights": 500}
+{"arm": "oracle", "fight": 2, "win": 0.625, "min": 1.5, "practice_win": 0.462, "practice_fights": 506}
+{"arm": "oracle", "fight": 3, "win": 0.729, "min": 2.7, "practice_win": 0.492, "practice_fights": 480}
+{"arm": "oracle", "fight": 4, "win": 0.771, "min": 4.0, "practice_win": 0.472, "practice_fights": 468}
+{"arm": "oracle", "fight": 5, "win": 0.688, "min": 5.2, "practice_win": 0.498, "practice_fights": 486}
+{"arm": "oracle", "fight": 6, "win": 0.729, "min": 6.5, "practice_win": 0.49, "practice_fights": 486}
+{"arm": "oracle", "fight": 7, "win": 0.708, "min": 7.7, "practice_win": 0.474, "practice_fights": 481}
+{"arm": "oracle", "fight": 8, "win": 0.75, "min": 9.0}
+{"arm": "oracle", "per_fight": [0.604, 0.625, 0.729, 0.771, 0.688, 0.729, 0.708, 0.75], "mean": 0.701}
