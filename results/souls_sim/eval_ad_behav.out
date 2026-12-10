@@ -1,0 +1,9 @@
+{"arm": "rehearse", "fight": 1, "win": 0.604, "min": 0.4, "practice_win": 0.322, "practice_fights": 572}
+{"arm": "rehearse", "fight": 2, "win": 0.646, "min": 2.2, "practice_win": 0.303, "practice_fights": 568}
+{"arm": "rehearse", "fight": 3, "win": 0.688, "min": 4.4, "practice_win": 0.354, "practice_fights": 573}
+{"arm": "rehearse", "fight": 4, "win": 0.625, "min": 6.5, "practice_win": 0.383, "practice_fights": 556}
+{"arm": "rehearse", "fight": 5, "win": 0.688, "min": 8.4, "practice_win": 0.36, "practice_fights": 547}
+{"arm": "rehearse", "fight": 6, "win": 0.667, "min": 10.2, "practice_win": 0.414, "practice_fights": 512}
+{"arm": "rehearse", "fight": 7, "win": 0.667, "min": 12.0, "practice_win": 0.411, "practice_fights": 547}
+{"arm": "rehearse", "fight": 8, "win": 0.688, "min": 13.6}
+{"arm": "rehearse", "per_fight": [0.604, 0.646, 0.688, 0.625, 0.688, 0.667, 0.667, 0.688], "mean": 0.659}
