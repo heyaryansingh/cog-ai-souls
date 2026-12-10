@@ -2654,3 +2654,9 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
 - Both fine-tunes lose ~0.12-0.13 vs final_b (CIs exclude 0): continuing training at lr 3e-4 with a fresh optimizer degrades the frozen model (as with the earlier punish fine-tune and curriculum restart).
 - Cross-fight slope: xd1 +0.011/fight [-0.007, 0.029], cont1 -0.001; paired difference +0.012 (p = 0.17). Late-minus-early: +0.07 vs +0.02. Directionally the first sign of cross-death improvement; not significant. xd1 training win rate 0.43 vs 0.34 (memory helps on repeated bosses during training).
 - Round 2: same pair at lr 1e-4, 18M steps (xd2, cont2).
+
+## Dec 10 morning: cross-death round 2 (lr 1e-4, 18M steps, seed 141)
+
+- xd2 (OUT_OBS + REPEAT_FIGHTS=4 + keep_h): 0.599 (per fight .58 .58 .65 .62 .69 .56 .58 .52), slope -0.007/fight [-0.026, 0.010]. cont2 (plain): 0.570, slope +0.005. xd2 - cont2: +0.03 (p = 0.37), slope diff -0.013 (p = 0.36). Lower lr halves the fine-tune damage (-0.04/-0.07 vs final_b, n.s.).
+- Conclusion: RL^2-style memory + outcome features do not yield cross-death improvement at this budget; round 1's +0.012 slope was noise.
+- Next: headroom test (scripts/souls_rehearsal_eval.py --arm oracle: PPO between fights against the TRUE boss, same budget as rehearsal) and fast-boss practice (FAST_FRAC=0.3, fast1).

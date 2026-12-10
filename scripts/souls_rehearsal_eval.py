@@ -47,8 +47,15 @@ def imagine(reh, real_rd, reset_rows):
 
 def rehearse():
     """PPO on E imagined (or random) fights, policy starts from the current net."""
-    reh = SoulsSim(E, seed=int(torch.randint(0, 2**31, (1,))), rules="v3", difficulty=a.diff)
     rows = torch.arange(n).repeat_interleave(R)
+    if a.arm == "oracle":   # upper bound on between-death learning: practise against the TRUE boss (not the agent's model of it)
+        cur = {"idx": torch.arange(E)}; rid = ids[rows]
+        reh = SoulsSim(E, seed=int(torch.randint(0, 2**31, (1,))), rules="v3", difficulty=a.diff, boss_seed=lambda m: rid[cur["idx"]][:m])
+        _reset = reh.reset
+        def _r(idx): cur["idx"] = torch.as_tensor(idx); _reset(idx)
+        reh.reset = _r
+        reh.keep_reader = True; copy_reader(sim.rd, reh.rd, rows)
+    else: reh = SoulsSim(E, seed=int(torch.randint(0, 2**31, (1,))), rules="v3", difficulty=a.diff)
     if a.arm == "rehearse":
         reh.keep_reader = True; copy_reader(sim.rd, reh.rd, rows); imagine(reh, sim.rd, torch.arange(E))
     o = reh.obs(); hx = torch.zeros(E, 256); wins = fights = 0; net.train()
@@ -62,7 +69,8 @@ def rehearse():
                 wins += int(info["win"].sum()); fights += int(d.sum())
                 if d.any():
                     di = d.nonzero().squeeze(1); reh.reset(di)
-                    if a.arm == "rehearse":   # the agent's reader keeps what it knew about this boss; the imagined boss is redrawn
+                    if a.arm == "oracle": pass   # true boss redrawn by its seed; reader kept (keep_reader)
+                    elif a.arm == "rehearse":   # the agent's reader keeps what it knew about this boss; the imagined boss is redrawn
                         copy_into = BossReader(len(di)); copy_reader(sim.rd, copy_into, rows[di])
                         for k, v in copy_into.__dict__.items():
                             if torch.is_tensor(v) and v.dim() >= 1 and v.shape[0] == len(di): getattr(reh.rd, k)[di] = v
