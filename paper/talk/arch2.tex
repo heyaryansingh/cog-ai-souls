@@ -1,0 +1,29 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[scaled]{helvet}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}\usepackage{sansmath}\sansmath
+\usepackage{xcolor}\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\definecolor{verm}{HTML}{D55E00}\definecolor{blu}{HTML}{0072B2}\definecolor{ink}{HTML}{1A1A1A}\definecolor{mut}{HTML}{5F6368}
+\begin{document}
+\begin{tikzpicture}[font=\large, text=ink,
+  box/.style={draw=#1, line width=1.4pt, rounded corners=4pt, fill=white, align=center, minimum height=25mm, text width=42mm, inner sep=5pt},
+  arr/.style={-{Stealth[length=3.2mm,width=2.6mm]}, line width=1.4pt, draw=ink},
+  lab/.style={font=\normalsize, text=mut, align=center}]
+\node[box=mut, text width=30mm] (obs) at (0,0) {\textbf{Game state}\\[2pt]{\normalsize poses, HP,\\ boss move + time in it}};
+\node[box=verm] (reader) at (5.6,0) {\textbf{Boss reader}\\[2pt]{\normalsize remembers how long each of this boss's moves takes}};
+\node[box=verm, minimum height=14mm] (prior) at (5.6,-3.3) {\textbf{Population prior}\\[1pt]{\normalsize typical timings, 4{,}096 bosses}};
+\node[box=blu] (pol) at (12.8,0) {\textbf{Policy network}\\[2pt]{\normalsize GRU + PPO, decides every 0.1\,s (0.02\,ms)}};
+\node[box=blu] (plan) at (12.8,3.9) {\textbf{Planner}\\[2pt]{\normalsize tries 6 actions against 4 imagined versions of this boss (6\,ms)}};
+\node[box=mut, text width=18mm, minimum height=14mm] (act) at (17.9,0) {\textbf{Action}\\{\normalsize roll, hit, \dots}};
+\draw[arr] (obs) -- (reader);
+\draw[arr] (reader) -- node[above, font=\large\bfseries, text=verm] {$\hat\tau$} node[below, lab] {time until\\the hit lands} (pol);
+\draw[arr] (prior) -- node[right, lab, pos=0.45] {unseen moves} (reader);
+\draw[arr] (pol) -- (act);
+\draw[arr, dashed, draw=verm] (reader.north) |- node[lab, pos=0.72, above] {samples bosses consistent\\with what was read} (plan.west);
+\draw[arr, draw=blu] (plan.east) -| node[lab, pos=0.75, right] {only while a\\known attack\\is coming} (act.north);
+\begin{scope}[on background layer]
+\node[fit=(reader)(prior), fill=verm!7, draw=none, rounded corners=6pt, inner sep=9pt, label={[font=\normalsize\bfseries, text=verm]below:Explicit inference: what is this boss?}] {};
+\node[fit=(pol)(plan), fill=blu!7, draw=none, rounded corners=6pt, inner sep=9pt, label={[font=\normalsize\bfseries, text=blu]below:Fast control: what do I do now?}] {};
+\end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,91 +1,102 @@
-"""Deck figures (white academic style, large type). Run from repo root: PYTHONPATH=. python paper/talk/make_talk_figs.py"""
-import json, os, io, contextlib, runpy
+"""Deck figures: one message per plot, large type. Run from repo root: PYTHONPATH=. python paper/talk/make_talk_figs.py"""
+import json, os, io, sys, contextlib, runpy
 import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch
-
 with contextlib.redirect_stdout(io.StringIO()): g = runpy.run_path("paper/analysis.py")
 plt.rcdefaults()
 D = os.path.dirname(os.path.abspath(__file__)); R = "results/souls_sim"; rng = np.random.default_rng(0)
-INK, MUT, GRID = "#1A1A1A", "#5F6368", "#E6E6E6"
-BLUE, VERM, GREEN, GREY = "#0072B2", "#D55E00", "#009E73", "#A0A4AA"
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15, "axes.edgecolor": MUT, "axes.labelcolor": INK, "xtick.color": MUT,
-                     "ytick.color": MUT, "axes.spines.top": False, "axes.spines.right": False, "savefig.dpi": 220, "savefig.bbox": "tight",
-                     "legend.frameon": False})
+INK, MUT, GRID = "#1A1A1A", "#5F6368", "#E9E9E9"
+BLUE, VERM, GREEN, GREY = "#0072B2", "#D55E00", "#009E73", "#B4B8BE"
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 18, "axes.edgecolor": MUT, "axes.labelcolor": INK, "xtick.color": INK,
+                     "ytick.color": MUT, "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+                     "savefig.dpi": 200, "savefig.bbox": "tight", "legend.frameon": False, "ytick.left": False})
 
 
 def W(name): return np.array(json.load(open(f"{R}/{name}.json"))["wins"], float).T
 
 
-def ci(x, n=10000):
-    i = rng.integers(0, x.shape[0], (n, x.shape[0])); m = x.mean(1)[i].mean(1); return np.percentile(m, [2.5, 97.5])
+def ci(v, n=10000):
+    i = rng.integers(0, len(v), (n, len(v))); return np.percentile(v[i].mean(1), [2.5, 97.5])
 
 
 def save(fig, name): fig.savefig(os.path.join(D, name)); plt.close(fig); print("wrote", name)
 
 
-# 1. main win rates
-arms = [("eval_final_b_hybrid", "Final\nhybrid", VERM, 1.0), ("eval_final_b_instinct", "Final\ninstinct", VERM, 0.6)]
-if os.path.exists(f"{R}/eval_final_m_instinct.json"): arms.append(("eval_final_m_instinct", "Matched ctrl.\nno Bayes input", GREEN, 0.8))
-arms += [("eval_final_a_hybrid", "Stage A\nhybrid", BLUE, 1.0), ("eval_final_a_instinct", "Stage A\ninstinct", BLUE, 0.6)]
-fig, ax = plt.subplots(figsize=(8.6, 4.6))
-for j, (k, lab, c, al) in enumerate(arms):
-    x = W(k); m = x.mean(); lo, hi = ci(x)
-    ax.bar(j, m, 0.62, color=c, alpha=al); ax.plot([j, j], [lo, hi], color=INK, lw=1.6)
-    ax.text(j, hi + 0.03, f"{m*100:.0f}%", ha="center", fontsize=16, color=INK)
-ax.set_xticks(range(len(arms))); ax.set_xticklabels([a[1] for a in arms], fontsize=13); ax.set_ylim(0, 1); ax.set_ylabel("Win rate, 48 unseen bosses")
-ax.yaxis.grid(True, color=GRID); ax.set_axisbelow(True); save(fig, "fig_win.png")
+def bars(ax, labels, vals, cis, colors, fmt="{:.0f}%", scale=100, ymax=1.0):
+    for j, (v, c, col) in enumerate(zip(vals, cis, colors)):
+        ax.bar(j, v, 0.6, color=col)
+        if c is not None: ax.plot([j, j], c, color=INK, lw=1.8)
+        top = c[1] if c is not None else v
+        ax.text(j, top + ymax * 0.03, fmt.format(v * scale), ha="center", fontsize=22, fontweight="bold", color=INK)
+    ax.set_xticks(range(len(labels))); ax.set_xticklabels(labels); ax.set_ylim(0, ymax); ax.set_yticks([])
+    ax.tick_params(axis="x", length=0)
 
-# 2. ablations
+
+def pb(name, f=None):
+    x = W(name); x = x[:, :f] if f else x; v = x.mean(1); return v.mean(), ci(v)
+
+
+# 1. main result: one message, 71% on unseen bosses
+arms = [("eval_final_b_hybrid", "Full agent", VERM), ("eval_final_b_instinct", "Policy only\n(no planner)", "#EE9A66")]
+if os.path.exists(f"{R}/eval_final_m_instinct.json"): arms.append(("eval_final_m_instinct", "Policy only,\nno Bayes input", GREEN))
+arms.append(("eval_final_a_instinct", "Policy after\nhalf the training", GREY))
+fig, ax = plt.subplots(figsize=(8.5, 4.8)); vs = [pb(k) for k, _, _ in arms]
+bars(ax, [a[1] for a in arms], [v for v, _ in vs], [c for _, c in vs], [a[2] for a in arms])
+ax.set_title("Win rate against 48 bosses never seen in training", fontsize=18, color=MUT, loc="left", pad=12); save(fig, "fig_win.png")
+
+# 2. ablation: one input carries everything
 A = json.load(open("paper/analysis.json"))["ablations"]
-rows = [("full (no ablation)", "Full agent (no change)"), ("Bayesian inputs zeroed", "Bayesian input removed"),
-        ("noise SD 16 frames", "Noise on Bayesian input (SD 0.53 s)"),
-        ("Bayes channel set to prior (as if unread)", "Bayesian input says 'move unread'"),
-        ("reader time-to-hit zeroed", "Reader countdown removed"), ("reader features zeroed", "Whole reader removed")]
-rows = [(k, l) for k, l in rows if k in A]
-fig, ax = plt.subplots(figsize=(9.6, 0.62 * len(rows) + 1.1))
-for j, (k, l) in enumerate(rows):
-    e = A[k]; c = VERM if j == 0 else (BLUE if e["perm_p"] > 0.05 else GREY)
-    ax.barh(j, max(e["win"], 0.004), 0.58, color=c); ax.plot(e["ci"], [j, j], color=INK, lw=1.4)
-    ax.text(max(e["ci"][1], e["win"]) + 0.02, j, f"{e['win']*100:.1f}%" if e["win"] < 0.05 else f"{e['win']*100:.0f}%", va="center", fontsize=15)
-ax.set_yticks(range(len(rows))); ax.set_yticklabels([l for _, l in rows]); ax.invert_yaxis(); ax.set_xlim(0, 1)
-ax.set_xlabel("Win rate (frozen policy, inputs changed at test time; 95% CI)"); ax.xaxis.grid(True, color=GRID); ax.set_axisbelow(True)
-save(fig, "fig_ablations.png")
+rows = [("full (no ablation)", "Nothing\nremoved", VERM), ("Bayesian inputs zeroed", "Bayes input\nremoved", BLUE),
+        ("reader time-to-hit zeroed", "Countdown\nremoved", GREY)]
+fig, ax = plt.subplots(figsize=(8.6, 4.8))
+bars(ax, [r[1] for r in rows], [A[k]["win"] for k, _, _ in rows], [A[k]["ci"] for k, _, _ in rows], [r[2] for r in rows])
+ax.texts[-1].set_text("0.5%")
+ax.set_title("Win rate of the trained agent, input removed at test time", fontsize=18, color=MUT, loc="left", pad=12); save(fig, "fig_ablations.png")
 
-# 3. timing error
-fig, ax = plt.subplots(figsize=(6.4, 3.0))
-lab = ["Posterior after\none read", "Network's own\nlearned estimate", "Population prior\n(move unread)"]; v = [1.4, 8.0, 8.5]
-ax.barh(range(3), v, 0.55, color=[VERM, GREY, BLUE]); ax.invert_yaxis(); ax.set_yticks(range(3)); ax.set_yticklabels(lab, fontsize=14)
-for j, x in enumerate(v): ax.text(x + 0.2, j, f"{x:g} fr ({x/30*1000:.0f} ms)", va="center", fontsize=14)
-ax.set_xlim(0, 14); ax.set_xlabel("Error predicting when the hit lands (frames, 30 Hz)"); save(fig, "fig_timing.png")
+# 3. timing accuracy
+fig, ax = plt.subplots(figsize=(8.2, 4.4))
+lab = ["Reader\n(seen once)", "Network's\nown guess", "Population\naverage"]; v = [47, 267, 283]
+bars(ax, lab, [x / 300 for x in v], [None] * 3, [VERM, GREY, BLUE], fmt="{:.0f} ms", scale=300, ymax=1.12)
+ax.set_title("Error in predicting when the hit lands (lower is better)", fontsize=18, color=MUT, loc="left", pad=12); save(fig, "fig_timing.png")
 
-# 4. per-boss difficulty
-v = np.array(g["feat"]["mean wind-up (s)"]); wb = np.array(g["wb"]); rho = [r for r in g["rows"] if r[0] == "mean wind-up (s)"][0][1]
-fig, ax = plt.subplots(figsize=(5.8, 4.1))
-ax.scatter(v, wb + rng.uniform(-0.012, 0.012, len(wb)), s=46, color=BLUE, alpha=0.8, edgecolor="white", lw=0.8)
-ax.axvline(0.8, color=MUT, ls=":", lw=1.2); ax.text(0.795, 1.06, "fast bosses", ha="right", fontsize=13, color=MUT)
-ax.set_xlabel("Boss's mean wind-up (s)"); ax.set_ylabel("Agent win rate vs. this boss"); ax.set_ylim(-0.05, 1.14)
-ax.set_title(f"Spearman ρ = {rho:.2f}, p = 2·10⁻⁷ (48 bosses)", fontsize=14, color=INK, loc="left"); save(fig, "fig_perboss.png")
+# 4. fast bosses
+wd = np.array(g["feat"]["mean wind-up (s)"]); wb = np.array(g["wb"]); fast = wd < 0.8
+fig, ax = plt.subplots(figsize=(6.2, 4.8))
+bars(ax, [f"Fast bosses\n(wind-up < 0.8 s, n={fast.sum()})", f"Other bosses\n(n={(~fast).sum()})"], [wb[fast].mean(), wb[~fast].mean()],
+     [ci(wb[fast]), ci(wb[~fast])], [GREY, VERM])
+ax.set_title("Win rate by boss speed", fontsize=18, color=MUT, loc="left", pad=12); save(fig, "fig_fast.png")
 
-# 5. coach
-C = {c: json.load(open(f"{R}/coach_{c}.json"))["per_fight"] for c in ["none", "rule", "llm"]}
-fig, ax = plt.subplots(figsize=(5.8, 4.1))
-for c, lab, col, mk in [("none", "No coach", GREY, "o"), ("rule", "Rule-based coach", BLUE, "s"), ("llm", "LLM coach (Claude)", VERM, "D")]:
-    ax.plot(range(1, 5), C[c], marker=mk, color=col, lw=2, ms=7, label=lab)
-ax.axvspan(0.7, 1.3, color="#F2F2F2", zorder=0); ax.text(1, 0.43, "before any\ncoaching", ha="center", fontsize=12, color=MUT)
-ax.set_xticks(range(1, 5)); ax.set_xlabel("Fight against the same boss"); ax.set_ylabel("Win rate (hybrid, 48 bosses)"); ax.set_ylim(0.4, 0.92)
-ax.set_title("Fights 2–4 vs. no coach: −0.01, p = 1.0", fontsize=14, color=INK, loc="left")
-ax.legend(fontsize=12, loc="upper right"); save(fig, "fig_coach.png")
+# 5. coach: fights 2-4 by arm
+C = {c: np.array(json.load(open(f"{R}/coach_{c}.json"))["wins"], float).T[:, 1:].mean(1) for c in ["none", "rule", "llm"]}
+fig, ax = plt.subplots(figsize=(6.2, 4.8))
+bars(ax, ["No coach", "Hand-written\ncoach", "LLM coach\n(Claude)"], [C[c].mean() for c in C], [ci(C[c]) for c in C], [GREY, BLUE, VERM])
+ax.set_title("Win rate in fights 2–4 after coaching", fontsize=18, color=MUT, loc="left", pad=12); save(fig, "fig_coach.png")
 
-# 6. problem timeline: one boss attack and the quantity to predict
-fig, ax = plt.subplots(figsize=(11, 2.6)); ax.axis("off")
-segs = [("wind-up  W", 0, 24, "#BFD7EA"), ("hold  H", 24, 36, "#F6D3B5"), ("strike", 36, 42, VERM), ("recovery = opening", 42, 66, "#CDEBDD")]
+# 6. human comparison: three statistics, agent vs human
+sys.path.insert(0, "scripts"); from human_gap import feats
+H = feats(json.load(open("results/hl/footage_stats.json")))
+d = [json.loads(l) for l in open(f"{R}/audit_final_b_instinct.txt") if l.startswith('{"mode"')][-1]
+stats = [("Roll lead before\nthe hit (s)", d["roll_lead_s"], H["roll_lead_s"], "{:.2f}"), ("Rolls per\nboss attack", d["rolls_per_strike"], H["rolls_per_strike"], "{:.2f}"),
+         ("Attacks per\nopening", d["attacks_per_opening"], H["attacks_per_opening"], "{:.2f}")]
+fig, axs = plt.subplots(1, 3, figsize=(11, 4.4))
+for ax, (lab, a, h, f) in zip(axs, stats):
+    ax.bar([0, 1], [a, h], 0.6, color=[VERM, GREY]); m = max(a, h)
+    for j, v in enumerate([a, h]): ax.text(j, v + m * 0.04, f.format(v), ha="center", fontsize=20, fontweight="bold")
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["Agent", "Humans"]); ax.set_ylim(0, m * 1.25); ax.set_yticks([]); ax.tick_params(axis="x", length=0)
+    ax.set_title(lab, fontsize=17, color=INK)
+fig.tight_layout(w_pad=3); save(fig, "fig_human.png")
+print(json.dumps({k: [round(a, 3), round(h, 3)] for k, a, h, _ in stats}))
+
+# 7. problem timeline
+fig, ax = plt.subplots(figsize=(11.5, 2.9)); ax.axis("off")
+segs = [("wind-up", 0, 24, "#BFD7EA"), ("delay", 24, 34, "#F6D3B5"), ("hit", 34, 40, VERM), ("opening to punish", 40, 66, "#CDEBDD")]
 for lab, a, b, c in segs:
-    ax.add_patch(plt.Rectangle((a, 0), b - a, 1, color=c, ec="white", lw=2))
-    ax.text((a + b) / 2 if a else 6.5, 0.5, lab, ha="center", va="center", fontsize=14 if b - a > 8 else 12, color="white" if c == VERM else INK)
-ax.plot([14, 14], [-0.15, 1.55], color=INK, lw=2); ax.text(14, 1.65, "now: elapsed e", ha="center", fontsize=13)
-ax.add_patch(FancyArrowPatch((14.3, 1.22), (36, 1.22), arrowstyle="<->", mutation_scale=16, color=VERM, lw=2))
-ax.text(25.2, 1.34, "τ = (W − e) + H", ha="center", fontsize=15, color=VERM)
-ax.add_patch(plt.Rectangle((31, -0.48), 11, 0.3, color=BLUE)); ax.text(43, -0.33, "the roll's invulnerability must cover the strike", va="center", fontsize=13, color=BLUE)
-ax.set_xlim(-1, 70); ax.set_ylim(-0.65, 1.95); save(fig, "fig_timeline.png")
+    ax.add_patch(plt.Rectangle((a, 0), b - a, 1, color=c, ec="white", lw=3))
+    ax.text((a + b) / 2 if lab != "wind-up" else 6, 0.5, lab, ha="center", va="center", fontsize=18, color="white" if c == VERM else INK)
+ax.plot([13, 13], [-0.1, 1.6], color=INK, lw=2.5); ax.text(13, 1.7, "now", ha="center", fontsize=17)
+ax.add_patch(FancyArrowPatch((13.3, 1.28), (34, 1.28), arrowstyle="<->", mutation_scale=20, color=VERM, lw=2.5))
+ax.text(23.6, 1.42, "time until the hit  τ", ha="center", fontsize=18, color=VERM, fontweight="bold")
+ax.add_patch(plt.Rectangle((30, -0.5), 11, 0.32, color=BLUE)); ax.text(42, -0.34, "roll must be invulnerable here", va="center", fontsize=16, color=BLUE)
+ax.set_xlim(-1, 67); ax.set_ylim(-0.65, 2.0); save(fig, "fig_timeline.png")
