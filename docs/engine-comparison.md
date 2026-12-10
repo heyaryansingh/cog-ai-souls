@@ -2620,3 +2620,5 @@ Swing audit (`scripts/souls_swings.py`): per boss swing, instinct hit 0.18 / rol
 
 Human gap vs ER footage (`souls_sim/audit.py` + `scripts/human_gap.py` features): instinct 0.77, hybrid 0.90 (v5 was 0.35). Roll timing is human (roll lead 0.27-0.30 s vs 0.30 s), but it over-rolls (0.87 rolls per strike vs 0.49) and under-punishes (0.06-0.12 attacks per opening vs 0.61, 88-94% of openings left unused, punish delay 0.13 s vs 1.0 s). 61-66% of its damage lands while the boss is still in a strike. So it is a very safe dodger that chips in during long strikes, not a human punisher.
 Next: final_c fine-tune from final_b with --punish 3.0, ROLL_C 0.05, style 0.05, auto curriculum 0.8 -> 1.0.
+
+final_c attempt 1 (punish 3, ROLL_C 0.05, auto curriculum thr 0.35 -> 1.0): the strong init passed the threshold at once, diff jumped to 0.9 by 2M steps and held-out win collapsed 0.38 -> 0.12 (dmg 0.74 -> 0.53) by 6.5M; the container restart then stopped it. Aborted (results/souls_sim/aborted/). Restarting at fixed diff 0.8 so the punish change is not confounded with difficulty.
