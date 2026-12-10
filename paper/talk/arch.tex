@@ -1,0 +1,33 @@
+\documentclass[border=4pt]{standalone}
+\usepackage{mathptmx}\usepackage{amsmath,amssymb}\usepackage{xcolor}\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\definecolor{ember}{HTML}{C8551F}\definecolor{steel}{HTML}{3F6FB0}
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize,
+  blk/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=2pt, fill=white, text width=#1},
+  inf/.style={blk=#1, draw=ember, line width=0.8pt},
+  ctl/.style={blk=#1, draw=steel, line width=0.8pt},
+  arr/.style={-{Stealth[length=1.8mm]}, thick},
+  lab/.style={font=\scriptsize\itshape, text=black!65}]
+\node[blk=15mm] (obs) at (0,0) {Observation $o_t$\\ poses, HP, stamina};
+\node[inf=24mm] (reader) at (3.1,0.85) {\textbf{Boss reader}\\ per-move counts, $w_m$, $h_m$};
+\node[inf=24mm] (bayes) at (3.1,-0.85) {\textbf{Bayesian predictor}\\ $\hat\tau_t,\ \hat\sigma_t$ };
+\node[blk=24mm, fill=black!4] (prior) at (3.1,-2.45) {Population prior\\ $p(W), p(H)$, 4,096 bosses};
+\node[blk=17mm, fill=black!4] (cat) at (6.15,0) {$x_t=[o_t,\phi_t,\hat\tau_t,\hat\sigma_t]$};
+\node[ctl=24mm] (plan) at (9.2,0.85) {\textbf{Planner}\\ $k{=}6$ actions $\times$ $P{=}4$ bosses};
+\node[ctl=24mm] (inst) at (9.2,-0.85) {\textbf{Instinct} $\pi_\theta$\\ GRU belief + PPO heads};
+\node[blk=6mm, minimum height=7mm] (act) at (11.85,0) {$a_t$};
+\draw[arr] (obs) -- (reader); \draw[arr] (obs) -- (bayes);
+\draw[arr] (reader) -- (bayes); \draw[arr] (prior) -- (bayes);
+\draw[arr] (reader) -- (cat); \draw[arr] (bayes) -- (cat);
+\draw[arr] (cat) -- (plan); \draw[arr] (cat) -- (inst);
+\draw[arr] (plan) -- node[lab, above, sloped] {if gate} (act);
+\draw[arr] (inst) -- node[lab, below, sloped] {default} (act);
+\draw[arr, dashed, ember] (reader.north) -- ++(0,0.45) -| node[lab, pos=0.25, above] {sample bosses $b^{(p)}\sim q(b\mid\mathcal{R}_t)$} (plan.north);
+\draw[arr, dashed, steel] (inst.north) -- node[lab, right] {$\pi_\theta$, $V_\theta$} (plan.south);
+\begin{scope}[on background layer]
+\node[fit=(reader)(bayes)(prior), draw=ember!40, fill=ember!5, rounded corners, inner sep=3pt, label={[lab]below:explicit inference}] {};
+\node[fit=(inst)(plan), draw=steel!40, fill=steel!5, rounded corners, inner sep=3pt, label={[lab]below:control}] {};
+\end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,15 @@
+% Numbers from late-finishing runs (filled from results/souls_sim/*.json)
+\newcommand{\FMcoach}{produced sensible, specific advice but did not change win rates ($-0.01$ vs.\ no coach, $p=1.0$)}
+\newcommand{\FMcoachresult}{The coach did not help (Table~\ref{tab:coach}). Over fights 2--4 the LLM arm won $0.01$ less than the uncoached agent (95\% CI $[-0.11, +0.10]$, $p=1.0$), and the rule-based arm $0.01$ less ($[-0.12, +0.08]$, $p=0.90$); no arm improved from fight 1 to fights 2--4. The failure is not one of comprehension. All 144 LLM answers were valid, and their reasoning was specific and usually correct: for example, ``0 hits landed in openings and 21 mid-attack means it is trading blows instead of punishing recoveries, so raise punish\_bias. Moves 1 and 2 have delayed releases (0.56\,s and 0.67\,s) that caused most hits taken, so use the careful planner on them and forbid starting attacks during move 2's wind-up.'' The LLM intervened far more than the rule (attack bans in $84\%$ of answers vs.\ $19\%$; mean punish bias $2.3$ vs.\ $1.0$; planner restricted to chosen moves in $59\%$). The knobs simply have little leverage over a policy whose competence lives in its reflexes: telling a reactive agent to punish more, or not to attack on a move, does not teach it when an opening is safe. A coach would need a channel into what the agent infers, such as its boss model, rather than its action preferences.}
+\newcommand{\FMcoachtable}{\begin{tabular}{@{}lccccc@{}}
+\toprule
+Coach & Fight 1 & Fight 2 & Fight 3 & Fight 4 & $\Delta_{2\text{--}4}$ vs.\ none \\
+\midrule
+None (hybrid) & 0.65 & 0.73 & 0.69 & 0.71 & -- \\
+Rule-based & 0.77 & 0.73 & 0.65 & 0.71 & $-0.01$ [$-0.12$, $0.08$] \\
+LLM (Claude Sonnet 5.5) & 0.73 & 0.67 & 0.69 & 0.75 & $-0.01$ [$-0.11$, $0.10$] \\
+\bottomrule
+\end{tabular}}
+\newcommand{\FMwin}{[p]}\newcommand{\FMfa}{[p]}\newcommand{\FMfh}{[p]}\newcommand{\FMnever}{[p]}\newcommand{\FMmed}{[p]}
+\newcommand{\FMtest}{[p]}\newcommand{\FMcontrol}{[pending]}\newcommand{\FMdiscussion}{[pending]}
+\newcommand{\FMdiff}{[p]}\newcommand{\FMp}{[p]}\newcommand{\FMw}{[p]}

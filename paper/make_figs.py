@@ -16,10 +16,13 @@ def boot(x, n=10000):  # CI over bosses of the mean
     i = rng.integers(0, x.shape[0], (n, x.shape[0])); m = x[i].mean(axis=(1, 2)) if x.ndim == 2 else x[i].mean(1)
     return np.percentile(m, [2.5, 97.5])
 
-arms = [("final_b_hybrid", "Prior\nhybrid", C_B), ("final_b_instinct", "Prior\ninstinct", C_B),
-        ("final_a_hybrid", "No prior\nhybrid", C_A), ("final_a_instinct", "No prior\ninstinct", C_A)]
+C_M = "#2E8B57"
+arms = [("final_b_hybrid", "Final\nhybrid", C_B), ("final_b_instinct", "Final\ninstinct", C_B),
+        ("final_a_hybrid", "Stage A\nhybrid", C_A), ("final_a_instinct", "Stage A\ninstinct", C_A)]
 if os.path.exists(f"{R}/eval_final_c_instinct.json"):
-    arms.insert(2, ("final_c_instinct", "Prior+punish\ninstinct", C_C))
+    arms.insert(2, ("final_c_instinct", "+punish\ninstinct", C_C))
+if os.path.exists(f"{R}/eval_final_m_instinct.json"):
+    arms.insert(3, ("final_m_instinct", "Matched,\nno Bayes", C_M))
 
 # Fig 2: win rate with CIs + per-fight curves
 fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.4), gridspec_kw={"width_ratios": [1.25, 1]})
@@ -30,8 +33,10 @@ for j, (k, lab, c) in enumerate(arms):
     ax[0].text(j, hi + 0.03, f"{m:.2f}", ha="center", fontsize=8)
 ax[0].set_xticks(range(len(arms))); ax[0].set_xticklabels([a[1] for a in arms], fontsize=7)
 ax[0].set_ylabel("Win rate (48 unseen bosses)"); ax[0].set_ylim(0, 1); ax[0].set_title("(a) Win rate, 95% bootstrap CI")
-for k, lab, c, ls in [("final_b_hybrid", "Prior, hybrid", C_B, "-"), ("final_b_instinct", "Prior, instinct", C_B, "--"),
-                      ("final_a_hybrid", "No prior, hybrid", C_A, "-"), ("final_a_instinct", "No prior, instinct", C_A, "--")]:
+curves = [("final_b_hybrid", "Final, hybrid", C_B, "-"), ("final_b_instinct", "Final, instinct", C_B, "--"),
+          ("final_a_hybrid", "Stage A, hybrid", C_A, "-"), ("final_a_instinct", "Stage A, instinct", C_A, "--")]
+if os.path.exists(f"{R}/eval_final_m_instinct.json"): curves.append(("final_m_instinct", "Matched no-Bayes, instinct", C_M, ":"))
+for k, lab, c, ls in curves:
     x = W(k); m = x.mean(0); se = x.std(0) / np.sqrt(x.shape[0])
     f = np.arange(1, x.shape[1] + 1); ax[1].plot(f, m, ls, color=c, label=lab, marker="o", ms=2.5); ax[1].fill_between(f, m - se, m + se, color=c, alpha=0.12)
 ax[1].set_xlabel("Fight number against the same boss"); ax[1].set_ylabel("Win rate"); ax[1].set_ylim(0, 1); ax[1].set_xticks(range(1, 9))
@@ -41,7 +46,7 @@ fig.savefig(f"{F}/winrates.pdf"); plt.close(fig)
 # Fig 3: training curves
 fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.2))
 off = 0
-for name, c, lab in [("final_a", C_A, "Stage A (no prior)"), ("final_b", C_B, "Stage B (+ Bayesian prior)")]:
+for name, c, lab in [("final_a", C_A, "Stage A (40M)"), ("final_b", C_B, "Stage B (+40M, + Bayesian input)")]:
     L = [json.loads(l) for l in open(f"{R}/{name}.jsonl")]
     s = np.array([d["steps"] for d in L]) / 1e6 + off; hw = np.array([d["heldout_win"] for d in L]); dm = np.array([d["heldout_dmg"] for d in L])
     k = 5; sm = lambda v: np.convolve(v, np.ones(k) / k, mode="valid")

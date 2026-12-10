@@ -16,6 +16,7 @@ One agent step = 3 frames (0.1 s), like our Godot arena. Actions: 9 lock-on-rela
 """
 import math
 import torch
+import os as _os
 
 FPS = 30
 REPEAT = 3
@@ -493,7 +494,20 @@ class SoulsSim:
         tta = torch.where(s.b_seg == SEG_WIND, w - el + hmin, torch.where(s.b_seg == SEG_HOLD, hmin - el, torch.zeros_like(el)))
         f = torch.stack([known.float(), (seen.clamp(max=5) / 5), w / 30, hmin / 30, hmax / 30, el / 30, tta.clamp(-30, 60) / 30], 1)
         f = f * known.float()[:, None]
-        if s.read_bayes: f = torch.cat([f, s.bayes_tta(known, w, hmin)], 1)
+        abl = _os.environ.get("BAYES_ABL", "")   # test-time ablations for the paper (default: none)
+        if s.read_bayes:
+            bt = s.bayes_tta(known & (abl not in ("prior", "prior_only")), w, hmin)
+            if abl == "zero": bt = bt * 0
+            elif abl == "readonly": bt = bt * known.float()[:, None]
+            elif abl.startswith("noise"):
+                on = (bt[:, 0] > 0).float(); bt = bt.clone(); bt[:, 0] = (bt[:, 0] + torch.randn_like(bt[:, 0]) * float(abl[5:]) / 30 * on).clamp_min(0) * on
+            f = torch.cat([f, bt], 1)
+        if abl in ("reader_zero", "all_zero", "prior_only"): f[:, :7] = 0
+        if abl == "all_zero" and s.read_bayes: f[:, 7:] = 0
+        if abl == "reader_tta_zero": f[:, 6] = 0
+        if abl == "tta_all_zero":
+            f[:, 6] = 0
+            if s.read_bayes: f[:, 7:] = 0
         return f
 
     def _gt_tables(s):

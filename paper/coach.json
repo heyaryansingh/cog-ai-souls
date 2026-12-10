@@ -1,0 +1,80 @@
+{
+ "per_fight": {
+  "none": [
+   0.646,
+   0.729,
+   0.688,
+   0.708
+  ],
+  "rule": [
+   0.771,
+   0.729,
+   0.646,
+   0.708
+  ],
+  "llm": [
+   0.729,
+   0.667,
+   0.688,
+   0.75
+  ]
+ },
+ "rule_vs_none_f2-4": {
+  "diff": -0.014,
+  "ci": [
+   -0.118,
+   0.083
+  ],
+  "perm_p": 0.8953
+ },
+ "llm_vs_none_f2-4": {
+  "diff": -0.007,
+  "ci": [
+   -0.111,
+   0.097
+  ],
+  "perm_p": 1.0
+ },
+ "none_f2-4_minus_f1": {
+  "diff": 0.062,
+  "ci": [
+   -0.063,
+   0.194
+  ],
+  "perm_p": 0.4131
+ },
+ "rule_f2-4_minus_f1": {
+  "diff": -0.076,
+  "ci": [
+   -0.194,
+   0.042
+  ],
+  "perm_p": 0.2575
+ },
+ "llm_f2-4_minus_f1": {
+  "diff": -0.028,
+  "ci": [
+   -0.146,
+   0.09
+  ],
+  "perm_p": 0.7419
+ },
+ "llm_knobs": {
+  "n": 144,
+  "fallback_defaults": 0,
+  "no_attack_nonempty": 0.84,
+  "plan_restricted": 0.59,
+  "punish_bias_mean": 2.26,
+  "heal_below_mean": 0.56,
+  "examples": [
+   "0 hits landed in openings means the agent is wasting free damage, so raise punish_bias. Most damage taken comes from move 5 (delayed 0.6 s release, 4 hits while rolling, so it rolls too early), plus move 1 hit while rolling, so use the careful planner on moves 1 and 5 and instinct on the rest. HP fi",
+   "0 hits landed in openings and 21 mid-attack means it is trading blows instead of punishing recoveries, so raise punish_bias. Moves 1 and 2 have delayed releases (0.56 s and 0.67 s) that caused most hits taken, so use the careful planner on them and forbid starting attacks during move 2's wind-up. Mo",
+   "Already winning with 97 HP, but 0 hits landed in openings. Raise punish_bias to convert recoveries into safe damage. Moves 3 and 5 have long delayed releases (0.52s and 0.63s) that cause mistimed rolls, so use the planner on them and don't start attacks in their wind-up. Move 1 also got a roll hit, ",
+   "Zero hits in openings means the agent is trading mid-attack; raise punish_bias. Rolls get caught by delayed releases on moves 2 and 3, so use careful planning there and on move 1. Move 5 hits during the agent's own attacks, so no attacking in its wind-up. Healing 3 times ending at 61 HP was too eage"
+  ]
+ },
+ "rule_knobs": {
+  "no_attack_nonempty": 0.194,
+  "punish_bias_mean": 1.0
+ }
+}
