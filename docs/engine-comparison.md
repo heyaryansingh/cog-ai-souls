@@ -2597,3 +2597,19 @@ feed posture breaks and ripostes. New v3 rule "poise": heavy posture ~2x a light
 - Mapping table added to the review doc (https://claude.ai/artifact/EjHoNj2xvPLoqnb6oCSE1X).
 - Bug found by the audit: the reader marks a move "seen" on its first frame, so on a move's first appearance the reader features (and the planner's imagined boss) used a wind-up length of 0-1 frames. "Known" now means a completed wind-up was observed (sim.read_feats and reader.apply).
 - Folded in Griffiths & Tenenbaum (2006) optimal prediction: READ_BAYES=1 adds E[time to hit | time elapsed] and its SD, from a population prior over boss timings (4096 bosses at the current difficulty; the overhypothesis) sharpened by this boss's read timings. Accuracy vs true time-to-hit (random play, diff 0.7): read moves MAE 1.4 frames, unseen moves 8.5 (old read feature 1.9 / 20.3; the policy's own aux estimate ~8).
+
+## Dec 10: final model evaluation (48 held-out bosses x 8 fights, diff 0.8)
+
+Env: `READ_OBS=1 [READ_BAYES=1 for final_b] V3_OFF=balance,longfight COUNTER_X=2.0`, `scripts/souls_reader_eval.py --rules v3 --diff 0.8 --n 48 --fights 8 --particles 4`, bootstrap CIs from `scripts/souls_stats.py` (dumps `results/souls_sim/eval_final_*.json`).
+
+| Model | Mode | Win (95% CI) | Fight 1 | Fight 8 | Never won | Median deaths to first win |
+|---|---|---|---|---|---|---|
+| final_b (reader obs + Bayesian timing prior) | instinct | 0.64 (0.53-0.74) | 0.60 | 0.60 | 15% | 0 |
+| final_b | reader+planner (hybrid) | **0.71 (0.61-0.81)** | 0.73 | 0.65 | 8% | 0 |
+| final_a (reader obs, no Bayes) | instinct | 0.03 (0.02-0.06) | 0.00 | 0.06 | 77% | 8 |
+| final_a | hybrid | 0.22 (0.15-0.31) | 0.21 | 0.19 | 42% | 3 |
+
+- Bayesian optimal-prediction inputs (E[tta|elapsed], SD; Griffiths & Tenenbaum) are the decisive change: instinct +0.60 (paired CI 0.50-0.70) over final_a with the same rules, reward and steps (plus the auto curriculum).
+- Planner on top of final_b adds +0.07 (paired CI -0.02 to +0.16): the policy now carries most of what the planner used to supply.
+- Deterministic (argmax) eval wins far more than the stochastic training rollouts (held-out 0.36 at training end).
+- No cross-fight improvement: final_b is strong on fight 1 and hybrid drifts down slightly late (late-minus-early -0.08). Within-fight reading does the work; cross-fight memory is still an open item.
