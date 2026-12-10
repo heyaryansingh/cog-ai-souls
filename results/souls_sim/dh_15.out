@@ -1,0 +1,5 @@
+/home/user/cog-ai-souls/souls_sim/planner.py:244: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
+{"steps": 655360, "fights": 2598, "train_win": 0.025, "heldout_win": 0.02734375, "heldout_dmg": 0.45, "sps": 6918, "min": 1.6, "pg": 0.0, "vl": 0.512, "tta": 0.139, "seg": 0.36, "wm": 1.477}
+{"steps": 1310720, "fights": 5341, "train_win": 0.034, "heldout_win": 0.0546875, "heldout_dmg": 0.492, "sps": 6910, "min": 3.2, "pg": 0.0, "vl": 0.574, "tta": 0.15, "seg": 0.358, "wm": 1.396}

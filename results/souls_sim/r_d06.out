@@ -1,0 +1,8 @@
+/home/user/cog-ai-souls/souls_sim/planner.py:244: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
+{"steps": 655360, "fights": 2549, "train_win": 0.001, "heldout_win": 0.00390625, "heldout_dmg": 0.336, "sps": 8739, "min": 1.2, "pg": 0.002, "vl": 0.345, "tta": 0.187, "seg": 0.458, "wm": 0.949}
+{"steps": 1310720, "fights": 5304, "train_win": 0.004, "heldout_win": 0.0234375, "heldout_dmg": 0.439, "sps": 7619, "min": 2.9, "pg": 0.004, "vl": 0.234, "tta": 0.155, "seg": 0.398, "wm": 0.904}
+{"steps": 1966080, "fights": 7705, "train_win": 0.016, "heldout_win": 0.02734375, "heldout_dmg": 0.481, "sps": 5226, "min": 6.3, "pg": 0.004, "vl": 0.268, "tta": 0.151, "seg": 0.362, "wm": 0.909}
+{"steps": 2621440, "fights": 10356, "train_win": 0.017, "heldout_win": 0.03125, "heldout_dmg": 0.486, "sps": 5801, "min": 7.5, "pg": 0.009, "vl": 0.411, "tta": 0.147, "seg": 0.364, "wm": 1.084}
+{"steps": 3276800, "fights": 12736, "train_win": 0.04, "heldout_win": 0.04296875, "heldout_dmg": 0.537, "sps": 6234, "min": 8.8, "pg": 0.006, "vl": 0.492, "tta": 0.152, "seg": 0.398, "wm": 1.138, "heldout_win_search": 0.0078125, "heldout_dmg_search": 0.4635225832462311}

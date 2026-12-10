@@ -1,0 +1,17 @@
+/home/user/cog-ai-souls/souls_sim/planner.py:244: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  stats = dict(pg=pg.item(), vl=vl.item(), tta=l_t.item(), seg=l_s.item(), wm=float(wm))
+{"steps": 655360, "fights": 2688, "train_win": 0.009, "heldout_win": 0.015625, "heldout_dmg": 0.394, "sps": 2849, "min": 3.8, "pg": 0.001, "vl": 0.492, "tta": 0.089, "seg": 0.334, "wm": 1.522}
+{"steps": 1310720, "fights": 5717, "train_win": 0.014, "heldout_win": 0.015625, "heldout_dmg": 0.415, "sps": 3739, "min": 5.8, "pg": -0.003, "vl": 0.439, "tta": 0.092, "seg": 0.303, "wm": 1.518}
+{"steps": 1966080, "fights": 8773, "train_win": 0.017, "heldout_win": 0.02734375, "heldout_dmg": 0.405, "sps": 4129, "min": 7.9, "pg": 0.001, "vl": 0.51, "tta": 0.091, "seg": 0.334, "wm": 1.545}
+{"steps": 2621440, "fights": 11756, "train_win": 0.017, "heldout_win": 0.01953125, "heldout_dmg": 0.414, "sps": 4356, "min": 10.0, "pg": 0.003, "vl": 0.472, "tta": 0.089, "seg": 0.323, "wm": 1.577}
+{"steps": 3276800, "fights": 14750, "train_win": 0.019, "heldout_win": 0.02734375, "heldout_dmg": 0.41, "sps": 3892, "min": 14.0, "pg": -0.002, "vl": 0.553, "tta": 0.091, "seg": 0.319, "wm": 1.503, "heldout_win_search": 0.02734375, "heldout_dmg_search": 0.41483718156814575}
+{"steps": 3932160, "fights": 17773, "train_win": 0.014, "heldout_win": 0.0234375, "heldout_dmg": 0.407, "sps": 3981, "min": 16.5, "pg": -0.001, "vl": 0.514, "tta": 0.092, "seg": 0.314, "wm": 1.533}
+{"steps": 4587520, "fights": 20899, "train_win": 0.02, "heldout_win": 0.01953125, "heldout_dmg": 0.417, "sps": 4098, "min": 18.7, "pg": 0.0, "vl": 0.55, "tta": 0.087, "seg": 0.319, "wm": 1.511}
+{"steps": 5242880, "fights": 24082, "train_win": 0.015, "heldout_win": 0.02734375, "heldout_dmg": 0.417, "sps": 3952, "min": 22.1, "pg": 0.0, "vl": 0.54, "tta": 0.095, "seg": 0.319, "wm": 1.555}
+{"steps": 5898240, "fights": 27192, "train_win": 0.019, "heldout_win": 0.01953125, "heldout_dmg": 0.407, "sps": 4057, "min": 24.2, "pg": -0.0, "vl": 0.536, "tta": 0.087, "seg": 0.33, "wm": 1.57}
+{"steps": 6553600, "fights": 30254, "train_win": 0.017, "heldout_win": 0.015625, "heldout_dmg": 0.418, "sps": 4110, "min": 26.6, "pg": -0.002, "vl": 0.498, "tta": 0.095, "seg": 0.318, "wm": 1.562, "heldout_win_search": 0.03515625, "heldout_dmg_search": 0.3972226083278656}
+{"steps": 7208960, "fights": 33322, "train_win": 0.015, "heldout_win": 0.015625, "heldout_dmg": 0.424, "sps": 3751, "min": 32.0, "pg": -0.001, "vl": 0.576, "tta": 0.082, "seg": 0.281, "wm": 1.633}
+{"steps": 7864320, "fights": 36331, "train_win": 0.023, "heldout_win": 0.0234375, "heldout_dmg": 0.405, "sps": 3804, "min": 34.5, "pg": -0.0, "vl": 0.446, "tta": 0.09, "seg": 0.294, "wm": 1.519}
+{"steps": 8519680, "fights": 39336, "train_win": 0.015, "heldout_win": 0.0234375, "heldout_dmg": 0.423, "sps": 3846, "min": 36.9, "pg": -0.001, "vl": 0.472, "tta": 0.087, "seg": 0.298, "wm": 1.524}
+{"steps": 9175040, "fights": 42364, "train_win": 0.016, "heldout_win": 0.02734375, "heldout_dmg": 0.417, "sps": 3893, "min": 39.3, "pg": -0.003, "vl": 0.6, "tta": 0.082, "seg": 0.291, "wm": 1.717}
