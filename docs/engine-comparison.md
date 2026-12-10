@@ -2613,3 +2613,10 @@ Env: `READ_OBS=1 [READ_BAYES=1 for final_b] V3_OFF=balance,longfight COUNTER_X=2
 - Planner on top of final_b adds +0.07 (paired CI -0.02 to +0.16): the policy now carries most of what the planner used to supply.
 - Deterministic (argmax) eval wins far more than the stochastic training rollouts (held-out 0.36 at training end).
 - No cross-fight improvement: final_b is strong on fight 1 and hybrid drifts down slightly late (late-minus-early -0.08). Within-fight reading does the work; cross-fight memory is still an open item.
+
+### final_b play-style audits (diff 0.8, 48 bosses)
+
+Swing audit (`scripts/souls_swings.py`): per boss swing, instinct hit 0.18 / rolled 0.70 / blocked 0.09; hybrid hit 0.17 / rolled 0.73 / blocked 0.07. Earlier (Dec 9) the agent rolled 4% and was hit 89%: dodging is now real. Punish rate 0.32-0.34, no timeouts.
+
+Human gap vs ER footage (`souls_sim/audit.py` + `scripts/human_gap.py` features): instinct 0.77, hybrid 0.90 (v5 was 0.35). Roll timing is human (roll lead 0.27-0.30 s vs 0.30 s), but it over-rolls (0.87 rolls per strike vs 0.49) and under-punishes (0.06-0.12 attacks per opening vs 0.61, 88-94% of openings left unused, punish delay 0.13 s vs 1.0 s). 61-66% of its damage lands while the boss is still in a strike. So it is a very safe dodger that chips in during long strikes, not a human punisher.
+Next: final_c fine-tune from final_b with --punish 3.0, ROLL_C 0.05, style 0.05, auto curriculum 0.8 -> 1.0.

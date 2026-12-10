@@ -1,0 +1,2 @@
+hit while state (0 idle,1 roll,2 light,3 heavy,4 guard,5 heal): {2: 54, 0: 74, 1: 87, 5: 37, 4: 4, 6: 43}
+final_b.pt instinct 0.8 {'swings': 1661, 'hit': 299, 'rolled': 1168, 'blocked': 157, 'steps': 37572, 'close': 568, 'rolls': 4946, 'wins': 27, 'timeouts': 0, 'recs': 1642, 'rec_hits': 533} | per swing: hit 0.18 rolled 0.70 blocked 0.09 whiff 0.02 | time <1.3m 0.02

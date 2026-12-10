@@ -1,0 +1,2 @@
+hit while state (0 idle,1 roll,2 light,3 heavy,4 guard,5 heal): {2: 37, 0: 69, 1: 121, 4: 42, 5: 38, 6: 31}
+final_b.pt hybrid_nt_nd 0.8 {'swings': 1962, 'hit': 338, 'rolled': 1441, 'blocked': 133, 'steps': 44949, 'close': 528, 'rolls': 4760, 'wins': 27, 'timeouts': 0, 'recs': 1942, 'rec_hits': 666} | per swing: hit 0.17 rolled 0.73 blocked 0.07 whiff 0.03 | time <1.3m 0.01
