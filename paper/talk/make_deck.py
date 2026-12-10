@@ -206,7 +206,7 @@ cap(s, 7.3, 5.2, 5.4, "Planning is sample–simulate–update (Allen et al. 2020
 notes(s, "(35 s) The planner is a particle approximation to the belief over bosses, rolled out in the true simulator, so its errors come from belief uncertainty, not model error. It costs 260 times an instinct decision, so it only runs when a read attack is under way.")
 
 # 7 ── Model & training
-s = slide("The policy: a 0.75M-parameter recurrent network trained by PPO on a CPU", 7, "All training on 3–4 CPU threads, no GPU. *Stage M stopped at the 2 h job limit (33.4M of 40M steps); its curve tracks Stage B at matched steps.", "Model")
+s = slide("The policy: a 0.75M-parameter recurrent network trained by reinforcement learning on a laptop CPU", 7, "All training on 3–4 CPU threads, no GPU. *Stage M stopped at the 2 h job limit (33.4M of 40M steps); its curve tracks Stage B at matched steps.", "Model")
 img(s, "arch3.png", 0.6, 1.45, w=12.1)
 text(s, 0.6, 4.42, 12.1, 0.95, [[B("One decision (every 100 ms):  "), "xₜ (58 numbers)  →  zₜ = MLP(xₜ)  →  hₜ = GRU(zₜ, hₜ₋₁)  →  ℓₜ = LN(W [zₜ ; hₜ])  →  aₜ = argmax π_θ(ℓₜ)"],
                                [("0.75M parameters, 0.023 ms per decision. Memory: the GRU state hₜ holds the current fight; the reader holds the boss across fights. Auxiliary heads only shape training.", {"color": MUT})]], size=13, space=3)
@@ -235,7 +235,7 @@ s = slide("Deleting the reader's countdown drops wins from 63% to 0.5%", 9, "Inp
 img(s, "sfig/abl.png", 0.6, 1.5, w=8.2)
 img(s, "sfig/noise.png", 9.05, 1.5, w=3.65)
 text(s, 9.05, 4.4, 3.65, 2.6, [[B("Bayesian input: "), "zeroed or noised, no change"]], size=15, space=6)
-text(s, 0.6, 4.85, 8.2, 2.0, [[B("Correction: ", VERM), "the 3% → 64% gain was mostly training. Matched control without the Bayesian input: 0.57."]], size=16, space=6)
+text(s, 0.6, 4.85, 8.2, 2.0, [[B("Control trained without the Bayesian input: ", VERM), "57% wins. The input helps a little during training, then is ignored."]], size=16, space=6)
 notes(s, "(45 s) The central analysis. Remove the reader's countdown and the agent essentially never wins; remove the Bayesian input, or add up to half a second of noise to it, and nothing changes. So our first story, that the prior was decisive, was wrong.")
 
 # 10 ── Mechanism + error analysis
@@ -253,10 +253,10 @@ text(s, 6.8, 5.6, 5.9, 1.3, [[B("Per-boss policy adapter: "), "+0.04 more (imagi
 notes(s, "(40 s) Does the agent learn across deaths? Yes, once: carrying its posterior into the next fight lifts the win rate by 10 points versus resetting it. Then the posterior is exhausted. To go further the policy must change; a small per-boss strategy adapter trained between deaths adds a few points. People keep improving long after their beliefs settle.")
 
 # 11 ── LLM coach + humans
-s = slide("An LLM coach did not help; dodge timing is human, playstyle is not", 11, "Coach: Claude Sonnet 5.5 via headless Claude Code CLI, 1 call per boss per fight; 48 bosses × 4 fights. Human data: Elden Ring footage.", "Analysis")
+s = slide("A language-model coach did not help; dodge timing is human, playstyle is not", 11, "Coach: Claude Sonnet 5.5 via headless Claude Code CLI, 1 call per boss per fight; 48 bosses × 4 fights. Human data: Elden Ring footage.", "Analysis")
 img(s, "sfig/coach.png", 0.6, 1.5, w=5.2)
 img(s, "sfig/human.png", 6.15, 1.5, w=6.55)
-text(s, 0.6, 5.5, 5.3, 1.4, [[B("Claude reads each fight, sets 4 strategy knobs: "), "−0.01, p = 1.0"]], size=15)
+text(s, 0.6, 5.5, 5.3, 1.4, [[B("Large language model (LLM) coach: "), "Claude reads each fight, sets 4 strategy knobs: −0.01, p = 1.0"]], size=15)
 text(s, 6.15, 5.0, 6.55, 1.9, [[B("Same as humans: "), "rolls 0.3 s before the hit"], [B("Unlike humans: "), "rolls at almost every strike, rarely punishes"]], size=15, space=6)
 notes(s, "(35 s) The coach gives the agent the slow reflective loop people have between deaths; its advice was specific and correct but strategy knobs cannot change reflexes. Versus humans: same dodge timing, far more cautious.")
 
@@ -319,12 +319,13 @@ NMAIN = 12
 for i_, s_ in enumerate(p.slides, 1):
     if i_ == 1: continue
     text(s_, 11.4, 7.08, 1.33, 0.3, f"{i_} / {NMAIN}" if i_ <= NMAIN else f"backup {i_ - NMAIN}", size=10, color=MUT, align=PP_ALIGN.RIGHT)
-from notes import NOTES   # speaker notes (5-min talk)
-import re as _re
+from notes import NOTES   # speaker notes: (say, on screen)
 _t = 0
-for i_, (s_, t_) in enumerate(zip(p.slides, NOTES)):
-    body = _re.sub(r"^\[.*?\]\s*", "", t_)
+for i_, (s_, (say, scr)) in enumerate(zip(p.slides, NOTES)):
+    t_ = say
     if i_ < 12:   # main slides: start time and length at 2.5 words/s
-        d = round(len(body.split()) / 2.5); t_ = f"[{_t // 60}:{_t % 60:02d}, {d} s] {body}"; _t += d
+        d = round(len(say.split()) / 2.5); t_ = f"[{_t // 60}:{_t % 60:02d}, {d} s]\nSAY: {say}"; _t += d
+    if scr: t_ += f"\n\nON SCREEN: {scr}"
     s_.notes_slide.notes_text_frame.text = t_
+print("spoken", _t, "s")
 p.save(OUT); print("wrote", OUT, round(os.path.getsize(OUT) / 1e6, 1), "MB")
