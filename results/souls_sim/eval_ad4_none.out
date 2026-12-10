@@ -1,0 +1,9 @@
+{"arm": "none", "fight": 1, "win": 0.484, "min": 0.4}
+{"arm": "none", "fight": 2, "win": 0.62, "min": 0.8}
+{"arm": "none", "fight": 3, "win": 0.661, "min": 1.1}
+{"arm": "none", "fight": 4, "win": 0.615, "min": 1.4}
+{"arm": "none", "fight": 5, "win": 0.656, "min": 1.8}
+{"arm": "none", "fight": 6, "win": 0.635, "min": 2.0}
+{"arm": "none", "fight": 7, "win": 0.635, "min": 2.4}
+{"arm": "none", "fight": 8, "win": 0.698, "min": 2.7}
+{"arm": "none", "per_fight": [0.484, 0.62, 0.661, 0.615, 0.656, 0.635, 0.635, 0.698], "mean": 0.625}

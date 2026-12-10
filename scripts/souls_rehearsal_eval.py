@@ -19,6 +19,7 @@ ap.add_argument("--reps", type=int, default=16, help="rehearsal envs per boss");
 ap.add_argument("--lr", type=float, default=1e-4); ap.add_argument("--rollout", type=int, default=64); ap.add_argument("--dump", default="")
 ap.add_argument("--adapter", action="store_true", help="freeze the network; learn only a per-boss, per-move logit bias (boss-specific strategy)")
 ap.add_argument("--ad_lr", type=float, default=0.03)
+ap.add_argument("--reset_reader", action="store_true", help="control: the reader forgets the boss before every fight")
 ap.add_argument("--erep", type=int, default=1, help="evaluation replicates per boss (independent envs; the adapter is shared by a boss's replicates)")
 ap.add_argument("--true", default="", help="rehearse arm: comma list of boss parameters copied from the TRUE boss instead of the prior (model-gap test), e.g. walk,think,pref,read or dmg,hp,stance")
 a = ap.parse_args(); torch.set_num_threads(a.threads); torch.manual_seed(a.seed)
@@ -28,7 +29,7 @@ AD = torch.zeros(a.n, NK + 1, NA, requires_grad=True)     # per-boss strategy: l
 opt = torch.optim.Adam([AD], lr=a.ad_lr) if a.adapter else torch.optim.Adam(net.parameters(), lr=a.lr, eps=1e-5)
 mi = lambda sm: torch.where(sm.b_state == B_ATK, sm.b_move, torch.full_like(sm.b_move, NK))
 n = a.n * a.erep; ids = torch.arange(a.ids0, a.ids0 + a.n).repeat_interleave(a.erep); BOE = torch.arange(n) // a.erep
-sim = SoulsSim(n, seed=a.seed, rules="v3", difficulty=a.diff, boss_seed=lambda m: ids[:m]); sim.keep_reader = True
+sim = SoulsSim(n, seed=a.seed, rules="v3", difficulty=a.diff, boss_seed=lambda m: ids[:m]); sim.keep_reader = not a.reset_reader
 R = a.reps; E = n * R
 LISTS = ("combos", "cur")
 

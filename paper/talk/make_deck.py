@@ -235,7 +235,7 @@ s = slide("Result: 71% of fights won against unseen bosses", 8, "Bootstrap: 10,0
 img(s, "sfig/win.png", 0.6, 1.5, w=6.1)
 img(s, "sfig/fights.png", 6.9, 1.5, w=5.8)
 text(s, 0.6, 5.55, 12.1, 1.4, [[B("Median boss beaten on fight 1. "), "Hybrid − instinct = +0.07 (permutation p = 0.16); for Stage A +0.19 (p < 10⁻⁴): planning matters less once timing is usable."],
-                              [B("Flat learning curve: "), "per-boss slope +0.006 / fight (p = 0.50) despite the persistent reader; people improve every attempt."]], size=14, space=6)
+                              [B("Across deaths: "), "one-shot improvement after the first death from the carried-over posterior (+0.10 vs. resetting it; slide 15)."]], size=14, space=6)
 notes(s, "(40 s) 71 percent hybrid, 64 percent instinct, on bosses never seen. Stage A, half the training, 3 percent. Per-fight curves are flat: all adaptation happens within a fight.")
 
 # 8b ── Results II: per boss
@@ -267,14 +267,13 @@ text(s, 6.75, 5.9, 5.95, 1.1, [[B("Bosses with mean wind-up < 0.8 s: "), "30% wi
 notes(s, "(35 s) One observation through the right model beats the network's own learned estimate by a factor of 5.7, and the agent rolls through 73 percent of swings. Failure: fast bosses. The information is there; the time to act on it is not.")
 
 # 10b ── Learning across deaths
-s = slide("Why the agent does not improve across deaths", 10, "Reader saturation: final agent, instinct, 48 bosses, fights 1–3. Rehearsal: PPO between fights, lr 1e-4, ≈0.7M simulated steps per gap, one policy shared by all bosses.", "Analysis")
-img(s, "sfig/saturation.png", 0.6, 1.45, w=5.9)
-if os.path.exists(os.path.join(D, "sfig/rehearsal.png")): img(s, "sfig/rehearsal.png", 7.0, 1.45, w=5.3)
-else: text(s, 6.8, 1.6, 5.9, 3.2, [[B("Rehearsal between deaths (running)")], "After each fight: practise against bosses sampled from the reader's posterior, update the policy by PPO; control: same compute on random bosses."], size=14, space=6)
-text(s, 0.6, 5.05, 5.9, 1.95, [[B("The posterior does carry over, but it saturates in fight 1. "), "Wind-ups are deterministic (A2), so one sighting pins a move: 89% of swings in fight 1 and 99.8% in fight 2 are already read."],
-                              [B("What remains is not information. "), "Losses come from control (fast bosses, over-rolling), and the policy is frozen at test time."]], size=12, space=6)
-text(s, 6.8, 5.05, 5.9, 1.95, REH_TXT, size=12, space=6)
-notes(s, "(40 s) A natural question: if the agent does Bayesian inference, shouldn't more deaths mean more data and better play? The reader does keep its posterior across fights, but there is nothing left to learn after the first fight: the inference problem is solved, the control problem is not. People change their strategy after a death. We tested a mechanism for that: rehearsal against imagined bosses between fights.")
+s = slide("Across deaths: one-shot learning from the carried-over posterior", 10, "48 held-out bosses × 4 independent runs × 8 fights, instinct. Adapter: per-boss logit bias by boss move, network frozen, PPO on ≈10 practice fights per boss between deaths.", "Analysis")
+img(s, "sfig/deaths2.png", 0.6, 1.45, w=12.1)
+text(s, 0.6, 5.5, 5.9, 1.5, [[B("Belief carry-over: "), "keeping the reader's posterior lifts fights 2–8 by +0.10 [0.07, 0.14] over a reader reset each fight (p < 10⁻⁴)."],
+                             [B("Then it stops: "), "one sighting pins a move (A2), so 99.8% of fight-2 swings are already read."]], size=12, space=5)
+text(s, 6.8, 5.5, 5.9, 1.5, [[B("Policy change between deaths: "), "a per-boss strategy adapter adds +0.04 [0.01, 0.08] (rehearsing imagined bosses) and +0.07 [0.04, 0.10] (true boss, upper bound)."],
+                             ("Whole-network rehearsal, RL²-style memory and an LLM coach: no reliable gain.", {"color": MUT})], size=12, space=5)
+notes(s, "(40 s) Does the agent learn across deaths? Yes, once: carrying its posterior into the next fight lifts the win rate by 10 points versus resetting it. Then the posterior is exhausted. To go further the policy must change; a small per-boss strategy adapter trained between deaths adds a few points. People keep improving long after their beliefs settle.")
 
 # 11 ── LLM coach + humans
 s = slide("An LLM coach does not help; play is human-timed but over-cautious", 11, "Coach: Claude Sonnet 5.5 via headless Claude Code CLI, 1 call per boss per fight; 48 bosses × 4 fights. Human data: Elden Ring footage.", "Analysis")
@@ -295,7 +294,7 @@ pts = [("Explicit inference beats amortized inference when the likelihood is sha
        ("Planning is most valuable when the policy cannot yet use the belief.",
         "The sample–simulate planner adds +0.19 to the weaker Stage A policy and +0.07 to the final one: simulation and amortization substitute, as dual-process accounts predict."),
        ("Inferring the world is not learning to act in it.",
-        "The posterior saturates within one fight, yet wins stay flat over 8 deaths, and ≈70 rehearsed fights against its own posterior do not change that. What people learn from a death must be a fast, boss-specific change of policy (spacing, commitment), not only of belief.")]
+        "Carrying the posterior across deaths gives a one-shot +0.10 jump, then the belief is exhausted; boss-specific policy updates add only +0.04. People keep improving after their beliefs settle, so what they learn from later deaths must be a fast change of policy (spacing, commitment).")]
 y = 1.55
 for i, (h_, b_) in enumerate(pts):
     text(s, 0.6, y, 0.5, 0.5, B(str(i + 1), VERM), size=22)

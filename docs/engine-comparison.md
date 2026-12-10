@@ -2678,3 +2678,12 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
   Pooled over the two seeds (per boss): oracle +0.042 [0.003, 0.082] (p = 0.06), rehearse +0.027 [-0.016, 0.071] (p = 0.27), oracle - rehearse +0.015 (p = 0.49); slope vs no update +0.010 (p = 0.17) and 0.000.
   CORRECTION: the seed-11 "learning curve" was mostly noise (no-update curves also wander by +-0.1 per fight). The adapter gives at most a small late gain; oracle ~ rehearse.
 - One fight per boss per index is too noisy for slopes. New eval: --erep 4 (4 independent envs per boss, adapter shared per boss), seed 21: none / adapter+oracle / adapter+rehearse.
+
+## Dec 10 afternoon: high-power eval (48 bosses x 4 independent runs, seed 21) -- learning across deaths EXISTS (one-shot)
+
+- No update, reader kept: .48 .62 .66 .62 .66 .64 .64 .70 (0.625). Reader RESET before every fight: .48 .52 .55 .56 .55 .51 .55 .56 (0.534).
+  Fights 2-8, kept - reset: +0.104 [0.068, 0.141], p < 1e-4. Seed 22 (kept): .55 .64 .68 .62 .62 .65 .62 .62; jump f1 -> f2-8 +0.09 (p = 0.02).
+  Slope within fights 2-8 (kept): +0.007 (p = 0.10). So: one-shot improvement after the first death via the carried posterior, then a plateau (posterior exhausted, 99.8% of fight-2 swings read).
+  The old 1-run eval (final_b fight 1 0.60 = fight 8 0.60) hid this by noise.
+- Adapter (per-boss logit bias, network frozen) on top, fights 2-8 vs no update: rehearse imagined boss +0.041 [0.010, 0.075] (p = 0.02); true boss +0.071 [0.041, 0.102] (p < 1e-3); oracle - rehearse +0.03 (p = 0.15).
+- Paper (sec. Learning across deaths, Fig. deaths) and deck slide 15 updated; paper/deaths_fig.py builds the figure.
