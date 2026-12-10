@@ -1,0 +1,350 @@
+\documentclass[10pt]{article}
+\IfFileExists{neurips_2025.sty}{\usepackage[preprint]{neurips_2025}}{\usepackage{neurips_like}}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{booktabs,multirow,array,makecell}
+\usepackage{graphicx,subcaption}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\usepackage{pifont}
+\newcommand{\cmark}{\ding{51}}\newcommand{\xmark}{\ding{55}}\newcommand{\pmark}{$\circ$}
+\newcommand{\E}{\mathbb{E}}
+\definecolor{ember}{HTML}{C8551F}\definecolor{steel}{HTML}{3F6FB0}
+
+\title{Reading the Boss: Bayesian Time-to-Hit Prediction\\Lets a Learned Agent Beat Unseen Souls-like Bosses}
+
+\author{Aryan Singh\\ Cognitive AI, Final Project \\ \texttt{github.com/heyaryansingh/cog-ai-souls}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+People learn a new souls-like boss in a handful of deaths by reading its wind-ups and predicting when a hit will land. We ask whether an agent assembled from ideas in computational cognitive science can do the same on bosses it has never seen. We introduce \textsc{SoulsSim}, a batched simulator of one-on-one souls-like combat with procedurally generated bosses (about $9{,}000$ agent steps per second on four CPU cores), and an agent with four parts: an explicit \emph{boss reader} that records each move's timing within a fight; a \emph{Bayesian time-to-hit predictor} that computes the optimal prediction of when the current attack lands, given the time already elapsed, under a population prior sharpened by this boss's evidence \citep{griffiths2006optimal}; a recurrent PPO policy (\emph{instinct}); and a gated \emph{planner} that simulates candidate actions against four bosses sampled from the reader \citep{allen2020rapid}. On 48 held-out bosses at difficulty 0.8, the full agent wins $71\%$ of fights (95\% CI $61$--$81\%$) and the instinct policy alone $64\%$ ($53$--$74\%$); the median boss is beaten on the first attempt. Removing only the Bayesian predictor drops instinct to $3\%$ (paired difference $+0.60$, CI $0.50$--$0.70$), while the planner adds a non-significant $+0.07$. For moves read once, the posterior predicts the hit within $1.4$ frames ($47$\,ms), versus about $8$ frames for the network's own learned estimate. The agent rolls through $73\%$ of boss swings with human roll timing ($0.27$\,s vs.\ $0.30$\,s in Elden Ring footage), but it over-rolls, rarely punishes openings, and does not improve across repeated fights. We discuss what these results say about when explicit inference earns its place beside amortized policies.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Souls-like games are built around a specific kind of learning. Each boss is a new opponent with its own moves, combos and, above all, timings. Players survive by reading a wind-up, predicting the moment the blow lands and rolling through it, then attacking in the opening that follows. Humans typically beat a new boss after a small number of deaths. This makes boss fights a compact testbed for adaptive intelligence \citep{lake2017building,tsividis2017human}: the agent meets a structurally novel opponent and must infer its timing from a few observations, in real time, under a hard compute budget (one decision every $100$\,ms).
+
+Deep reinforcement learning (RL) agents struggle here. Recent environments built on the commercial games report that PPO and DQN agents from pixels essentially never beat Dark Souls bosses, while a hand-written expert wins $63\%$ against the easiest one \citep{gezgin2026dsle}; skill-decomposed DQN agents reach $44$--$52\%$ on a single Dark Souls III boss after long boss-specific training \citep{najar2026skills,schuck2023soulsgym}. These agents are trained and tested on the same boss. The question we study is different: can an agent trained on a distribution of bosses beat a boss it has never seen, and which cognitive ingredients make that possible?
+
+Our agent takes its ingredients from the cognitive-science literature on prediction, simulation and resource-rational control (Table~\ref{tab:course}). The central one is \emph{optimal prediction under a prior}: \citet{griffiths2006optimal} showed that people predict the total duration of everyday events from their elapsed duration by computing the posterior under realistic priors. A boss wind-up is exactly such an event. We give the agent the posterior expected time-to-hit, conditioned on the elapsed wind-up and on what it has read of this boss, and its uncertainty.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textsc{SoulsSim}, a fast batched souls-like simulator with procedurally generated bosses, held-out boss splits and human reference statistics from footage (\S\ref{sec:env}).
+\item An agent that combines an explicit boss reader, a Bayesian time-to-hit predictor, a recurrent policy and a resource-gated sampling planner (\S\ref{sec:method}, Fig.~\ref{fig:arch}).
+\item A controlled evaluation on 48 unseen bosses with bootstrap confidence intervals, ablations, a per-swing audit of dodging, and a comparison of play statistics with human players (\S\ref{sec:results}). The Bayesian predictor is responsible for most of the agent's competence: $+0.60$ win rate for the policy alone.
+\end{enumerate}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} compose five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness. Our simulator trades visual realism for speed and an unlimited supply of held-out bosses.
+
+\paragraph{Human-like learning in games.} \citet{tsividis2017human} showed that people learn Atari games in minutes, and EMPA \citep{tsividis2021human} matched human sample efficiency by inferring a theory of each game and planning with it. SSUP \citep{allen2020rapid} explains rapid tool use as sample, simulate, update. \citet{ying2025assessing} argue for evaluating world-model induction on continually novel games, and \citet{colas2026language} model how language advice and experience combine in learning such games. We follow this line in using explicit inference plus simulation, but in a real-time adversarial setting where a reactive policy is unavoidable.
+
+\paragraph{Meta-RL and amortized inference.} RL$^2$ \citep{duan2016rl2,wang2016learning} and VariBAD \citep{zintgraf2020varibad} learn recurrent policies that adapt within an episode; they are amortized Bayes-adaptive agents. Inference compilation \citep{le2017inference} amortizes posterior inference in a network. Our ablation is a direct test of how much of the Bayesian computation such a recurrent policy recovers on its own: much less than an explicit predictor provides (\S\ref{sec:results}).
+
+\paragraph{Planning with models.} MuZero \citep{schrittwieser2020mastering} and DreamerV3 \citep{hafner2025mastering} plan or learn in learned latent models; expert iteration \citep{anthony2017thinking} distils a slow planner into a fast policy, a computational analogue of dual-process cognition \citep{hamrick2019analogues}. Mental simulation is also a long-standing account of human physical reasoning \citep{battaglia2013simulation}. Our planner simulates in the true simulator but with a \emph{sampled} boss drawn from the reader, so its errors come from belief uncertainty rather than model error.
+
+\paragraph{Human-likeness.} Behavioural cloning at scale can produce human-like play \citep{pearce2022counter}, while superhuman agents such as AlphaStar \citep{vinyals2019grandmaster} require explicit constraints to keep their play human-plausible. We measure human-likeness with interpretable statistics compared with footage.
+
+\paragraph{Language models.} LLM-driven agents such as Voyager \citep{wang2023voyager} plan in text, and \citet{wong2023word} propose translating language into probabilistic programs that a Bayesian agent can reason with. We do not use an LLM in the reported agent; \S\ref{sec:llm} describes where one fits.
+
+\begin{table}[t]
+\centering\small
+\caption{Comparison with closely related agents. \cmark: yes; \pmark: partly; \xmark: no.}
+\label{tab:related}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& Domain & \makecell{Unseen\\opponents} & \makecell{Explicit\\Bayes} & \makecell{Planning} & \makecell{Real-time\\policy} & \makecell{Human\\comparison} \\
+\midrule
+DSLE baselines \citep{gezgin2026dsle} & Dark Souls R & \xmark & \xmark & \xmark & \cmark & \xmark \\
+Skill graphs \citep{najar2026skills} & Dark Souls III & \pmark & \xmark & \xmark & \cmark & \xmark \\
+EMPA \citep{tsividis2021human} & Atari-like & \cmark & \cmark & \cmark & \xmark & \cmark \\
+SSUP \citep{allen2020rapid} & Physical tools & \cmark & \cmark & \cmark & \xmark & \cmark \\
+VariBAD \citep{zintgraf2020varibad} & Control tasks & \cmark & \pmark & \xmark & \cmark & \xmark \\
+DreamerV3 \citep{hafner2025mastering} & Many & \xmark & \xmark & \cmark & \cmark & \xmark \\
+\textbf{Ours} & SoulsSim & \cmark & \cmark & \cmark & \cmark & \cmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Environment: SoulsSim}
+\label{sec:env}
+
+\textsc{SoulsSim} is a batched PyTorch simulator of a circular arena at 30\,Hz; the agent acts every 3 frames (10\,Hz). It runs about $9{,}000$ agent steps per second on four CPU cores ($0.13$\,ms per environment step), and fights replay in a 3D Godot arena for video (Fig.~\ref{fig:stills}).
+
+\paragraph{Player.} The action space has $|\mathcal{A}|=54$ actions: 9 lock-on-relative movement directions $\times$ \{none, roll, light attack, guard, heal, heavy attack\}. The player has HP, stamina (whose regeneration starts only after an action ends), poise, a limited number of heal flasks, and invulnerability frames during a roll.
+
+\paragraph{Bosses.} A boss is a set of $K\le 8$ moves drawn from primitives by a seeded generator. Each attack move $m$ has a wind-up of length $W_m$, an optional delayed release (hold) $H_m$, an active strike, and a recovery; moves chain into combos and lunges. Rules v3 add Elden-Ring-length openings after a move, posture, counter-hits ($\times 2$ damage on a player hit mid-attack) and a timeout. Difficulty $\delta\in[0,1]$ scales damage, speed and aggression.
+
+\paragraph{Reward.} $r_t = 20\,\Delta\mathrm{HP}^{\mathrm{boss}}_t/\mathrm{HP}^{\mathrm{boss}}_{\max} - 0.04\,\Delta\mathrm{HP}^{\mathrm{player}}_t + 10\cdot\mathbb{1}[\text{win}] - 6\cdot\mathbb{1}[\text{loss}] - 10\cdot\mathbb{1}[\text{timeout}]$, plus the shaping terms in \S\ref{sec:training}.
+
+\paragraph{Splits and human reference.} Training bosses come from the generator; every reported number uses 48 held-out boss seeds, 8 consecutive fights each, at $\delta=0.8$. Human reference statistics (rolls per boss strike, roll lead time, attacks per opening, and so on) were measured from Elden Ring boss-fight footage. No commercial game was run.
+
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  blk/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=2pt, fill=white, text width=#1},
+  inf/.style={blk=#1, draw=ember, line width=0.8pt},
+  ctl/.style={blk=#1, draw=steel, line width=0.8pt},
+  arr/.style={-{Stealth[length=1.8mm]}, thick},
+  lab/.style={font=\scriptsize\itshape, text=black!65}]
+\node[blk=15mm] (obs) at (0,0) {Observation $o_t$\\ poses, HP, stamina};
+\node[inf=24mm] (reader) at (3.1,0.85) {\textbf{Boss reader}\\ per-move counts, $w_m$, $h_m$};
+\node[inf=24mm] (bayes) at (3.1,-0.85) {\textbf{Bayesian predictor}\\ $\hat\tau_t,\ \hat\sigma_t$ (Eqs.~\ref{eq:prior}--\ref{eq:post})};
+\node[blk=24mm, fill=black!4] (prior) at (3.1,-2.45) {Population prior\\ $p(W), p(H)$, 4,096 bosses};
+\node[blk=17mm, fill=black!4] (cat) at (6.15,0) {$x_t=[o_t,\phi_t,\hat\tau_t,\hat\sigma_t]$};
+\node[ctl=24mm] (plan) at (9.2,0.85) {\textbf{Planner}\\ $k{=}6$ actions $\times$ $P{=}4$ bosses};
+\node[ctl=24mm] (inst) at (9.2,-0.85) {\textbf{Instinct} $\pi_\theta$\\ GRU belief + PPO heads};
+\node[blk=6mm, minimum height=7mm] (act) at (11.85,0) {$a_t$};
+\draw[arr] (obs) -- (reader); \draw[arr] (obs) -- (bayes);
+\draw[arr] (reader) -- (bayes); \draw[arr] (prior) -- (bayes);
+\draw[arr] (reader) -- (cat); \draw[arr] (bayes) -- (cat);
+\draw[arr] (cat) -- (plan); \draw[arr] (cat) -- (inst);
+\draw[arr] (plan) -- node[lab, above, sloped] {if gate} (act);
+\draw[arr] (inst) -- node[lab, below, sloped] {default} (act);
+\draw[arr, dashed, ember] (reader.north) -- ++(0,0.45) -| node[lab, pos=0.25, above] {sample bosses $b^{(p)}\sim q(b\mid\mathcal{R}_t)$} (plan.north);
+\draw[arr, dashed, steel] (inst.north) -- node[lab, right] {$\pi_\theta$, $V_\theta$} (plan.south);
+\begin{scope}[on background layer]
+\node[fit=(reader)(bayes)(prior), draw=ember!40, fill=ember!5, rounded corners, inner sep=3pt, label={[lab]below:explicit inference}] {};
+\node[fit=(inst)(plan), draw=steel!40, fill=steel!5, rounded corners, inner sep=3pt, label={[lab]below:control}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Agent architecture. The reader and the Bayesian predictor are explicit, interpretable inference; the instinct policy acts every step; the planner simulates candidate actions against bosses sampled from the reader and is called only when the boss is mid-move and that move has been read (the metareasoning gate).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Boss reader}
+The reader maintains a per-fight record $\mathcal{R}_t$ for each move $m$: whether a completed wind-up has been observed, how often the move occurred, its observed wind-up $w_m$, and the shortest and longest observed holds $h^{\min}_m, h^{\max}_m$. A move is \emph{read} once a full wind-up has been seen. It contributes seven features $\phi_t$ for the current move: read flag, count, wind-up, $h^{\min}$, $h^{\max}$, elapsed time $e_t$ in the current segment, and the reader's time-to-attack. In evaluation the record persists across the 8 fights against the same boss.
+
+\subsection{Bayesian time-to-hit prediction}
+\label{sec:bayes}
+Let the current attack be in its wind-up with elapsed time $e$. The time until the strike is released is $\tau = (W - e) + H$ during the wind-up and $\tau = H - e$ during a hold. Following \citet{griffiths2006optimal}, the optimal (squared-loss) prediction conditions the prior on the event having lasted at least $e$:
+\begin{equation}
+\begin{aligned}
+\hat\tau(e) &= \E[\,W - e \mid W > e\,] + \E[H]
+= \frac{\int_e^\infty (d-e)\,p(d)\,\mathrm{d}d}{\int_e^\infty p(d)\,\mathrm{d}d} + \E[H],\\
+\hat\sigma^2(e) &= \mathrm{Var}[\,W - e \mid W>e\,] + \mathrm{Var}[H].
+\end{aligned}
+\label{eq:prior}
+\end{equation}
+The prior $p(d)$ is the empirical distribution of wind-ups over $N=4{,}096$ bosses drawn from the generator at the training difficulty (Fig.~\ref{fig:prior}a), and Eq.~\ref{eq:prior} is tabulated once for $e=0,\dots,89$ frames. This is what a player who knows ``bosses in general'' but not this boss should predict.
+
+Once move $m$ is read, the evidence sharpens the prior. In \textsc{SoulsSim} a move's wind-up is fixed and its hold varies by about $\pm10\%$, so the likelihood concentrates the posterior on the observed values:
+\begin{equation}
+\begin{aligned}
+p(W\mid\mathcal{R}_t)&=\delta(W-w_m), &
+p(H\mid\mathcal{R}_t)&\approx\mathcal{N}\!\left(h^{\min}_m,\ s_m^2\right),\quad s_m = 0.06\,h^{\min}_m+0.5,\\
+\hat\tau &= (w_m-e)_+ + h^{\min}_m, &
+\hat\sigma^2 &= 1 + s_m^2 .
+\end{aligned}
+\label{eq:post}
+\end{equation}
+The policy receives $(\hat\tau_t,\hat\sigma_t)$ for whichever case applies (scaled to seconds). Combining a population prior over durations with the observer's own evidence is also how human interval timing behaves \citep{jazayeri2010temporal,kording2004bayesian}.
+
+\subsection{Instinct policy}
+The policy encodes $x_t$ with a two-layer MLP (width 256, SiLU), updates a GRU \citep{cho2014learning} belief $h_t = \mathrm{GRU}(\mathrm{enc}(x_t), h_{t-1})$, and projects $[\mathrm{enc}(x_t), h_t]$ to a latent $\ell_t$ with policy and value heads. Two auxiliary heads predict the true time-to-attack and the boss segment (wind-up, hold, strike, recovery, idle) from $\ell_t$; these are training signals only. It is trained with PPO \citep{schulman2017proximal}:
+\begin{multline}
+\mathcal{L}(\theta)= -\E_t\!\left[\min\!\big(\rho_t A_t,\ \mathrm{clip}(\rho_t,1\!-\!\epsilon,1\!+\!\epsilon)A_t\big)\right]
++ c_v\,\E_t\!\left[(V_\theta(\ell_t)-\hat R_t)^2\right]
+- c_H\,\E_t[\mathcal{H}(\pi_\theta)] \\
++ \lambda_\tau\,\E_t[(\hat\tau^{\mathrm{aux}}_t-\tau_t)^2] + \lambda_s\,\mathrm{CE}_t,
+\end{multline}
+with $\rho_t=\pi_\theta(a_t|\ell_t)/\pi_{\theta_{\mathrm{old}}}(a_t|\ell_t)$ and generalized advantage estimates $A_t$. The instinct agent acts greedily, $a_t=\arg\max_a\pi_\theta(a\mid\ell_t)$.
+
+\subsection{Sampling planner and metareasoning gate}
+\label{sec:planner}
+The planner implements sample, simulate, update \citep{allen2020rapid} with a sampling approximation to the belief over bosses \citep{doucet2001sequential}. Given the policy's top-$k$ actions $\mathcal{A}_k$ (always including side and back rolls), it clones the simulator state, replaces the boss with $P$ samples $b^{(p)}\sim q(b\mid\mathcal{R}_t)$ (read moves take their read timings; unread moves are resampled from the generator prior), executes each candidate and then follows $\pi_\theta$ for $T=10$ steps (1\,s):
+\begin{equation}
+a_t^\star=\arg\max_{a\in\mathcal{A}_k}\ \frac1P\sum_{p=1}^{P}\Big[\sum_{j=0}^{T-1}\gamma^j\big(r^{(p)}_{t+j}-\lambda_{\mathrm{hp}}\,\Delta\mathrm{HP}^{(p)}_{t+j}\big)+\gamma^T V_\theta\big(\ell^{(p)}_{t+T}\big)\Big],
+\label{eq:plan}
+\end{equation}
+where $b^{(p)}\sim q(b\mid\mathcal{R}_t)$ is the boss in rollout $p$.
+Averaging over sampled bosses makes the choice robust to what has not been read yet. Planning costs about $260\times$ an instinct decision (Table~\ref{tab:compute}), so following resource-rational analysis \citep{lieder2020resource} the \emph{hybrid} agent calls it only when the boss is mid-attack and that move is read, which is when simulation is both informative and decision-relevant. The planner also refuses to start an attack into a wind-up the network itself perceives (from its auxiliary segment head, never the true state).
+
+\begin{algorithm}[t]
+\caption{Hybrid agent, one decision step}
+\label{alg:hybrid}
+\begin{algorithmic}[1]
+\State observe $o_t$; update reader $\mathcal{R}_t$ \Comment{counts, $w_m$, $h_m$ once a wind-up completes}
+\State $(\hat\tau_t,\hat\sigma_t)\gets$ Eq.~\ref{eq:post} if current move read, else Eq.~\ref{eq:prior}
+\State $\ell_t,h_t\gets$ belief$(x_t,h_{t-1})$ with $x_t=[o_t,\phi_t,\hat\tau_t,\hat\sigma_t]$
+\If{boss mid-attack \textbf{and} current move read} \Comment{metareasoning gate}
+  \State $\mathcal{A}_k\gets$ top-$k$ of $\pi_\theta(\cdot|\ell_t)$ $\cup$ \{side rolls, back roll\}
+  \State sample $b^{(1..P)}\sim q(b|\mathcal{R}_t)$; simulate each $a\in\mathcal{A}_k$ for $T$ steps under each $b^{(p)}$
+  \State $a_t\gets$ Eq.~\ref{eq:plan}
+\Else
+  \State $a_t\gets\arg\max_a\pi_\theta(a|\ell_t)$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Training}
+\label{sec:training}
+Training uses PPO on CPU with 4 threads, the planner off. \textbf{Stage A} trains 40M steps at $\delta=0.7$ with reader features but without $(\hat\tau,\hat\sigma)$. \textbf{Stage B} initializes from Stage A, adds the two Bayesian inputs and trains 40M steps under an automatic curriculum \citep{bengio2009curriculum}: $\delta$ rises by $0.05$ whenever the training win rate exceeds $0.25$, reaching $0.8$ at about 13M steps (Fig.~\ref{fig:training}). Shaping adds a cost per HP lost ($0.05$), a bonus per roll-dodge ($0.5$), a cost per roll press ($0.02$), a punish bonus for hits landed in an opening ($1.5$), a behaviour-cloning term toward a scripted opening and dodge teacher, and a small style prior that rewards footage-like action statistics ($0.03$). Stage A is the \emph{no-prior} ablation: identical architecture, rewards and budget.
+
+\section{Results}
+\label{sec:results}
+
+All results are on 48 held-out bosses $\times$ 8 fights at $\delta=0.8$, with greedy actions. Confidence intervals are 95\% percentile bootstrap intervals over bosses (10{,}000 resamples) \citep{efron1994bootstrap}; paired differences resample bosses jointly.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}\caption{Win rates on 48 unseen bosses (8 fights each). ``Never won'': share of bosses with no win in 8 fights. Paired differences: prior vs.\ no prior (instinct) $+0.60$ [$0.50$, $0.70$]; hybrid vs.\ instinct (with prior) $+0.07$ [$-0.02$, $+0.16$].}
+\label{tab:main}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Model & Mode & Win [95\% CI] & Fight 1 & Fight 8 & Never won & \makecell{Median deaths\\to first win} \\
+\midrule
+\multirow{2}{*}{\makecell[l]{Reader + prior\\(final)}} & Hybrid & \textbf{0.71} [0.61, 0.81] & 0.73 & 0.65 & 8\% & 0 \\
+ & Instinct & 0.64 [0.53, 0.74] & 0.60 & 0.60 & 15\% & 0 \\
+\addlinespace
+\makecell[l]{Reader + prior\\+ punish shaping} & Instinct & 0.56 & 0.44 & 0.54 & -- & -- \\
+\addlinespace
+\multirow{2}{*}{\makecell[l]{Reader only\\(no prior)}} & Hybrid & 0.22 [0.15, 0.31] & 0.21 & 0.19 & 42\% & 3 \\
+ & Instinct & 0.03 [0.02, 0.06] & 0.00 & 0.06 & 77\% & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/winrates.pdf}
+\caption{(a) Win rate on 48 unseen bosses with bootstrap CIs. (b) Win rate by fight number against the same boss; shaded bands are $\pm1$ s.e. The Bayesian prior separates the curves; neither agent improves across fights.}
+\label{fig:winrates}
+\end{figure}
+
+\paragraph{The Bayesian predictor carries the result.} With the predictor, the instinct policy wins $64\%$ of fights on unseen bosses; without it, $3\%$ (Table~\ref{tab:main}, Fig.~\ref{fig:winrates}). The paired difference is $+0.60$ [$0.50$, $0.70$]. The no-prior agent has the same reader features, so it has all the information needed to compute Eq.~\ref{eq:post} itself; within 40M steps, PPO does not learn to.
+
+\paragraph{Why it works.} Fig.~\ref{fig:timing}a compares mean absolute error in predicting when the hit lands. After one sighting of a move, the posterior is off by $1.4$ frames ($47$\,ms), inside the roll's invulnerability window. The network's own auxiliary estimate is off by about $8$ frames, and the population prior alone by $8.5$: the prior by itself is no better than what the network learns, and the gain comes from combining it with this boss's evidence. Fig.~\ref{fig:prior}b shows the predictions: an unread move gets the broad conditional expectation, a read move a sharp countdown.
+
+\paragraph{Planning adds little once the prior is present.} The hybrid agent adds $+0.07$ [$-0.02$, $+0.16$] over instinct with the prior, but $+0.19$ without it. Explicit simulation compensates for a policy that cannot predict timing; when the prediction is given, the policy already acts on most of what the planner would find. On an earlier rule set, before the predictor existed, the same planner was the main source of competence (Appendix~\ref{app:v2}).
+
+\paragraph{No learning across deaths.} Win rate is flat from fight 1 to fight 8 (instinct $0.60\to0.60$; hybrid $0.73\to0.65$, late-minus-early $-0.08$ [$-0.15$, $-0.02$]). Even though the reader persists, all of the agent's adaptation happens within a fight. This is the clearest gap from human learning.
+
+\paragraph{Shaping toward punishing backfires.} Fine-tuning with a stronger punish bonus ($3.0$) and roll cost ($0.05$) lowered instinct to $0.56$ and did not increase attacks per opening ($0.10$ vs.\ $0.12$). An automatic curriculum started from the strong model raised $\delta$ from $0.8$ to $0.9$ within 2M steps and collapsed held-out wins from $0.38$ to $0.12$ (training curves in the repository log).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/prior.pdf}
+\caption{(a) The population prior over wind-up lengths. (b) The optimal prediction of frames to release as a function of elapsed wind-up time (Eq.~\ref{eq:prior}), for an unread move (blue, $\pm1$ SD) and for a read move with $w_m=24$ (orange, Eq.~\ref{eq:post}).}
+\label{fig:prior}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/timing_swings.pdf}
+\caption{(a) Time-to-hit prediction error. (b) Outcome of each of about 2,000 boss swings across 48 bosses. An earlier dodge-focused agent (9 Dec) was hit by $89\%$ and rolled through $4\%$; the final agent rolls through $72$--$73\%$ and is hit by $17$--$18\%$ (the earlier agent's remaining $7\%$ was not split into blocked and out of reach).}
+\label{fig:timing}
+\end{figure}
+
+\subsection{How human is the play?}
+\label{sec:human}
+A swing audit classifies every boss swing (Fig.~\ref{fig:timing}b). The final agent rolls through $73\%$ of swings, blocks $7\%$ and is hit by $17\%$; about a third of boss recoveries are punished, and no fight runs to the timer. Fig.~\ref{fig:human} compares seven per-strike statistics with Elden Ring footage; the human gap is the mean absolute log ratio (0 is human, $0.69$ is off by a factor of two on average). Roll timing is human: the agent rolls $0.27$--$0.30$\,s before the hit, humans $0.30$\,s. Everything else points one way: the agent rolls almost every strike ($0.89$ vs.\ $0.49$), attacks in $6$--$12\%$ of openings ($0.06$--$0.12$ attacks per opening vs.\ $0.61$), and is idle $53$--$62\%$ of the time ($31\%$). Two-thirds of its damage lands while the boss is still in a long strike rather than in openings. The gap is $0.77$ (instinct) and $0.90$ (hybrid); an earlier model tuned for human-likeness reached $0.35$ but won far less. In this setting, winning and playing like a person pull in different directions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/human.pdf}
+\caption{Play statistics relative to human footage, as $\log(\text{agent}/\text{human})$. Bars above zero: the agent does more than humans. Roll lead is human; the agent over-rolls and under-punishes.}
+\label{fig:human}
+\end{figure}
+
+\subsection{Efficiency}
+\label{sec:efficiency}
+\begin{table}[t]
+\centering\small
+\caption{Compute per decision, single CPU thread, batch of 48 environments (final model).}
+\label{tab:compute}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Operation & Time & Note \\
+\midrule
+Simulator step & 0.13 ms & per environment, 3 frames \\
+Instinct decision & 0.023 ms & GRU + heads \\
+Bayesian predictor & $<$0.01 ms & table lookup (Eq.~\ref{eq:prior}) or closed form (Eq.~\ref{eq:post}) \\
+Planner decision & 6.0 ms & $k{=}6$, $P{=}4$, $T{=}10$: 24 cloned rollouts, $260\times$ instinct \\
+\midrule
+Training (one stage) & $\approx$2 h & 40M steps at $\approx$5--9k steps/s, 4 CPU threads \\
+\bottomrule
+\end{tabular}
+\end{table}
+Three design choices keep the agent cheap enough to train on a laptop-class CPU and to act in real time (Table~\ref{tab:compute}). (i) The simulator is batched in PyTorch, so thousands of fights run in parallel without a game engine. (ii) The Bayesian predictor is precomputed: Eq.~\ref{eq:prior} is a 90-entry table built once from 4,096 sampled bosses, and Eq.~\ref{eq:post} is closed form, so the most valuable component costs almost nothing. (iii) The planner's $260\times$ cost is paid only when the gate opens, and even then 6\,ms is well inside the 100\,ms decision budget.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/training.pdf}
+\caption{(a) Held-out win rate during training (stochastic policy; light: raw, dark: 5-point moving average). Stage B starts from Stage A and adds the Bayesian inputs. (b) Difficulty under the automatic curriculum.}
+\label{fig:training}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{figs/still_30.jpg}\caption{Read wind-up, ``hits in 0.47\,s'': roll.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{figs/still_b40.jpg}\caption{Planner over 4 imagined bosses: step aside.}\end{subfigure}
+\caption{Frames from evaluation videos on unseen bosses (Godot replay of \textsc{SoulsSim}). The overlay shows the reader's prediction and the active controller. Full videos: \texttt{sim\_final\_b\_1002001.mp4}, \texttt{\_1002003.mp4}, \texttt{\_1002006.mp4} (three wins, supplementary material).}
+\label{fig:stills}
+\end{figure}
+
+\section{Language models: where they fit}
+\label{sec:llm}
+The reported agent uses no language model, and we make no empirical claim about one. The architecture does have two natural interfaces. First, \emph{advice as evidence}: a tip such as ``the third swing is delayed'' can be translated into a constraint on the boss program and enter the reader as a likelihood term, as in models that translate language into probabilistic programs \citep{wong2023word} and combine language with experience \citep{colas2026language}. Second, \emph{proposals}: an LLM could propose structured hypotheses about an unread move (for example, a combo continuation) for the planner's samples $q(b\mid\mathcal{R}_t)$, with simulation then weighting them, in the spirit of amortized proposals for explicit inference \citep{le2017inference}. Either keeps the language model off the 100\,ms control loop, where its latency would not fit.
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+The results support a specific claim about adaptive agents: a learned recurrent policy, even one given all the evidence, did not discover the Bayesian computation that makes timing predictable; handing it the optimal prediction turned a $3\%$ agent into a $64\%$ one. This fits the view that human-like learning rests on structured priors and explicit inference \citep{lake2017building,gershman2015computational}, and it qualifies the meta-RL view that recurrent policies learn Bayes-adaptive behaviour on their own \citep{duan2016rl2,zintgraf2020varibad}: in our budget, they did not. It also shifts the role of simulation: with good predictions, a planner adds little.
+
+\paragraph{Limitations.} (1) \emph{No learning across deaths}: the agent does not get better between fights; feeding the persisting posterior into the policy is the obvious next step. (2) \emph{Simulator only}: bosses are procedural and the arena is flat; commercial games require licensed copies and were not used. (3) \emph{Exact likelihood}: Eq.~\ref{eq:post} exploits the fact that wind-ups are deterministic in \textsc{SoulsSim}; real bosses vary, which would need a proper likelihood over noisy observations. (4) \emph{One training seed}: CIs cover bosses, not training runs. (5) \emph{Not human}: the agent is safe rather than human-like, and reward shaping did not fix it.
+
+\paragraph{Future work.} Learning between deaths with a cross-fight posterior; teaching openings from human footage rather than shaping; testing the language interfaces of \S\ref{sec:llm}; and running the reader on licensed games through SoulsGym-style interfaces \citep{schuck2023soulsgym,gezgin2026dsle}.
+
+\paragraph{Reproducibility.} Code, logs and checkpoints are at \url{https://github.com/heyaryansingh/cog-ai-souls} (branch \texttt{research}): final model \texttt{results/souls\_sim/final\_b.pt}; evaluation \texttt{scripts/souls\_reader\_eval.py --rules v3 --diff 0.8 --n 48 --fights 8 --particles 4} with \texttt{READ\_OBS=1 READ\_BAYES=1 V3\_OFF=balance,longfight COUNTER\_X=2.0}; figures \texttt{paper/make\_figs.py}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Cognitive-science ingredients}
+\begin{table}[H]
+\centering\small
+\caption{Course concepts and where each appears in the agent.}
+\label{tab:course}
+\begin{tabular}{@{}p{0.31\linewidth}p{0.27\linewidth}p{0.36\linewidth}@{}}
+\toprule
+Concept & Source & In the agent \\
+\midrule
+Optimal prediction under a prior & \citet{griffiths2006optimal} & $\hat\tau(e)=\E[W-e\mid W>e]$, Eq.~\ref{eq:prior} \\
+Bayesian timing: prior + evidence & \citet{jazayeri2010temporal,kording2004bayesian} & Population prior sharpened by reads, Eq.~\ref{eq:post} \\
+Sample, simulate, update & \citet{allen2020rapid,battaglia2013simulation} & Planner over imagined bosses, Eq.~\ref{eq:plan} \\
+Sampling approximations & \citet{doucet2001sequential} & $P$ boss samples from $q(b\mid\mathcal{R}_t)$ \\
+Amortized inference, dual process & \citet{le2017inference,anthony2017thinking} & GRU instinct vs.\ slow planner \\
+Resource-rational metareasoning & \citet{lieder2020resource} & Plan only when a read move is under way \\
+Human-normalized evaluation & \citet{tsividis2017human,tsividis2021human} & Deaths to first win; gap to footage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Earlier rule set (v2) and other embodiments}
+\label{app:v2}
+Before rules v3 (openings, posture, counter-hits), the same reader with the robust planner ($P=4$--$8$) won $81$--$89\%$ on held-out bosses versus $63\%$ for instinct, reaching $100\%$ by fight 8 with $P=8$; there, the planner was the main source of competence. Two generalization tests from that rule set: a controls reader inferred a randomly remapped control scheme in about 4\,s of play with $100\%$ accuracy ($37\%$ wins vs.\ $0\%$ without it), and with fresh controls every fight the planner won $0.64$ vs.\ $0.40$ for instinct; with a random body every fight, $0.70$ vs.\ $0.49$. These have not been re-run with the final model.
+
+\section{Evaluation details}
+Held-out boss ids are $10^6+500,\dots,10^6+547$; the swing audit and human-gap audit use ids $1{,}002{,}000$ onward. The reader persists across the 8 fights against one boss and is reset between bosses. The hybrid planner uses $k=6$, $T=10$, $\gamma=0.995$, $P=4$. Human statistics are normalized per boss strike because bosses differ in tempo.
+
+\end{document}

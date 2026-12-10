@@ -1,0 +1,209 @@
+\begin{thebibliography}{32}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Allen et~al.(2020)Allen, Smith, and Tenenbaum]{allen2020rapid}
+Kelsey~R. Allen, Kevin~A. Smith, and Joshua~B. Tenenbaum.
+\newblock Rapid trial-and-error learning with simulation supports flexible tool
+  use and physical reasoning.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 117\penalty0
+  (47):\penalty0 29302--29310, 2020.
+
+\bibitem[Anthony et~al.(2017)Anthony, Tian, and Barber]{anthony2017thinking}
+Thomas Anthony, Zheng Tian, and David Barber.
+\newblock Thinking fast and slow with deep learning and tree search.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2017.
+
+\bibitem[Battaglia et~al.(2013)Battaglia, Hamrick, and
+  Tenenbaum]{battaglia2013simulation}
+Peter~W. Battaglia, Jessica~B. Hamrick, and Joshua~B. Tenenbaum.
+\newblock Simulation as an engine of physical scene understanding.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 110\penalty0
+  (45):\penalty0 18327--18332, 2013.
+
+\bibitem[Bengio et~al.(2009)Bengio, Louradour, Collobert, and
+  Weston]{bengio2009curriculum}
+Yoshua Bengio, J{\'e}r{\^o}me Louradour, Ronan Collobert, and Jason Weston.
+\newblock Curriculum learning.
+\newblock In \emph{Proceedings of the 26th International Conference on Machine
+  Learning (ICML)}, 2009.
+
+\bibitem[Cho et~al.(2014)]{cho2014learning}
+Kyunghyun Cho et~al.
+\newblock Learning phrase representations using {RNN} encoder--decoder for
+  statistical machine translation.
+\newblock In \emph{Proceedings of EMNLP}, 2014.
+
+\bibitem[Colas et~al.(2026)]{colas2026language}
+C{\'e}dric Colas et~al.
+\newblock Language and experience: A computational model of social learning in
+  complex tasks.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2026.
+\newblock arXiv:2509.00074.
+
+\bibitem[Doucet et~al.(2001)Doucet, de~Freitas, and
+  Gordon]{doucet2001sequential}
+Arnaud Doucet, Nando de~Freitas, and Neil Gordon, editors.
+\newblock \emph{Sequential {Monte Carlo} Methods in Practice}.
+\newblock Springer, 2001.
+
+\bibitem[Duan et~al.(2016)]{duan2016rl2}
+Yan Duan et~al.
+\newblock {RL}$^2$: Fast reinforcement learning via slow reinforcement
+  learning.
+\newblock \emph{arXiv preprint arXiv:1611.02779}, 2016.
+
+\bibitem[Efron and Tibshirani(1994)]{efron1994bootstrap}
+Bradley Efron and Robert~J. Tibshirani.
+\newblock \emph{An Introduction to the Bootstrap}.
+\newblock Chapman \& Hall/CRC, 1994.
+
+\bibitem[Gershman et~al.(2015)Gershman, Horvitz, and
+  Tenenbaum]{gershman2015computational}
+Samuel~J. Gershman, Eric~J. Horvitz, and Joshua~B. Tenenbaum.
+\newblock Computational rationality: A converging paradigm for intelligence in
+  brains, minds, and machines.
+\newblock \emph{Science}, 349\penalty0 (6245):\penalty0 273--278, 2015.
+
+\bibitem[Gezgin et~al.(2026)Gezgin, O'Connor, Goodwin, and
+  Parker]{gezgin2026dsle}
+Derin Gezgin, Jim O'Connor, Tanner Goodwin, and Gary~B. Parker.
+\newblock {DSLE}: A learning environment for {Dark Souls} boss encounters.
+\newblock \emph{arXiv preprint arXiv:2608.09902}, 2026.
+
+\bibitem[Griffiths and Tenenbaum(2006)]{griffiths2006optimal}
+Thomas~L. Griffiths and Joshua~B. Tenenbaum.
+\newblock Optimal predictions in everyday cognition.
+\newblock \emph{Psychological Science}, 17\penalty0 (9):\penalty0 767--773,
+  2006.
+
+\bibitem[Hafner et~al.(2025)Hafner, Pasukonis, Ba, and
+  Lillicrap]{hafner2025mastering}
+Danijar Hafner, Jurgis Pasukonis, Jimmy Ba, and Timothy Lillicrap.
+\newblock Mastering diverse control tasks through world models.
+\newblock \emph{Nature}, 640:\penalty0 647--653, 2025.
+
+\bibitem[Hamrick(2019)]{hamrick2019analogues}
+Jessica~B. Hamrick.
+\newblock Analogues of mental simulation and imagination in deep learning.
+\newblock \emph{Current Opinion in Behavioral Sciences}, 29:\penalty0 8--16,
+  2019.
+
+\bibitem[Jazayeri and Shadlen(2010)]{jazayeri2010temporal}
+Mehrdad Jazayeri and Michael~N. Shadlen.
+\newblock Temporal context calibrates interval timing.
+\newblock \emph{Nature Neuroscience}, 13\penalty0 (8):\penalty0 1020--1026,
+  2010.
+
+\bibitem[K{\"o}rding and Wolpert(2004)]{kording2004bayesian}
+Konrad~P. K{\"o}rding and Daniel~M. Wolpert.
+\newblock Bayesian integration in sensorimotor learning.
+\newblock \emph{Nature}, 427:\penalty0 244--247, 2004.
+
+\bibitem[Lake et~al.(2017)Lake, Ullman, Tenenbaum, and
+  Gershman]{lake2017building}
+Brenden~M. Lake, Tomer~D. Ullman, Joshua~B. Tenenbaum, and Samuel~J. Gershman.
+\newblock Building machines that learn and think like people.
+\newblock \emph{Behavioral and Brain Sciences}, 40:\penalty0 e253, 2017.
+
+\bibitem[Le et~al.(2017)Le, Baydin, and Wood]{le2017inference}
+Tuan~Anh Le, At{\i}l{\i}m~G{\"u}ne{\c{s}} Baydin, and Frank Wood.
+\newblock Inference compilation and universal probabilistic programming.
+\newblock In \emph{Proceedings of the 20th International Conference on
+  Artificial Intelligence and Statistics (AISTATS)}, volume~54 of \emph{PMLR},
+  pages 1338--1348, 2017.
+
+\bibitem[Lieder and Griffiths(2020)]{lieder2020resource}
+Falk Lieder and Thomas~L. Griffiths.
+\newblock Resource-rational analysis: Understanding human cognition as the
+  optimal use of limited computational resources.
+\newblock \emph{Behavioral and Brain Sciences}, 43:\penalty0 e1, 2020.
+
+\bibitem[Najar(2026)]{najar2026skills}
+Ali Najar.
+\newblock Learning transferable skills in action {RPGs} via directed skill
+  graphs and selective adaptation.
+\newblock \emph{arXiv preprint arXiv:2601.17923}, 2026.
+
+\bibitem[Pearce and Zhu(2022)]{pearce2022counter}
+Tim Pearce and Jun Zhu.
+\newblock Counter-strike deathmatch with large-scale behavioural cloning.
+\newblock In \emph{IEEE Conference on Games (CoG)}, 2022.
+
+\bibitem[Schrittwieser et~al.(2020)]{schrittwieser2020mastering}
+Julian Schrittwieser et~al.
+\newblock Mastering {Atari}, {Go}, chess and shogi by planning with a learned
+  model.
+\newblock \emph{Nature}, 588:\penalty0 604--609, 2020.
+
+\bibitem[Schuck(2023)]{schuck2023soulsgym}
+Martin Schuck.
+\newblock {SoulsGym}: A {Gymnasium} extension for {Souls} boss fights.
+\newblock \url{https://github.com/amacati/SoulsGym}, 2023.
+
+\bibitem[Schulman et~al.(2017)Schulman, Wolski, Dhariwal, Radford, and
+  Klimov]{schulman2017proximal}
+John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov.
+\newblock Proximal policy optimization algorithms.
+\newblock \emph{arXiv preprint arXiv:1707.06347}, 2017.
+
+\bibitem[Tsividis et~al.(2017)Tsividis, Pouncy, Xu, Tenenbaum, and
+  Gershman]{tsividis2017human}
+Pedro~A. Tsividis, Thomas Pouncy, Jacqueline~L. Xu, Joshua~B. Tenenbaum, and
+  Samuel~J. Gershman.
+\newblock Human learning in {Atari}.
+\newblock In \emph{AAAI Spring Symposium on Science of Intelligence:
+  Computational Principles of Natural and Artificial Intelligence}, 2017.
+
+\bibitem[Tsividis et~al.(2021)Tsividis, Loula, Burga, Foss, Campero, Pouncy,
+  Gershman, and Tenenbaum]{tsividis2021human}
+Pedro~A. Tsividis, Jo{\~a}o Loula, Jake Burga, Nathan Foss, Andres Campero,
+  Thomas Pouncy, Samuel~J. Gershman, and Joshua~B. Tenenbaum.
+\newblock Human-level reinforcement learning through theory-based modeling,
+  exploration, and planning.
+\newblock \emph{arXiv preprint arXiv:2107.12544}, 2021.
+
+\bibitem[Vinyals et~al.(2019)]{vinyals2019grandmaster}
+Oriol Vinyals et~al.
+\newblock Grandmaster level in {StarCraft II} using multi-agent reinforcement
+  learning.
+\newblock \emph{Nature}, 575:\penalty0 350--354, 2019.
+
+\bibitem[Wang et~al.(2023)]{wang2023voyager}
+Guanzhi Wang et~al.
+\newblock Voyager: An open-ended embodied agent with large language models.
+\newblock \emph{arXiv preprint arXiv:2305.16291}, 2023.
+
+\bibitem[Wang et~al.(2016)]{wang2016learning}
+Jane~X. Wang et~al.
+\newblock Learning to reinforcement learn.
+\newblock \emph{arXiv preprint arXiv:1611.05763}, 2016.
+
+\bibitem[Wong et~al.(2023)Wong, Grand, Lew, Goodman, Mansinghka, Andreas, and
+  Tenenbaum]{wong2023word}
+Lionel Wong, Gabriel Grand, Alexander~K. Lew, Noah~D. Goodman, Vikash~K.
+  Mansinghka, Jacob Andreas, and Joshua~B. Tenenbaum.
+\newblock From word models to world models: Translating from natural language
+  to the probabilistic language of thought.
+\newblock \emph{arXiv preprint arXiv:2306.12672}, 2023.
+
+\bibitem[Ying et~al.(2025)]{ying2025assessing}
+Lance Ying et~al.
+\newblock Assessing adaptive world models in machines with novel games.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2025.
+\newblock arXiv:2507.12821.
+
+\bibitem[Zintgraf et~al.(2020)]{zintgraf2020varibad}
+Luisa Zintgraf et~al.
+\newblock {VariBAD}: A very good method for {Bayes}-adaptive deep {RL} via
+  meta-learning.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2020.
+
+\end{thebibliography}
