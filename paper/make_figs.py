@@ -110,4 +110,21 @@ for off_, (m, c) in zip([-0.2, 0.2], [("instinct", C_A), ("hybrid", C_B)]):
 ax.axhline(0, color="k", lw=0.8); ax.set_xticks(range(len(FEATS))); ax.set_xticklabels([lab[k] for k in FEATS], fontsize=7)
 ax.set_ylabel("log(agent / human)"); ax.legend(fontsize=7); ax.set_title("Play statistics relative to Elden Ring footage (0 = human)")
 fig.savefig(f"{F}/human.pdf"); plt.close(fig)
+
+# Deaths: reader saturation (a) and rehearsal between deaths (b, when run)
+if os.path.exists(f"{R}/read_saturation.json"):
+    S = json.load(open(f"{R}/read_saturation.json")); have = all(os.path.exists(f"{R}/eval_reh_{k}.json") for k in ("rehearse", "generic"))
+    fig, ax = plt.subplots(1, 2 if have else 1, figsize=(6.6 if have else 3.4, 2.3)); ax = np.atleast_1d(ax)
+    for f, c in ((1, C_B), (2, C_A), (3, C_M)):
+        z = [x for x in S if x["fight"] == f]; xs = np.arange(30)
+        ax[0].plot(xs + 1, [np.mean([x["known"] for x in z if x["swing"] == k]) for k in xs], "-", color=c, lw=1.3, label=f"fight {f} ({100 * np.mean([x['known'] for x in z]):.1f}%)")
+    ax[0].set_xlabel("boss swing within the fight"); ax[0].set_ylabel("swings from moves already read"); ax[0].set_ylim(0, 1.03); ax[0].legend(fontsize=7, loc="lower right")
+    ax[0].set_title("(a) Reader saturation")
+    if have:
+        for k, lab, c, ls in (("final_b_instinct", "no update", C_G, "--"), ("reh_generic", "practice, random bosses", C_A, "-"), ("reh_rehearse", "rehearse imagined boss", C_B, "-")):
+            x = W(k); m = x.mean(0); se = x.std(0, ddof=1) / np.sqrt(len(x)); f = np.arange(1, 9)
+            ax[1].plot(f, m, ls, color=c, marker="o", ms=2.5, lw=1.3, label=lab); ax[1].fill_between(f, m - se, m + se, color=c, alpha=0.15, lw=0)
+        ax[1].set_xlabel("fight against the same boss"); ax[1].set_ylabel("win rate (instinct)"); ax[1].set_ylim(0, 1); ax[1].legend(fontsize=7, loc="lower right")
+        ax[1].set_title("(b) Policy learning between deaths")
+    fig.tight_layout(); fig.savefig(f"{F}/deaths.pdf"); plt.close(fig)
 print("figures written")

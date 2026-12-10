@@ -10,6 +10,9 @@ Rule-based & 0.77 & 0.73 & 0.65 & 0.71 & $-0.01$ [$-0.12$, $0.08$] \\
 LLM (Claude Sonnet 5.5) & 0.73 & 0.67 & 0.69 & 0.75 & $-0.01$ [$-0.11$, $0.10$] \\
 \bottomrule
 \end{tabular}}
-\newcommand{\FMwin}{[p]}\newcommand{\FMfa}{[p]}\newcommand{\FMfh}{[p]}\newcommand{\FMnever}{[p]}\newcommand{\FMmed}{[p]}
-\newcommand{\FMtest}{[p]}\newcommand{\FMcontrol}{[pending]}\newcommand{\FMdiscussion}{[pending]}
-\newcommand{\FMdiff}{[p]}\newcommand{\FMp}{[p]}\newcommand{\FMw}{[p]}
+\newcommand{\FMwin}{$0.57$ [$0.46$, $0.67$]}\newcommand{\FMfa}{$0.56$}\newcommand{\FMfh}{$0.63$}\newcommand{\FMnever}{17\%}\newcommand{\FMmed}{0}
+\newcommand{\FMtest}{paired difference $+0.07$ [$0.01$, $0.14$], permutation $p=0.035$, Wilcoxon $p=0.024$}\newcommand{\FMcontrol}{So training without the inputs recovers $+0.53$ of the $+0.60$ gain from Stage A: most of it is optimization. The remaining $+0.07$ comes from training \emph{with} the inputs, although the frozen policy ignores them at test time (\S\ref{sec:ablations}), so they appear to act as a learning aid. Caveat: Stage M stopped at $33.4$M steps; at matched steps it tracks Stage B (Fig.~\ref{fig:training}).}\newcommand{\FMdiscussion}{showed that training without it reaches $0.57$, so the inputs account for only $+0.07$ of the $+0.60$, and only through training.}
+\newcommand{\FMdiff}{$+0.073$ [$0.010$, $0.135$]}\newcommand{\FMp}{$0.035$}\newcommand{\FMw}{$0.024$}
+
+% rehearsal between deaths (scripts/souls_rehearsal_eval.py)
+\newcommand{\FMreh}{Neither helps: over fights 2--8, rehearsal wins $0.65$ against $0.64$ without updates (paired $+0.01$ [$-0.07$, $0.08$], $p=0.94$) and generic practice $0.67$ ($+0.03$ [$-0.04$, $0.10$], $p=0.54$); rehearsal minus generic is $-0.02$ ($p=0.54$; Fig.~\ref{fig:saturation}b). Each gap gives about ten imagined fights per boss ($0.7$M steps, one policy shared by all bosses).}\newcommand{\FMrehdisc}{nor did about seventy rehearsed fights per boss against the agent's own posterior, so a converged policy trained by slow gradient updates does not reproduce the few-shot policy change people show.}

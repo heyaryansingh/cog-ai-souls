@@ -2640,3 +2640,9 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
   none .65/.73/.69/.71, rule .77/.73/.65/.71, llm .73/.67/.69/.75. Fights 2-4 vs none: llm -0.007 [-0.11,0.10] p=1.0; rule -0.014 p=0.90. No help.
   Advice was specific and sensible (144/144 valid); knobs have little leverage over reflexes.
 - Planner sampling is unseeded: fight-1 hybrid ranged 0.65-0.77 across identical runs.
+
+## Dec 10 early: matched control, why no learning across deaths, rehearsal
+
+- Matched control final_m (Stage B recipe without READ_BAYES, 33.4M of 40M steps, job limit): instinct 0.565 [0.456, 0.669]. final_b - final_m = +0.073 [0.010, 0.135], permutation p = 0.035, Wilcoxon p = 0.024. Training explains +0.53 of the +0.60 Stage A->B gain.
+- Reader saturation (`scripts/souls_read_saturation.py`): the reader keeps its posterior across fights (keep_reader), but 88.9% of boss swings in fight 1, 99.8% in fight 2 and 100% in fight 3 come from moves already read. Nothing is left to infer after fight 1.
+- Rehearsal between deaths (`scripts/souls_rehearsal_eval.py`, stats `paper/reh_analysis.py`): after each fight, 15 PPO iterations (~0.7M steps, ~10 imagined fights per boss, lr 1e-4, one policy shared by the 48 bosses) on bosses sampled from the reader (read moves exact, unread from prior). Fights 2-8: no update 0.643; rehearse 0.649 (+0.006 [-0.065, 0.080], p = 0.94); generic random-boss practice 0.670 (+0.027 [-0.045, 0.101], p = 0.54); rehearse - generic -0.021 (p = 0.54). Null.
