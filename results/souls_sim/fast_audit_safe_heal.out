@@ -1,0 +1,46 @@
+fast {'win': 0.0, 'steps': 293.455, 'dealt': 8.409, 'taken': 3.273, 'dmg_taken': 121.471, 'bhp': 0.636} dmg/hit 37.1
+slow {'win': 0.196, 'steps': 566.081, 'dealt': 14.953, 'taken': 3.446, 'dmg_taken': 108.049, 'bhp': 0.389} dmg/hit 31.4
+{
+ "fast": {
+  "swings": 594,
+  "hit": 0.242,
+  "start_free": 0.47,
+  "hit|free": 0.161,
+  "start_attack": 0.173,
+  "hit|attack": 0.534,
+  "start_roll": 0.224,
+  "hit|roll": 0.113,
+  "start_heal": 0.0,
+  "hit|heal": 0.0,
+  "hits_no_roll": 0.389,
+  "hits_rolled_late": 0.611,
+  "hit_while": {
+   "free": 0.174,
+   "attack": 0.396,
+   "roll": 0.306,
+   "heal": 0.0,
+   "stunned": 0.125
+  }
+ },
+ "slow": {
+  "swings": 3592,
+  "hit": 0.142,
+  "start_free": 0.508,
+  "hit|free": 0.101,
+  "start_attack": 0.124,
+  "hit|attack": 0.297,
+  "start_roll": 0.26,
+  "hit|roll": 0.089,
+  "start_heal": 0.0,
+  "hit|heal": 0.0,
+  "hits_no_roll": 0.247,
+  "hits_rolled_late": 0.753,
+  "hit_while": {
+   "free": 0.21,
+   "attack": 0.237,
+   "roll": 0.439,
+   "heal": 0.0,
+   "stunned": 0.114
+  }
+ }
+}

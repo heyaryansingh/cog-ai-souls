@@ -51,6 +51,7 @@ class SoulsSim:
         import os; off = set(os.environ.get("V3_OFF", "counterhit,balance,longfight").split(",")) if s.v3 else set()   # counter-hits are opt-in (V3_OFF="" turns them on)   # ablations of single v3 rules
         s.F = {f: s.v3 and f not in off for f in ("lat", "stance", "arena", "face", "ai", "chase", "catch", "ph2", "anim", "clock", "stam", "press", "counter", "counterhit", "balance", "openings", "longfight", "poise")}
         s.lat = 2 if s.F["lat"] else 0          # v3: 0.2 s from deciding to the body moving (human reaction + input lag)
+        s.lat_exec = int(os.environ.get("LAT_EXEC", s.lat)) if s.lat else 0   # test-time only: true press-to-body delay in steps (0..lat); obs format unchanged
         if s.v3: s.tmax = max(s.tmax, int(300 * FPS))
         s.boss_seed, s.body_seed, s.ctrl_seed, s.body_name = boss_seed, body_seed, ctrl_seed, body
         s.ar = torch.arange(B, device=s.dev)
@@ -231,7 +232,11 @@ class SoulsSim:
         """action: LongTensor (B,) in [0, 54). Returns obs, reward, done, info (dict of tensors)."""
         s.pressed = action
         if s.lat:   # v3: the press reaches the body lat steps later
-            ex = s.aq[:, 0].clone(); s.aq = torch.cat([s.aq[:, 1:], action[:, None]], 1); action = ex
+            ex = s.aq[:, 0].clone(); s.aq = torch.cat([s.aq[:, 1:], action[:, None]], 1)
+            le = s.lat_exec
+            if le == s.lat: action = ex
+            else:   # test-time latency manipulation (0 <= le < lat): execute the press made le steps ago; the observation still shows the last lat presses
+                action = s.aq[:, s.lat - 1 - le].clone()
         a = s.cmap[s.ar, action]; d_i, btn = a // NB, a % NB
         s.last_act = action; s.st0 = s.p_state.clone(); s.pos0 = s.p_pos.clone()
         hp0, bhp0 = s.p_hp.clone(), s.b_hp.clone()

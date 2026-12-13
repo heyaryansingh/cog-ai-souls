@@ -1,0 +1,5 @@
+{"arm": "none", "fight": 1, "win": 0.562, "min": 0.4}
+{"arm": "none", "fight": 2, "win": 0.672, "min": 0.7}
+{"arm": "none", "fight": 3, "win": 0.646, "min": 1.0}
+{"arm": "none", "fight": 4, "win": 0.651, "min": 1.4}
+{"arm": "none", "per_fight": [0.562, 0.672, 0.646, 0.651], "mean": 0.633}

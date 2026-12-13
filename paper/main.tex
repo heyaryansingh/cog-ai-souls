@@ -55,7 +55,7 @@ Our agent takes its ingredients from the cognitive-science literature on predict
 \section{Related work}
 \label{sec:related}
 
-\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} compose five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness (Table~\ref{tab:related}). Our simulator trades visual realism for speed and an unlimited supply of held-out bosses.
+\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} compose five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness (Table~\ref{tab:related}).
 
 \paragraph{Human-like learning in games.} \citet{tsividis2017human} showed that people learn Atari games in minutes, and EMPA \citep{tsividis2021human} matched human sample efficiency by inferring a theory of each game and planning with it. SSUP \citep{allen2020rapid} explains rapid tool use as sample, simulate, update. \citet{ying2025assessing} argue for evaluating world-model induction on continually novel games, and \citet{colas2026language} model how language advice and experience combine in learning such games. We follow this line in using explicit inference plus simulation, but in a real-time adversarial setting where a reactive policy is unavoidable.
 
@@ -243,15 +243,15 @@ We remove or corrupt inputs of the frozen final policy at test time (instinct, 4
 \label{sec:control}
 Stage M repeats Stage B exactly but without the Bayesian inputs. It wins \FMwin{} as instinct on the 48 bosses $\times$ 8 fights, against $0.64$ for the final agent (\FMtest). \FMcontrol
 
-\paragraph{Why explicit timing works.} Fig.~\ref{fig:timing}a compares mean absolute error in predicting when the hit lands. After one sighting of a move, the posterior (equivalently the reader's countdown) is off by $1.4$ frames ($47$\,ms), inside the roll's invulnerability window. The network's own auxiliary estimate, trained by regression on the true time-to-hit, is off by about $8$ frames, and the population prior alone by $8.5$. One observation is worth more than everything the network has distilled about bosses in general, which is exactly what A2 implies and why removing $\tau^{\mathrm{R}}$ is catastrophic. Fig.~\ref{fig:prior}b (Appendix~\ref{app:alg}) shows the two regimes: a broad conditional expectation for an unread move, a sharp countdown for a read one.
+\paragraph{Why explicit timing works.} Fig.~\ref{fig:timing}a compares mean absolute error in predicting when the hit lands. After one sighting of a move, the posterior (equivalently the reader's countdown) is off by $1.4$ frames ($47$\,ms), inside the roll's invulnerability window. The network's own auxiliary estimate, trained by regression on the true time-to-hit, is off by about $8$ frames, and the population prior alone by $8.5$. One observation is worth more than everything the network has distilled about bosses in general, which is exactly what A2 implies and why removing $\tau^{\mathrm{R}}$ is catastrophic.
 
 \paragraph{Planning adds little once timing is explicit.} The hybrid adds $+0.07$ over instinct for the final agent ($p=0.16$) but $+0.19$ for Stage A ($p<10^{-4}$). Simulation compensates for a policy that cannot yet act on timing; once it can, the policy already takes most of what the planner would find. On an earlier rule set the planner was the main source of competence (Appendix~\ref{app:v2}).
 
 \subsection{Error analysis: which bosses beat the agent?}
 \label{sec:errors}
-We regress per-boss win rate (instinct, 8 fights) on ten properties of the boss program. Two survive Holm correction: mean wind-up (Spearman $\rho=0.67$, $p=2\times10^{-7}$) and minimum wind-up ($\rho=0.55$, $p=6\times10^{-5}$); reach is marginal ($\rho=-0.28$, $p=0.05$), and HP, combo length, delayed releases and walk speed are not related ($|\rho|<0.22$). In an L2-regularized logistic regression on standardized features, only mean wind-up has a CI excluding zero (coefficient $1.49$ [$0.88$, $2.44$]). Against the 11 bosses whose mean wind-up is under $0.8$\,s the agent wins $30\%$ of fights, against $74\%$ for the other 37 (Fig.~\ref{fig:ablations}b). The failure is not missing information, since the reader reads fast moves as well as slow ones. Our interpretation, which we have not tested directly, is latency: with one decision per 100\,ms and a roll that needs its invulnerability frames to line up with the strike, a short wind-up leaves little slack between a reliable read and the hit. Spacing out of range before fast moves would be the human-like remedy; the agent does not do it.
+We regress per-boss win rate (instinct, 8 fights) on ten properties of the boss program. Two survive Holm correction: mean wind-up (Spearman $\rho=0.67$, $p=2\times10^{-7}$) and minimum wind-up ($\rho=0.55$, $p=6\times10^{-5}$); reach is marginal ($\rho=-0.28$, $p=0.05$), and HP, combo length, delayed releases and walk speed are not related ($|\rho|<0.22$). In an L2-regularized logistic regression on standardized features, only mean wind-up has a CI excluding zero (coefficient $1.49$ [$0.88$, $2.44$]). Against the 11 bosses whose mean wind-up is under $0.8$\,s the agent wins $30\%$ of fights, against $74\%$ for the other 37 (Fig.~\ref{fig:ablations}b). The failure is not missing information (fast moves are read too) nor offense (the agent lands $14$ hits per minute on both kinds) but defense: it takes $5.5$ instead of $3.6$ hits per minute. A per-swing audit (Appendix~\ref{app:fast}) locates the extra hits. If the agent is free when a wind-up begins, the swing's wind-up does not change its chance of being hit ($0.10$ under $0.7$\,s, $0.09$ above), so reaction to a read swing is not the bottleneck; if it has just committed to an attack or heal, short wind-ups hit far more often (attack $0.57$ vs.\ $0.18$). Fast bosses have short wind-ups on $63\%$ of swings ($27\%$ for slow ones), so they punish commitment, about a third of the excess hits. The human fix, committing only in openings, is not in its repertoire: masking attacks outside boss recovery leaves it landing no hits.
 
-\paragraph{Learning across deaths.} With one fight per boss per fight index, win rate looked flat over 8 fights (slope $+0.006$, $p=0.50$). A higher-powered evaluation (48 bosses $\times$ 4 independent runs) reveals one-shot learning carried entirely by the reader: with its posterior kept, wins rise from $0.48$ in fight 1 to $0.62$--$0.70$ in fights 2--8, whereas a reader reset before every fight stays near $0.53$ (fights 2--8, kept minus reset: $+0.10$ [$0.07$, $0.14$], $p<10^{-4}$; Fig.~\ref{fig:saturation}b). The gain stops after the first death because the posterior is exhausted: under A2 one sighting pins a move, and $89\%$ of swings in fight 1 and $99.8\%$ in fight 2 are already read (Fig.~\ref{fig:saturation}a). Further gains need a change of policy, so between fights we fine-tune a per-boss strategy adapter (a logit bias indexed by boss and boss move, network frozen) by PPO on about ten practice fights per boss. \FMreh
+\paragraph{Learning across deaths.} An evaluation (48 bosses $\times$ 4 independent runs) reveals one-shot learning carried entirely by the reader: with its posterior kept, wins rise from $0.48$ in fight 1 to $0.62$--$0.70$ in fights 2--8, whereas a reader reset before every fight stays near $0.53$ (fights 2--8, kept minus reset: $+0.10$ [$0.07$, $0.14$], $p<10^{-4}$; Fig.~\ref{fig:saturation}b). The gain stops after the first death because the posterior is exhausted: under A2 one sighting pins a move, and $89\%$ of swings in fight 1 and $99.8\%$ in fight 2 are already read (Fig.~\ref{fig:saturation}a). Further gains need a change of policy, so between fights we fine-tune a per-boss strategy adapter (a logit bias indexed by boss and boss move, network frozen) by PPO on about ten practice fights per boss. \FMreh
 
 \begin{figure}[t]
 \centering
@@ -284,9 +284,9 @@ A language model cannot sit in the control loop: one call takes seconds, the loo
 
 \paragraph{Gap to human learning.} Inferring the boss is not the same as learning to fight it. Carrying beliefs across deaths gives the agent a human-like jump after its first death, but the belief converges within one fight while people keep improving after their beliefs about the timings have settled, which implies that what they learn later is largely a change of policy (spacing, when to commit). Policy change between deaths through a coach's knobs did nothing (\S\ref{sec:llm}); \FMrehdisc{} Its dodge timing is human; its style (over-rolling, rare punishes, no spacing against fast bosses) is not.
 
-\paragraph{Limitations.} (1) \emph{Exact likelihood}: Eq.~\ref{eq:post} and the reader exploit deterministic wind-ups (A2) and observed move identities (A3); real bosses vary and must be recognized from pixels. (2) \emph{Simulator only}: bosses are procedural and the arena is flat; commercial games need licensed copies and none was used. (3) \emph{One training seed} per stage: CIs cover bosses, not training runs. (4) \emph{Unseeded planner}: hybrid results move by several points between runs. (5) \emph{Coach scope}: the LLM sets four coarse knobs; richer interfaces, such as proposing boss hypotheses to the planner, were not tested. (6) \emph{Human data} come from Elden Ring footage, not from people playing \textsc{SoulsSim}.
+\paragraph{Limitations.} (1) \emph{Exact likelihood}: Eq.~\ref{eq:post} and the reader exploit deterministic wind-ups (A2) and observed move identities (A3); real bosses vary and must be recognized from pixels. (2) \emph{Simulator only}: bosses are procedural and the arena is flat; commercial games need licensed copies and none was used. (3) \emph{One training seed} per stage: CIs cover bosses, not training runs. (4) \emph{Unseeded planner}: hybrid results vary by a few points. (5) \emph{Coach scope}: the LLM sets four coarse knobs; richer interfaces, such as proposing boss hypotheses to the planner, were not tested. (6) \emph{Human data} come from Elden Ring footage, not from people playing \textsc{SoulsSim}.
 
-Next steps: fast, boss-specific policy learning between deaths; reading from perception with a noisy likelihood; and the reader on licensed games via SoulsGym-style interfaces \citep{schuck2023soulsgym,gezgin2026dsle}.
+Next: boss-specific policy learning between deaths, perception with a noisy likelihood, licensed games \citep{schuck2023soulsgym}.
 
 \section*{Statement on the use of AI}
 This project used AI systems in two roles. \textbf{As a research and writing assistant:} Claude Opus 5.5 (Anthropic), through Claude Code, wrote and debugged most of the simulator, agent, training and analysis code under the author's direction, ran the experiments, produced the figures, searched and summarized related work, and drafted the text of this paper and the presentation; the author set the research questions, reviewed the results and edited the final text, and is responsible for all claims. \textbf{As a component under study:} Claude Sonnet 5.5, called through the headless Claude Code CLI, is the LLM coach evaluated in \S\ref{sec:llm}. No AI system was used to generate data presented as human data; human reference statistics were measured from gameplay footage.
@@ -473,6 +473,36 @@ Slope per fight, hybrid (final) & $-0.015$ & $0.048$ & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Why fast bosses win: per-swing audit}\label{app:fast}
+Frozen final policy (instinct), 48 held-out bosses $\times$ 2 independent runs $\times$ 2 fights, $\delta=0.8$; 7,388 boss swings. For each swing we record what the player was doing when the wind-up began and whether the swing hit (\texttt{scripts/souls\_fast\_audit.py}). Fast bosses are the 11 whose mean wind-up is under $0.8$\,s.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+ & fast bosses & slow bosses \\
+\midrule
+win rate & $0.30$ & $0.71$ \\
+fight length (s) & $64$ & $93$ \\
+hits dealt / taken per minute & $14.0$ / $5.5$ & $14.0$ / $3.6$ \\
+swings with wind-up $<0.7$\,s & $63\%$ & $27\%$ \\
+P(hit) per swing & $0.20$ & $0.14$ \\
+\midrule
+ & wind-up $<0.7$\,s & wind-up $\ge0.7$\,s \\
+\midrule
+P(hit $\mid$ free at wind-up start) & $0.10$ & $0.09$ \\
+P(hit $\mid$ attacking at wind-up start) & $0.57$ & $0.18$ \\
+P(hit $\mid$ healing at wind-up start) & $0.48$ & $0.27$ \\
+P(hit $\mid$ rolling at wind-up start) & $0.07$ & $0.08$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Of the $1.9$ extra hits per minute on fast bosses, about $0.7$ come from swings that began while the agent was attacking or healing and about $0.7$ from swings that began while it was free (P(hit $\mid$ free) $0.13$ vs.\ $0.09$, which per-swing wind-up does not explain; combos and stagger chains are candidates).
+
+\paragraph{Latency cannot be removed at test time.} We also shortened the press-to-body delay of the frozen policy from its trained $0.2$\,s (\texttt{LAT\_EXEC}; observation format unchanged). Wins fall from $0.63$ to $0.13$ at $0.1$\,s and to $0.00$ at $0$\,s (48 bosses $\times$ 4 runs $\times$ 4 fights): the policy times its presses to its own delay, so latency is part of the learned skill and its role can only be tested by retraining.
+
+\paragraph{Commitment gate.} Masking attack buttons unless the boss is recovering, broken or more than 6\,m away leaves the agent with no hits landed in 192 fights: its offense is entirely outside openings, which is also what the human comparison shows (attacks per opening $0.06$--$0.12$ vs.\ $0.61$).
 
 \section{Evaluation details}
 \paragraph{Reproducibility.} Code, logs and checkpoints are at \url{https://github.com/heyaryansingh/cog-ai-souls} (branch \texttt{research}): final model \texttt{results/souls\_sim/final\_b.pt}; evaluation \texttt{scripts/souls\_reader\_eval.py -{}-rules v3 -{}-diff 0.8 -{}-n 48 -{}-fights 8 -{}-particles 4} with \texttt{READ\_OBS=1 READ\_BAYES=1 V3\_OFF=balance,longfight COUNTER\_X=2.0}; test-time ablations via \texttt{BAYES\_ABL}; coach \texttt{scripts/souls\_llm\_coach.py}; statistics \texttt{paper/analysis.py}; figures \texttt{paper/make\_figs.py}.
