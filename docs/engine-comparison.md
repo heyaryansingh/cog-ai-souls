@@ -2687,3 +2687,10 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
   The old 1-run eval (final_b fight 1 0.60 = fight 8 0.60) hid this by noise.
 - Adapter (per-boss logit bias, network frozen) on top, fights 2-8 vs no update: rehearse imagined boss +0.041 [0.010, 0.075] (p = 0.02); true boss +0.071 [0.041, 0.102] (p < 1e-3); oracle - rehearse +0.03 (p = 0.15).
 - Paper (sec. Learning across deaths, Fig. deaths) and deck slide 15 updated; paper/deaths_fig.py builds the figure.
+
+## Dec 13: why fast bosses win (scripts/souls_fast_audit.py, final_b instinct, 48 bosses x 2 runs x 2 fights)
+- Fast bosses (mean wind-up < 0.8 s, 11/48): win 0.30 vs 0.71; agent lands 14.0 hits/min on both, takes 5.5 vs 3.6 hits/min. 63% vs 27% of swings have wind-up < 0.7 s.
+- P(hit | free at wind-up start): 0.10 (short) vs 0.09 (long) -> reaction to a read swing is NOT the bottleneck. P(hit | attacking at start): 0.57 vs 0.18; healing 0.48 vs 0.27. Commitment explains ~1/3 of excess hits; more hits from free starts on fast bosses (0.13 vs 0.09) another ~1/3 (unexplained by per-swing wind-up).
+- Test-time latency (LAT_EXEC, obs unchanged): 0.2 s (trained) 0.633, 0.1 s 0.129, 0 s 0.000 -> the policy is calibrated to its own lag; latency can only be tested by retraining.
+- Commitment gate (attacks masked unless boss recovering/broken/>6 m): 0 hits dealt in 192 fights. Heal gate: slow 0.20, fast 0.00.
+- Paper updated (error analysis + Appendix "Why fast bosses win"). Training-seed replicate final_b2 (Stage B recipe, seed 122) started.
