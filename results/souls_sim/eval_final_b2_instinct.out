@@ -1,0 +1,9 @@
+{"mode": "instinct", "fight": 1, "win": 0.438, "seen_moves": 4.67, "combos": 4.69}
+{"mode": "instinct", "fight": 2, "win": 0.521, "seen_moves": 4.71, "combos": 5.0}
+{"mode": "instinct", "fight": 3, "win": 0.562, "seen_moves": 4.71, "combos": 5.21}
+{"mode": "instinct", "fight": 4, "win": 0.542, "seen_moves": 4.71, "combos": 5.52}
+{"mode": "instinct", "fight": 5, "win": 0.5, "seen_moves": 4.73, "combos": 5.71}
+{"mode": "instinct", "fight": 6, "win": 0.542, "seen_moves": 4.73, "combos": 5.88}
+{"mode": "instinct", "fight": 7, "win": 0.542, "seen_moves": 4.73, "combos": 5.96}
+{"mode": "instinct", "fight": 8, "win": 0.521, "seen_moves": 4.73, "combos": 6.12}
+{"mode": "instinct", "per_fight": [0.438, 0.521, 0.562, 0.542, 0.5, 0.542, 0.542, 0.521], "mean": 0.521}
