@@ -25,8 +25,7 @@
 \citation{hafner2025mastering}
 \citation{anthony2017thinking}
 \citation{hamrick2019analogues,battaglia2013simulation}
-\citation{pearce2022counter}
-\citation{vinyals2019grandmaster}
+\citation{pearce2022counter,vinyals2019grandmaster}
 \citation{wang2023voyager}
 \citation{wong2023word}
 \@writefile{toc}{\contentsline {paragraph}{Contributions.}{2}{section*.2}\protected@file@percent }
@@ -88,10 +87,10 @@
 \@writefile{toc}{\contentsline {paragraph}{Planning adds little once timing is explicit.}{7}{section*.18}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Error analysis: which bosses beat the agent?}{7}{subsection.5.3}\protected@file@percent }
 \newlabel{sec:errors}{{5.3}{7}{Error analysis: which bosses beat the agent?}{subsection.5.3}{}}
-\@writefile{toc}{\contentsline {paragraph}{Learning across deaths.}{7}{section*.19}\protected@file@percent }
 \citation{wong2023word,colas2026language}
 \@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces (a) Time-to-hit prediction error. (b) Outcome of each of about 2,000 boss swings across 48 bosses. An earlier dodge-focused agent (9 Dec) was hit by $89\%$ and rolled through $4\%$; the final agent rolls through $72$--$73\%$ and is hit by $17$--$18\%$ (the earlier agent's remaining $7\%$ was not split into blocked and out of reach).}}{8}{figure.caption.20}\protected@file@percent }
 \newlabel{fig:timing}{{4}{8}{(a) Time-to-hit prediction error. (b) Outcome of each of about 2,000 boss swings across 48 bosses. An earlier dodge-focused agent (9 Dec) was hit by $89\%$ and rolled through $4\%$; the final agent rolls through $72$--$73\%$ and is hit by $17$--$18\%$ (the earlier agent's remaining $7\%$ was not split into blocked and out of reach)}{figure.caption.20}{}}
+\@writefile{toc}{\contentsline {paragraph}{Learning across deaths.}{8}{section*.19}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.4}How human is the play?}{8}{subsection.5.4}\protected@file@percent }
 \newlabel{sec:human}{{5.4}{8}{How human is the play?}{subsection.5.4}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {6}An LLM coach between deaths}{8}{section.6}\protected@file@percent }
@@ -99,7 +98,6 @@
 \@writefile{toc}{\contentsline {paragraph}{Method.}{8}{section*.21}\protected@file@percent }
 \citation{lake2017building,gershman2015computational,griffiths2006optimal}
 \citation{duan2016rl2,zintgraf2020varibad,le2017inference}
-\citation{schuck2023soulsgym,gezgin2026dsle}
 \@writefile{toc}{\contentsline {paragraph}{Results.}{9}{section*.22}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {7}Discussion and limitations}{9}{section.7}\protected@file@percent }
 \newlabel{sec:discussion}{{7}{9}{Discussion and limitations}{section.7}{}}
@@ -189,6 +187,10 @@
 \newlabel{tab:coach}{{6}{16}{LLM coach experiment (hybrid agent, 48 unseen bosses). Fight 1 is uncoached in every arm; differences there are planner sampling noise. $\Delta _{2\text {--}4}$: mean win rate over fights 2--4 minus the \emph {none} arm, paired over bosses, with bootstrap 95\% CI}{table.caption.41}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Paired tests over the 48 bosses (per-boss win rate over 8 fights). Permutation: two-sided sign-flip test, 20{,}000 permutations. Slope: mean per-boss least-squares slope of win against fight index.}}{16}{table.caption.42}\protected@file@percent }
 \newlabel{tab:tests}{{7}{16}{Paired tests over the 48 bosses (per-boss win rate over 8 fights). Permutation: two-sided sign-flip test, 20{,}000 permutations. Slope: mean per-boss least-squares slope of win against fight index}{table.caption.42}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {F}Evaluation details}{16}{appendix.F}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Reproducibility.}{16}{section*.43}\protected@file@percent }
-\gdef \@abspage@last{16}
+\@writefile{toc}{\contentsline {section}{\numberline {F}Why fast bosses win: per-swing audit}{16}{appendix.F}\protected@file@percent }
+\newlabel{app:fast}{{F}{16}{Why fast bosses win: per-swing audit}{appendix.F}{}}
+\@writefile{toc}{\contentsline {paragraph}{Latency cannot be removed at test time.}{16}{section*.43}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Commitment gate.}{16}{section*.44}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {G}Evaluation details}{17}{appendix.G}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Reproducibility.}{17}{section*.45}\protected@file@percent }
+\gdef \@abspage@last{17}
