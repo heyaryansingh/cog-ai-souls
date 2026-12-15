@@ -1,4 +1,4 @@
-\begin{thebibliography}{32}
+\begin{thebibliography}{33}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -45,6 +45,13 @@ C{\'e}dric Colas et~al.
 \newblock In \emph{International Conference on Learning Representations
   (ICLR)}, 2026.
 \newblock arXiv:2509.00074.
+
+\bibitem[Daw et~al.(2005)Daw, Niv, and Dayan]{daw2005uncertainty}
+Nathaniel~D. Daw, Yael Niv, and Peter Dayan.
+\newblock Uncertainty-based competition between prefrontal and dorsolateral
+  striatal systems for behavioral control.
+\newblock \emph{Nature Neuroscience}, 8\penalty0 (12):\penalty0 1704--1711,
+  2005.
 
 \bibitem[Doucet et~al.(2001)Doucet, de~Freitas, and
   Gordon]{doucet2001sequential}

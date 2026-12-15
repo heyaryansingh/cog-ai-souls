@@ -2694,3 +2694,9 @@ Presentation deck: https://claude.ai/artifact/Kt9qYTVSXP7s8cyqSGfZMX . Paper dra
 - Test-time latency (LAT_EXEC, obs unchanged): 0.2 s (trained) 0.633, 0.1 s 0.129, 0 s 0.000 -> the policy is calibrated to its own lag; latency can only be tested by retraining.
 - Commitment gate (attacks masked unless boss recovering/broken/>6 m): 0 hits dealt in 192 fights. Heal gate: slow 0.20, fast 0.00.
 - Paper updated (error analysis + Appendix "Why fast bosses win"). Training-seed replicate final_b2 (Stage B recipe, seed 122) started.
+
+## Dec 15: reviewer checks before submission
+- Seed-2 learning across deaths (erep 4, seed 21): reader kept vs reset fights 2-8 +0.045 [0.015, 0.078] p=0.006 (seed 1 +0.104); pooled +0.075 p<1e-4. Kept f2-8 minus f1 pooled +0.11.
+- 1-run evals, fight 1 vs 2-8 pooled over seeds: instinct +0.07 (p=0.12), hybrid -0.07 (p=0.14). Planner gain pooled +0.081 (p=0.06); fights 1-3 +0.188 (p<1e-4), fights 4-8 +0.017 (p=0.76) (post-hoc split).
+- Equal-steps check (training curves, held-out win 28-33.4M): M 0.33, B 0.31, B' 0.24.
+- Two-seed means: hybrid 0.66 [0.57, 0.75], instinct 0.58 [0.48, 0.68]. Paper leads with these.

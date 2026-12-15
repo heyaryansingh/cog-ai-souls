@@ -1,52 +1,85 @@
-# Reading the Boss: code
+# Reading the Boss: SoulsSim
 
-A laptop-scale souls-like testbed (MiniSouls) and a Bayesian agent that learns bosses from a few deaths.
-The design docs are in `docs/`: `capabilities-and-results.md` (v4, the current plan), `architecture-and-training-plan.md`, `refined-design.md`, the original `proposal.md`, and one note per paper in `docs/paper-notes/`.
+**Final project (Cognitive AI, December 2026). The final work is on the `research` branch, which is this branch.**
 
-## Quick start
+An agent that explicitly infers each boss's move timing within a fight (a boss reader plus a Bayesian
+time-to-hit predictor) and gives that estimate to a small recurrent PPO policy and a sampling planner.
+It beats procedurally generated souls-like bosses it never saw in training.
+
+- **Paper (NeurIPS 2026 format):** [`paper/main.pdf`](paper/main.pdf). LaTeX source: `paper/main.tex`, `paper/results_macros.tex`, `paper/refs.bib`, `paper/figs/`.
+- **Final checkpoint:** [`results/souls_sim/final_b.pt`](results/souls_sim/final_b.pt) (Stage B, seed 121; all headline numbers).
+  Also: `final_b2.pt` (Stage B, second seed), `final_m.pt` (matched control, no Bayesian input), `final_a.pt` (Stage A).
+- **Video:** [`videos/sim_final_b_1002006.mp4`](videos/sim_final_b_1002006.mp4), the final agent beating an unseen boss (SoulsSim state replayed in Godot).
+- **Talk slides:** `paper/talk/SoulsSim_talk.pptx` (built by `paper/talk/make_deck.py`).
+- **Research log:** `docs/engine-comparison.md` (every run, in order; the SoulsSim work starts at "Dec 5").
+
+## Headline results (48 held-out bosses × 8 fights, difficulty 0.8)
+
+| Agent | Seed 1 (`final_b`) | Seed 2 (`final_b2`) | Mean |
+|---|---|---|---|
+| Policy + planner (hybrid) | 0.71 | 0.61 | 0.66 |
+| Policy alone (instinct) | 0.64 | 0.52 | 0.58 |
+| Matched control, no Bayesian input (instinct) | 0.57 | | |
+| Stage A (instinct) | 0.03 | | |
+
+Deleting the reader's countdown input drops wins to 0.005 (seed 1) and 0.00 (seed 2); deleting the Bayesian input changes nothing.
+
+## Setup
 
 ```bash
-pip install -r requirements.txt
-python -m pytest -q tests            # filter == brute-force enumeration (to 1e-9), filter tracks real fights
-python scripts/bench_env.py          # simulator speed
-python scripts/run_oracle.py         # M1: random / dodge-everything / oracle / prior-model planners
-python scripts/learning_gap.py       # how much boss-specific knowledge is worth at the current difficulty
+pip install torch numpy scipy matplotlib     # CPU is enough; Python 3.10+
+export PYTHONPATH=.
+# environment flags used by every final run (rules v3, reader + Bayesian inputs)
+export READ_OBS=1 READ_BAYES=1 V3_OFF=balance,longfight COUNTER_X=2.0
 ```
 
-## What is here (M0 + first half of M1, 25 Nov 2026)
+## Run
 
-| File | What it does |
+```bash
+# Evaluate the final agent: 48 unseen bosses x 8 fights (instinct = policy alone, hybrid = + planner)
+python scripts/souls_reader_eval.py --mode instinct --rules v3 --diff 0.8 --n 48 --fights 8 --ckpt results/souls_sim/final_b.pt --dump out.json
+python scripts/souls_reader_eval.py --mode hybrid   --rules v3 --diff 0.8 --n 48 --fights 8 --particles 4 --ckpt results/souls_sim/final_b.pt
+
+# Quick smoke test (about a minute)
+python scripts/souls_reader_eval.py --mode instinct --rules v3 --diff 0.8 --n 4 --fights 1 --ckpt results/souls_sim/final_b.pt
+
+# Test-time input ablations (BAYES_ABL = zero | readonly | prior | noise16 | reader_tta_zero | reader_zero | all_zero)
+BAYES_ABL=reader_tta_zero python scripts/souls_reader_eval.py --mode instinct --rules v3 --diff 0.8 --n 48 --fights 4 --ckpt results/souls_sim/final_b.pt
+
+# Learning across deaths: reader kept vs reset, 4 runs per boss; per-boss adapter between deaths
+python scripts/souls_rehearsal_eval.py --arm none --erep 4 --seed 21
+python scripts/souls_rehearsal_eval.py --arm none --erep 4 --seed 21 --reset_reader
+python scripts/souls_rehearsal_eval.py --arm rehearse --adapter --erep 4 --reps 4 --seed 21
+
+# Error analyses: per-swing audit of fast bosses; swing outcomes; reader saturation
+python scripts/souls_fast_audit.py
+python scripts/souls_swings.py results/souls_sim/final_b.pt instinct 48 0.8
+python scripts/souls_read_saturation.py
+
+# LLM coach between deaths (needs the `claude` CLI; --coach none | rule | llm)
+python scripts/souls_llm_coach.py --coach rule --n 48 --fights 4
+
+# Train Stage B from Stage A (about 2 h on 4 CPU threads); Stage A: same without --init and READ_BAYES
+python -m souls_sim.planner --rules v3 --wm 0 --aux 1 --threads 4 --style 0.03 --diff 0.7 --auto_diff 0.8 --auto_thr 0.25 \
+  --init results/souls_sim/final_a.pt --steps 40000000 --dodge_bc --open_bc 1.0 --punish 1.5 --seed 121 \
+  --out results/souls_sim/final_b.pt --log results/souls_sim/final_b.jsonl
+
+# Paper figures and PDF
+python paper/make_figs.py && python paper/deaths_fig.py
+cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
+```
+
+## Code map
+
+| Path | What it is |
 |---|---|
-| `rtb/primitives.py` | 9 move primitives (idle, slam, delayed slam, sweep, lunge, feint, jab, AoE, grab) and the 16-token cue vocabulary. The first `tell_ticks` of every wind-up show a generic "tell" cue, then the move's visual group. Slam and delayed slam look identical; lunge and feint look identical until the active window. |
-| `rtb/boss.py` | The boss generative program: an explicit-duration HSMM over moves, with log-normal wind-ups, distance-dependent transitions, and a phase-2 speed-up. Includes `theta_star` (the narrow true distribution), `sample_meta_theta` (the broad pretraining prior), `make_splits` (40 training bosses plus T1 to T4), `prior_mean_boss` and `generic_boss` (what partly informed agents believe). |
-| `rtb/env.py` | MiniSouls: a 1D lane at 20 ticks/s. The player has HP, stamina, 8 actions, i-frame dodges, blocking and heals; `Rules` are the player-body rules that T4 changes. The boss follows `Boss` exactly, so the model and the simulator cannot disagree. About 190k ticks/s on one core. |
-| `rtb/filter.py` | The exact forward filter over (move, stage, ticks elapsed, start phase), about 1k states. It returns the belief and the running log-evidence, which is the quantity the SMC slow mind will use to weight boss hypotheses. About 12k ticks/s with the filter. |
-| `rtb/policies.py` | Random, a dodge-everything heuristic, and `OraclePlanner`: model-predictive control that samples the boss state from the filter and imagines 30-tick futures. `model_boss=` makes it plan with a *believed* program instead of the true one. |
-| `rtb/run.py` | Runs one fight and returns the outcome, HP, ticks and an optional text log. |
-| `tests/test_filter.py` | Brute-force check: enumerate every latent path using the simulator's own representation, and compare it with the filter. They match to 1e-9 in posterior and log-evidence. |
+| `souls_sim/sim.py` | SoulsSim: batched PyTorch simulator (30 Hz physics, 10 Hz decisions, 54 actions, procedural bosses, rules v3) |
+| `souls_sim/reader.py` | Boss reader: per-move wind-up and hold statistics, the countdown to the hit |
+| `souls_sim/planner.py` | Policy network (MLP encoder, GRU, heads), PPO training loop, and `sim_search` (the sampling planner) |
+| `souls_sim/render.py` | Replays recorded fights in the Godot arena (`godot_arena2/`) for video |
+| `scripts/souls_*.py` | Evaluations and analyses used in the paper |
+| `paper/` | Paper source, figure scripts, statistics scripts, talk deck |
+| `results/souls_sim/` | Checkpoints (`*.pt`), training logs (`*.jsonl`), evaluation dumps (`eval_*.json`) |
 
-## Results so far
-
-At the default difficulty (between-boss timing spread 0.35, 6-tick tell, damage ×1.4, 4 i-frames, 2 heals), on 10 training bosses with 2 attempts each:
-
-| Agent | Win rate | Notes |
-|---|---|---|
-| Random | 0% | |
-| Dodge-everything heuristic | 0% | |
-| Planner with the **true** boss program (oracle) | **85%** | acting ceiling, M1 target is ≥ 90% |
-| Planner with the right moves but **typical** timings | 55% | |
-| Planner knowing only Θ (generic) | ~30% (8-boss run) | |
-
-**The gap between the oracle and the partly informed planners is the room a learner has.** At the first, easier settings every planner won 100%, including the generic one. So difficulty was raised until boss-specific knowledge mattered. This was the first real finding: the benchmark needs that gap to exist before any learning claim means anything.
-
-## Next steps
-
-1. **Finish M1.** Push the oracle to ≥ 90%: more rollouts, a 45-tick horizon, a smarter continuation that weighs stamina, and EMPA-style "watch before acting." Make Figure 1 (filter correctness against N) and Table 1 (deaths coded by the taxonomy).
-2. **M2, the slow mind.** Resample-move SMC over boss programs between attempts:
-   - FFBS segmentation with censoring at death;
-   - conjugate updates of wind-up medians (log-normal) and transition rows (Dirichlet);
-   - detach/attach split/merge with multiple-try proposals;
-   - a CRP over moves.
-
-   Go criterion: the true program is in the particle set by attempt 5 on T1.
-3. Start the PPO baseline training overnight (needs `gymnasium` + `stable-baselines3`; a Gym wrapper around `MiniSouls` is a small next file).
+Earlier stages of the project (1D MiniSouls in `rtb/`, Godot arenas, other engines) are kept for reference;
+their old README is `docs/README_minisouls_nov25.md`. No commercial game was run.
