@@ -1,3 +1,9 @@
+> **Final project (December 2026): the final code, paper and checkpoints are on the [`research` branch](https://github.com/heyaryansingh/cog-ai-souls/tree/research).**
+> Paper: [`paper/main.pdf`](https://github.com/heyaryansingh/cog-ai-souls/blob/research/paper/main.pdf) ·
+> final checkpoint: [`results/souls_sim/final_b.pt`](https://github.com/heyaryansingh/cog-ai-souls/blob/research/results/souls_sim/final_b.pt) ·
+> how to run: [README on `research`](https://github.com/heyaryansingh/cog-ai-souls/tree/research#readme).
+> This `main` branch holds only the first milestone (1D MiniSouls, Nov 25).
+
 # Reading the Boss: code
 
 A laptop-scale souls-like testbed (MiniSouls) and a Bayesian agent that learns bosses from a few deaths.
