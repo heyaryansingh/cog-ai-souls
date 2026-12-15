@@ -23,6 +23,9 @@ if os.path.exists(f"{R}/eval_final_c_instinct.json"):
     arms.insert(2, ("final_c_instinct", "+punish\ninstinct", C_C))
 if os.path.exists(f"{R}/eval_final_m_instinct.json"):
     arms.insert(3, ("final_m_instinct", "Matched,\nno Bayes", C_M))
+C_B2 = "#6E6E6E"
+if os.path.exists(f"{R}/eval_final_b2_instinct.json"):
+    arms.insert(2, ("final_b2_hybrid", "Seed 2\nhybrid", C_B2)); arms.insert(3, ("final_b2_instinct", "Seed 2\ninstinct", C_B2))
 
 # Fig 2: win rate with CIs + per-fight curves
 fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.4), gridspec_kw={"width_ratios": [1.25, 1]})
@@ -31,7 +34,7 @@ for j, (k, lab, c) in enumerate(arms):
     ax[0].bar(j, m, color=c, alpha=1.0 if "instinct" not in k else 0.55, width=0.7)
     ax[0].errorbar(j, m, yerr=[[m - lo], [hi - m]], color="k", capsize=3, lw=1)
     ax[0].text(j, hi + 0.03, f"{m:.2f}", ha="center", fontsize=8)
-ax[0].set_xticks(range(len(arms))); ax[0].set_xticklabels([a[1] for a in arms], fontsize=7)
+ax[0].set_xticks(range(len(arms))); ax[0].set_xticklabels([a[1].replace("\n", " ") for a in arms], fontsize=6, rotation=35, ha="right")
 ax[0].set_ylabel("Win rate (48 unseen bosses)"); ax[0].set_ylim(0, 1); ax[0].set_title("(a) Win rate, 95% bootstrap CI")
 curves = [("final_b_hybrid", "Final, hybrid", C_B, "-"), ("final_b_instinct", "Final, instinct", C_B, "--"),
           ("final_a_hybrid", "Stage A, hybrid", C_A, "-"), ("final_a_instinct", "Stage A, instinct", C_A, "--")]
@@ -46,14 +49,16 @@ fig.savefig(f"{F}/winrates.pdf"); plt.close(fig)
 # Fig 3: training curves
 fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.2))
 off = 0
-for name, c, lab in [("final_a", C_A, "Stage A (40M)"), ("final_b", C_B, "Stage B (+40M, + Bayesian input)")]:
-    L = [json.loads(l) for l in open(f"{R}/{name}.jsonl")]
-    s = np.array([d["steps"] for d in L]) / 1e6 + off; hw = np.array([d["heldout_win"] for d in L]); dm = np.array([d["heldout_dmg"] for d in L])
+for name, c, lab in [("final_a", C_A, "Stage A (40M)"), ("final_b", C_B, "Stage B (+40M, + Bayesian input)"), ("final_b2", C_B2, "Stage B$'$ (second seed)"), ("final_m", C_M, "Stage M (no Bayesian input)")]:
+    if not os.path.exists(f"{R}/{name}.jsonl"): continue
+    L = [json.loads(l) for l in open(f"{R}/{name}.jsonl") if l.startswith("{")]
+    if name == "final_a": off0 = None
+    s = np.array([d["steps"] for d in L]) / 1e6 + (0 if name == "final_a" else offA); hw = np.array([d["heldout_win"] for d in L]); dm = np.array([d["heldout_dmg"] for d in L])
     k = 5; sm = lambda v: np.convolve(v, np.ones(k) / k, mode="valid")
     ax[0].plot(s, hw, color=c, alpha=0.25, lw=0.7); ax[0].plot(s[k - 1:], sm(hw), color=c, label=lab)
     ax[1].plot(s, [d.get("diff", 0.7) for d in L], color=c)
-    off = s[-1]
-ax[0].set_xlabel("Environment steps (M)"); ax[0].set_ylabel("Held-out win rate\n(stochastic policy)"); ax[0].legend(fontsize=7); ax[0].set_title("(a) Learning curves")
+    if name == "final_a": offA = s[-1]
+ax[0].set_xlabel("Environment steps (M)"); ax[0].set_ylabel("Held-out win rate\n(stochastic policy)"); ax[0].legend(fontsize=6); ax[0].set_title("(a) Learning curves")
 ax[1].set_xlabel("Environment steps (M)"); ax[1].set_ylabel("Boss difficulty"); ax[1].set_title("(b) Automatic curriculum")
 fig.savefig(f"{F}/training.pdf"); plt.close(fig)
 

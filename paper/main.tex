@@ -55,7 +55,7 @@ Our agent takes its ingredients from the cognitive-science literature on predict
 \section{Related work}
 \label{sec:related}
 
-\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} compose five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness (Table~\ref{tab:related}).
+\paragraph{Agents for souls-like games.} SoulsGym \citep{schuck2023soulsgym} exposes Dark Souls III boss fights as a Gymnasium environment through memory reading and reports $45\%$ wins on one boss. DSLE \citep{gezgin2026dsle} wraps all 22 Dark Souls: Remastered bosses; PPO and DQN from pixels win at most $0.33\%$ on the easiest boss, an evolutionary method $43\%$, and a rule-based expert $63\%$. \citet{najar2026skills} composes five DQN skills on Dark Souls III and reach $44\%$, $52\%$ after selective fine-tuning on a new phase. All three train and test on the same boss and require a licensed game; none measures transfer to unseen bosses or human-likeness (Table~\ref{tab:related}).
 
 \paragraph{Human-like learning in games.} \citet{tsividis2017human} showed that people learn Atari games in minutes, and EMPA \citep{tsividis2021human} matched human sample efficiency by inferring a theory of each game and planning with it. SSUP \citep{allen2020rapid} explains rapid tool use as sample, simulate, update. \citet{ying2025assessing} argue for evaluating world-model induction on continually novel games, and \citet{colas2026language} model how language advice and experience combine in learning such games. We follow this line in using explicit inference plus simulation, but in a real-time adversarial setting where a reactive policy is unavoidable.
 
@@ -74,7 +74,7 @@ Our agent takes its ingredients from the cognitive-science literature on predict
 
 \paragraph{Player.} The action space has $|\mathcal{A}|=54$ actions: 9 lock-on-relative movement directions $\times$ \{none, roll, light attack, guard, heal, heavy attack\}. The player has HP, stamina (whose regeneration starts only after an action ends), poise, a limited number of heal flasks, and invulnerability frames during a roll.
 
-\paragraph{Bosses.} A boss is a set of $K\le 8$ moves drawn from primitives by a seeded generator. Each attack move $m$ has a wind-up of length $W_m$, an optional delayed release (hold) $H_m$, an active strike, and a recovery; moves chain into combos and lunges. Rules v3 add Elden-Ring-length openings after a move, posture, counter-hits ($\times 2$ damage on a player hit mid-attack) and a timeout. Difficulty $\delta\in[0,1]$ scales damage, speed and aggression.
+\paragraph{Bosses.} A boss is a set of $K=6$ moves, chained into 6 combos of 1--4 moves, drawn from primitives by a seeded generator. Each attack move $m$ has a wind-up of length $W_m$, an optional delayed release (hold) $H_m$, an active strike, and a recovery; moves chain into combos and lunges. Rules v3 add Elden-Ring-length openings after a move, posture, counter-hits ($\times 2$ damage on a player hit mid-attack) and a timeout. Difficulty $\delta\in[0,1]$ scales damage, speed and aggression.
 
 \paragraph{Reward.} $r_t = 20\,\Delta\mathrm{HP}^{\mathrm{boss}}_t/\mathrm{HP}^{\mathrm{boss}}_{\max} - 0.04\,\Delta\mathrm{HP}^{\mathrm{player}}_t + 10\cdot\mathbb{1}[\text{win}] - 6\cdot\mathbb{1}[\text{loss}] - 10\cdot\mathbb{1}[\text{timeout}]$, plus the shaping terms in \S\ref{sec:training}.
 
@@ -196,7 +196,7 @@ All results are on 48 held-out bosses $\times$ 8 fights at $\delta=0.8$, with gr
 
 \begin{table}[t]
 \centering\small
-\setlength{\tabcolsep}{4pt}\caption{Win rates on 48 unseen bosses (8 fights each). ``Never won'': share of bosses with no win in 8 fights. Stage A: 40M steps without the Bayesian inputs; Final (Stage B): Stage A $+$40M steps with them; Stage M: the matched control (Stage A $+$ 33.4M steps of the same recipe, no Bayesian inputs). Paired tests in Table~\ref{tab:tests}.}
+\setlength{\tabcolsep}{4pt}\caption{Win rates on 48 unseen bosses (8 fights each). ``Never won'': share of bosses with no win in 8 fights. Stage A: 40M steps without the Bayesian inputs; Final (Stage B): Stage A $+$40M steps with them; Stage B$'$: the same with another seed; Stage M: the matched control (Stage A $+$ 33.4M steps of the same recipe, no Bayesian inputs). Paired tests in Table~\ref{tab:tests}.}
 \label{tab:main}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
@@ -205,7 +205,10 @@ Model & Mode & Win [95\% CI] & Fight 1 & Fight 8 & Never won & \makecell{Median 
 \multirow{2}{*}{\makecell[l]{Final (Stage B)\\reader + Bayes}} & Hybrid & \textbf{0.71} [0.61, 0.81] & 0.73 & 0.65 & 8\% & 0 \\
  & Instinct & 0.64 [0.53, 0.74] & 0.60 & 0.60 & 15\% & 0 \\
 \addlinespace
-\makecell[l]{Final + punish\\shaping} & Instinct & 0.56 & 0.44 & 0.54 & -- & -- \\
+\multirow{2}{*}{\makecell[l]{Stage B$'$\\(second seed)}} & Hybrid & 0.61 [0.52, 0.70] & 0.71 & 0.50 & 8\% & 0 \\
+ & Instinct & 0.52 [0.41, 0.63] & 0.44 & 0.52 & 21\% & 1 \\
+\addlinespace
+\makecell[l]{Final + punish\\shaping} & Instinct & 0.55 & 0.44 & 0.54 & -- & -- \\
 \addlinespace
 \makecell[l]{Stage M (matched,\\reader only)} & Instinct & \FMwin & \FMfa & \FMfh & \FMnever & \FMmed \\
 \addlinespace
@@ -218,7 +221,7 @@ Model & Mode & Win [95\% CI] & Fight 1 & Fight 8 & Never won & \makecell{Median 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/winrates.pdf}
-\caption{(a) Win rate on 48 unseen bosses with bootstrap CIs. (b) Win rate by fight number against the same boss; shaded bands are $\pm1$ s.e. Training stage separates the curves; no agent improves across fights.}
+\caption{(a) Win rate on 48 unseen bosses with bootstrap CIs. (b) Win rate by fight number against the same boss; shaded bands are $\pm1$ s.e. Training stage separates the curves; with one run per boss these curves are too noisy to show the one-shot gain after the first death measured in \S\ref{sec:results} (Fig.~\ref{fig:saturation}).}
 \label{fig:winrates}
 \end{figure}
 
@@ -376,7 +379,7 @@ DreamerV3 \citep{hafner2025mastering} & Many & \xmark & \xmark & \cmark & \cmark
 \end{figure}
 
 \subsection*{Shaping toward punishing}
-A fine-tune with a stronger punish bonus ($3.0$) and a lower roll cost lowered instinct to $0.56$ ($p=0.09$) without increasing attacks per opening ($0.10$ vs.\ $0.12$); an automatic curriculum restarted from the final model collapsed held-out wins from $0.38$ to $0.12$.
+A fine-tune with a stronger punish bonus ($3.0$) and a lower roll cost lowered instinct to $0.55$ ($p=0.09$) without increasing attacks per opening ($0.10$ vs.\ $0.12$); an automatic curriculum restarted from the final model collapsed held-out wins from $0.38$ to $0.12$.
 
 \subsection*{Efficiency}
 \label{sec:efficiency}
@@ -390,7 +393,7 @@ Three design choices keep the agent cheap enough to train on a laptop-class CPU 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figs/training.pdf}
-\caption{(a) Held-out win rate during training (stochastic policy; light: raw, dark: 5-point moving average). Stage B starts from Stage A and adds the Bayesian inputs. (b) Difficulty under the automatic curriculum.}
+\caption{(a) Held-out win rate during training (stochastic policy; light: raw, dark: 5-point moving average). Stage B starts from Stage A and adds the Bayesian inputs; Stage B$'$ repeats it with another seed, and Stage M without the Bayesian inputs. (b) Difficulty under the automatic curriculum.}
 \label{fig:training}
 \end{figure}
 \begin{table}[H]
