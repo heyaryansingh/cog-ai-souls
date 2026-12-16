@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.10)  16 DEC 2026 01:36
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.10)  16 DEC 2026 01:37
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -993,92 +993,91 @@ File: figs/timing_swings.pdf Graphic file (type pdf)
 <use figs/timing_swings.pdf>
 Package pdftex.def Info: figs/timing_swings.pdf  used on input line 261.
 (pdftex.def)             Requested size: 397.48499pt x 151.36226pt.
- [8 <./figs/timing_swings.pdf>] (./main.bbl [9] [10])
-Underfull \hbox (badness 2285) in paragraph at lines 311--311
+ [8 <./figs/timing_swings.pdf>] [9] (./main.bbl [10])
+Underfull \hbox (badness 2285) in paragraph at lines 313--313
 []|\T1/ptm/m/n/9 (+20) Jazayeri and Shadlen [][][],
  []
 
-Package hyperref Info: bookmark level for unknown algorithm defaults to 0 on in
-put line 324.
 [11]
-<figs/prior.pdf, id=572, 431.22853pt x 179.1996pt>
+Package hyperref Info: bookmark level for unknown algorithm defaults to 0 on in
+put line 326.
+<figs/prior.pdf, id=574, 431.22853pt x 179.1996pt>
 File: figs/prior.pdf Graphic file (type pdf)
 <use figs/prior.pdf>
-Package pdftex.def Info: figs/prior.pdf  used on input line 360.
+Package pdftex.def Info: figs/prior.pdf  used on input line 362.
 (pdftex.def)             Requested size: 397.48499pt x 165.18007pt.
-<figs/deaths.pdf, id=577, 548.15942pt x 174.90092pt>
+
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [12]
+<figs/deaths.pdf, id=586, 548.15942pt x 174.90092pt>
 File: figs/deaths.pdf Graphic file (type pdf)
 <use figs/deaths.pdf>
-Package pdftex.def Info: figs/deaths.pdf  used on input line 369.
+Package pdftex.def Info: figs/deaths.pdf  used on input line 371.
 (pdftex.def)             Requested size: 397.48499pt x 126.82526pt.
-
-
-LaTeX Warning: `h' float specifier changed to `ht'.
-
-<figs/human.pdf, id=578, 417.51129pt x 156.96892pt>
+<figs/human.pdf, id=587, 417.51129pt x 156.96892pt>
 File: figs/human.pdf Graphic file (type pdf)
 <use figs/human.pdf>
-Package pdftex.def Info: figs/human.pdf  used on input line 376.
+Package pdftex.def Info: figs/human.pdf  used on input line 378.
 (pdftex.def)             Requested size: 317.9892pt x 119.55388pt.
 
-LaTeX Warning: `h' float specifier changed to `ht'.
+Underfull \vbox (badness 1968) has occurred while \output is active []
 
-[12 <./figs/prior.pdf>]
-<figs/training.pdf, id=675, 431.20308pt x 178.88593pt>
+ [13 <./figs/prior.pdf> <./figs/deaths.pdf> <./figs/human.pdf>]
+<figs/training.pdf, id=792, 431.20308pt x 178.88593pt>
 File: figs/training.pdf Graphic file (type pdf)
 <use figs/training.pdf>
-Package pdftex.def Info: figs/training.pdf  used on input line 395.
+Package pdftex.def Info: figs/training.pdf  used on input line 397.
 (pdftex.def)             Requested size: 397.48499pt x 164.90184pt.
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [13 <./figs/deaths.pdf> <./figs/human.pdf>]
-<figs/noise.pdf, id=793, 249.39297pt x 178.88593pt>
+<figs/noise.pdf, id=795, 249.39297pt x 178.88593pt>
 File: figs/noise.pdf Graphic file (type pdf)
 <use figs/noise.pdf>
-Package pdftex.def Info: figs/noise.pdf  used on input line 418.
+Package pdftex.def Info: figs/noise.pdf  used on input line 420.
 (pdftex.def)             Requested size: 190.79109pt x 136.84999pt.
-<figs/still_30.jpg, id=794, 642.4pt x 361.35pt>
+<figs/still_30.jpg, id=796, 642.4pt x 361.35pt>
 File: figs/still_30.jpg Graphic file (type jpg)
 <use figs/still_30.jpg>
-Package pdftex.def Info: figs/still_30.jpg  used on input line 424.
+Package pdftex.def Info: figs/still_30.jpg  used on input line 426.
 (pdftex.def)             Requested size: 194.76982pt x 109.55821pt.
-<figs/still_b40.jpg, id=795, 642.4pt x 361.35pt>
+<figs/still_b40.jpg, id=797, 642.4pt x 361.35pt>
 File: figs/still_b40.jpg Graphic file (type jpg)
 <use figs/still_b40.jpg>
-Package pdftex.def Info: figs/still_b40.jpg  used on input line 425.
+Package pdftex.def Info: figs/still_b40.jpg  used on input line 427.
 (pdftex.def)             Requested size: 194.76982pt x 109.55821pt.
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [14 <./figs/training.pdf> <./figs/noise.pdf>]
-Overfull \hbox (88.75145pt too wide) in paragraph at lines 467--486
+ [14 <./figs/training.pdf>]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [15 <./figs/noise.pdf> <./figs/still_30.jpg> <./figs/still_b40.jpg>]
+Overfull \hbox (88.75145pt too wide) in paragraph at lines 469--488
  [][] 
  []
 
 
-Underfull \vbox (badness 2635) has occurred while \output is active []
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [15 <./figs/still_30.jpg> <./figs/still_b40.jpg>]
-Underfull \hbox (badness 1360) in paragraph at lines 519--520
+ [16]
+Underfull \hbox (badness 1360) in paragraph at lines 521--522
 \T1/cmtt/m/n/10 cog-[]ai-[]souls$[][] \T1/ptm/m/n/10 (+20) (branch \T1/cmtt/m/n
 /10 research\T1/ptm/m/n/10 (+20) ): fi-nal model \T1/cmtt/m/n/10 results/souls_
 sim/final_b.pt\T1/ptm/m/n/10 (+20) ; eval-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 519--520
+Underfull \hbox (badness 10000) in paragraph at lines 521--522
 \T1/ptm/m/n/10 (+20) u-a-tion \T1/cmtt/m/n/10 scripts/souls_reader_eval.py --ru
 les v3 --diff 0.8 --n 48 --fights
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 519--520
+Underfull \hbox (badness 10000) in paragraph at lines 521--522
 \T1/cmtt/m/n/10 8 --particles 4 \T1/ptm/m/n/10 (+20) with \T1/cmtt/m/n/10 READ_
 OBS=1 READ_BAYES=1 V3_OFF=balance,longfight
  []
 
-[16] [17] (./main.aux)
+[17] (./main.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
@@ -1089,7 +1088,7 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 Here is how much of TeX's memory you used:
  27617 strings out of 476106
  502718 string characters out of 5793932
- 1948975 words of memory out of 5000000
+ 1947975 words of memory out of 5000000
  48678 multiletter control sequences out of 15000+600000
  627735 words of font info for 311 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
@@ -1114,10 +1113,10 @@ fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/share/texlive/texmf-dist/f
 onts/type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/
 times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmri8a.p
 fb></usr/share/texlive/texmf-dist/fonts/type1/urw/zapfding/uzdr.pfb>
-Output written on main.pdf (17 pages, 546672 bytes).
+Output written on main.pdf (17 pages, 548380 bytes).
 PDF statistics:
- 1094 PDF objects out of 1200 (max. 8388607)
- 563 compressed objects within 6 object streams
+ 1098 PDF objects out of 1200 (max. 8388607)
+ 567 compressed objects within 6 object streams
  136 named destinations out of 1000 (max. 500000)
  65279 words of extra memory for PDF output out of 74296 (max. 10000000)
 
