@@ -51,6 +51,8 @@ Our agent takes its ingredients from the cognitive-science literature on predict
 \item An evaluation on 48 unseen bosses with paired tests, test-time input ablations, a matched-training control, a second training seed, per-boss and per-swing error analyses, and a comparison with human play (\S\ref{sec:results}).
 \item An LLM coach that turns fight summaries into strategy between deaths, evaluated against a no-coach and a rule-based coach arm (\S\ref{sec:llm}).
 \end{enumerate}
+\noindent\textbf{Novelty.} Prior souls-like agents train and test on one boss in a commercial game; to our knowledge this is the first agent evaluated on \emph{unseen} souls-like bosses, the first to cast boss reading as Griffiths--Tenenbaum duration prediction inside a real-time controller, and the first to test, by ablating a trained policy's inputs, which parts of an explicit Bayesian computation the policy actually uses.
+
 \noindent\textbf{Findings in brief.} (i) The explicit within-fight timing posterior is necessary: without it the trained policy almost never wins. (ii) A second, redundant encoding of that posterior is ignored. (iii) Planning helps only while experience with a boss is thin. (iv) Beliefs transfer across deaths once and then saturate; further improvement would require changing the policy, which neither gradient updates nor an LLM coach achieved.
 
 \section{Related work}
