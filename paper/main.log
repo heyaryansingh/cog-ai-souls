@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.10)  16 DEC 2026 01:37
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.10)  16 DEC 2026 01:54
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -993,21 +993,20 @@ File: figs/timing_swings.pdf Graphic file (type pdf)
 <use figs/timing_swings.pdf>
 Package pdftex.def Info: figs/timing_swings.pdf  used on input line 261.
 (pdftex.def)             Requested size: 397.48499pt x 151.36226pt.
- [8 <./figs/timing_swings.pdf>] [9] (./main.bbl [10])
+ [8 <./figs/timing_swings.pdf>] [9] (./main.bbl [10] [11])
 Underfull \hbox (badness 2285) in paragraph at lines 315--315
 []|\T1/ptm/m/n/9 (+20) Jazayeri and Shadlen [][][],
  []
 
-[11]
 Package hyperref Info: bookmark level for unknown algorithm defaults to 0 on in
 put line 328.
-<figs/prior.pdf, id=573, 431.22853pt x 179.1996pt>
+<figs/prior.pdf, id=572, 431.22853pt x 179.1996pt>
 File: figs/prior.pdf Graphic file (type pdf)
 <use figs/prior.pdf>
 Package pdftex.def Info: figs/prior.pdf  used on input line 364.
 (pdftex.def)             Requested size: 397.48499pt x 165.18007pt.
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
+Underfull \vbox (badness 3428) has occurred while \output is active []
 
  [12]
 <figs/deaths.pdf, id=585, 548.15942pt x 174.90092pt>
@@ -1086,13 +1085,13 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 0E63AFDCF0B9C0C79DDDA7414659BA4B;4505.
  ) 
 Here is how much of TeX's memory you used:
- 27621 strings out of 476106
- 502752 string characters out of 5793932
+ 27622 strings out of 476106
+ 502763 string characters out of 5793932
  1947975 words of memory out of 5000000
  48678 multiletter control sequences out of 15000+600000
- 627968 words of font info for 314 fonts, out of 8000000 for 9000
+ 627994 words of font info for 315 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
- 84i,19n,87p,1445b,970s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,19n,87p,1545b,970s stack positions out of 10000i,1000n,20000p,200000b,200000s
  </root/.texlive2023/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1000.600pk></u
 sr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/sha
 re/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/tex
@@ -1113,7 +1112,7 @@ fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/share/texlive/texmf-dist/f
 onts/type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/
 times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmri8a.p
 fb></usr/share/texlive/texmf-dist/fonts/type1/urw/zapfding/uzdr.pfb>
-Output written on main.pdf (17 pages, 548274 bytes).
+Output written on main.pdf (17 pages, 548919 bytes).
 PDF statistics:
  1097 PDF objects out of 1200 (max. 8388607)
  566 compressed objects within 6 object streams
