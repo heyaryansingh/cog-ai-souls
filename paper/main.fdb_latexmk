@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex main"] 1797393554.78389 "main.aux" "main.bbl" "main" 1797393555.91706 0
+["bibtex main"] 1797393724.56366 "main.aux" "main.bbl" "main" 1797393742.60084 0
   "./refs.bib" 1797379057.77863 8968 51f4542948336503e5b58547fcba7f7b ""
   "/usr/share/texlive/texmf-dist/bibtex/bst/natbib/plainnat.bst" 1233624470 26816 ffe5423d2019860bad9f54bc402fac15 ""
-  "main.aux" 1797393555.70222 23555 a56af5dbb25b4a801ed0b56c29d07d3d "pdflatex"
+  "main.aux" 1797393742.41823 23924 f71d9144b84b2449700fec32e3a8e4c0 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1797393554.81428 "main.tex" "main.pdf" "main" 1797393555.91739 0
+["pdflatex"] 1797393741.50273 "main.tex" "main.pdf" "main" 1797393742.6011 0
   "/etc/texmf/web2c/texmf.cnf" 1796873954.04404 475 c0e671620eb5563b2130f56340a5fde8 ""
   "/root/.texlive2023/texmf-var/fonts/pk/ljfour/jknappen/ec/ectt1000.600pk" 1796874462.98618 20008 b620bb4b2f60e1550b0d562fc8570f2f ""
   "/usr/share/texlive/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
@@ -243,10 +243,10 @@
   "figs/timing_swings.pdf" 1797373370.37194 20163 d4d27fbfdf0f2ca9752677f88d8838cb ""
   "figs/training.pdf" 1797373368.60794 23832 34aa1069a1c11057e821077132932b37 ""
   "figs/winrates.pdf" 1797373368.39994 24816 976c58d123d45473437df639a5f63af9 ""
-  "main.aux" 1797393555.70222 23555 a56af5dbb25b4a801ed0b56c29d07d3d "pdflatex"
-  "main.bbl" 1797393554.80222 9250 093b8e92b5c4b912116aec93a93318a4 "bibtex main"
-  "main.out" 1797393555.70622 4505 0e63afdcf0b9c0c79ddda7414659ba4b "pdflatex"
-  "main.tex" 1797393549.9807 54682 9af78bf317d98e57962336e9327e24bb ""
+  "main.aux" 1797393742.41823 23924 f71d9144b84b2449700fec32e3a8e4c0 "pdflatex"
+  "main.bbl" 1797393724.58223 9250 093b8e92b5c4b912116aec93a93318a4 "bibtex main"
+  "main.out" 1797393742.41823 4505 0e63afdcf0b9c0c79ddda7414659ba4b "pdflatex"
+  "main.tex" 1797393741.39429 57444 abbc5e94af6f5dcad637a398e6689fa2 ""
   "neurips_2026.sty" 1796875214.87442 13704 f447d3302c8719cb27619a074c876b44 ""
   "results_macros.tex" 1797379083.98622 3482 1914881201e23d49afcdaefbccec1e30 ""
   (generated)

@@ -138,6 +138,18 @@ A Bayes-adaptive agent would act on the belief $p(b\mid o_{1:t})$, which is intr
 \end{enumerate}
 Under A2--A4 the posterior over a move's wind-up collapses after one complete observation, and the posterior over $\tau_t$ has the closed form derived in \S\ref{sec:bayes}. Everything the agent needs to know about $b$ for timing is therefore a small set of sufficient statistics per move, which the reader keeps.
 
+\paragraph{Generative model.} The Bayesian network has a boss node $b$ with children $(W_m,\bar H_m)_{m=1}^K$ (plus combo links and other parameters); the hidden state chain $s_t\to s_{t+1}$, driven by $a_t$ and $b$; and observations $o_t$ emitted from $s_t$. Let $i=1..n_m$ index the observed executions of move $m$, with observed wind-up $\tilde w_{m,i}$ and hold $\tilde h_{m,i}$. The joint distribution of one fight is
+\begin{equation}
+p(b,s_{0:T},o_{0:T},a_{0:T})=\underbrace{p(b)}_{\text{generator}}\,p(s_0)\prod_{t=0}^{T}O(o_t\mid s_t)\,\pi(a_t\mid o_{0:t})\,T_b(s_{t+1}\mid s_t,a_t),
+\label{eq:joint}
+\end{equation}
+where by A4 the timing part of the prior factorizes as $\prod_{m=1}^{K}p(W_m)\,p(\bar H_m)$, and the timing evidence enters through $\tilde w_{m,i}=W_m$ (A2) and $\tilde h_{m,i}=\bar H_m(1+\varepsilon_{m,i})$ with $\varepsilon_{m,i}\sim\mathcal{U}[-0.1,0.1]$. Since $m_t,g_t,e_t$ are observed (A3), the posterior over the timing part of $b$ factorizes over moves,
+\begin{equation}
+p\big(W_m,\bar H_m\mid o_{0:t}\big)\ \propto\ p(W_m)\,p(\bar H_m)\prod_{i=1}^{n_m}\mathbb{1}[\tilde w_{m,i}=W_m]\;\prod_{i}p(\tilde h_{m,i}\mid\bar H_m),
+\label{eq:moveposterior}
+\end{equation}
+so after one full wind-up $W_m$ is known exactly and $\bar H_m$ is bracketed by $[\max_i\tilde h_{m,i}/1.1,\ \min_i\tilde h_{m,i}/0.9]$. The reader stores exactly these sufficient statistics. The decision problem is single-agent: the boss is a fixed stochastic program (part of $T_b$), not a learning opponent. The state is $s_t$ as defined above, the action $a_t\in\mathcal{A}$ (54 discrete actions, \S\ref{sec:env}) and the policy's input is $x_t=[o_t,\phi_t,\hat\tau_t,\hat\sigma_t]$.
+
 \subsection{Boss reader}
 The reader maintains a per-fight record $\mathcal{R}_t$ for each move $m$: whether a completed wind-up has been observed, how often the move occurred, its observed wind-up $w_m$, and the shortest and longest observed holds $h^{\min}_m, h^{\max}_m$. A move is \emph{read} once a full wind-up has been seen. It contributes seven features $\phi_t$ for the current move: read flag, count, wind-up, $h^{\min}$, $h^{\max}$, elapsed time $e_t$ in the current segment, and the reader's countdown $\tau^{\mathrm{R}}_t=(w_m-e_t)_++h^{\min}_m$. Under A2 this countdown is the posterior estimate of the earliest release (Eq.~\ref{eq:post}); it is the single most important input to the policy (\S\ref{sec:ablations}). All features are zero for an unread move. In evaluation the record persists across the 8 fights against the same boss (A5).
 
@@ -174,7 +186,7 @@ The policy encodes $x_t$ with a two-layer MLP (width 256, SiLU), updates a GRU \
 - c_H\,\E_t[\mathcal{H}(\pi_\theta)] \\
 + \lambda_\tau\,\E_t[(\hat\tau^{\mathrm{aux}}_t-\tau_t)^2] + \lambda_s\,\mathrm{CE}_t,
 \end{multline}
-with $\rho_t=\pi_\theta(a_t|\ell_t)/\pi_{\theta_{\mathrm{old}}}(a_t|\ell_t)$ and generalized advantage estimates $A_t$. The instinct agent acts greedily, $a_t=\arg\max_a\pi_\theta(a\mid\ell_t)$.
+with $\rho_t=\pi_\theta(a_t|\ell_t)/\pi_{\theta_{\mathrm{old}}}(a_t|\ell_t)$ and generalized advantage estimates $A_t=\sum_{l\ge0}(\gamma\lambda)^l\delta_{t+l}$, $\delta_t=r_t+\gamma V(\ell_{t+1})-V(\ell_t)$ \citep{schulman2017proximal}. Each update collects a rollout of 64 steps from 1{,}024 parallel fights, then runs 3 epochs of Adam over 4 minibatches (learning rate $3\times10^{-4}$, gradient-norm clip $0.5$, $\gamma=0.995$, $\lambda=0.95$, $\epsilon=0.2$, $c_H=0.01$); the GRU is unrolled through each rollout from its stored initial state. The instinct agent acts greedily, $a_t=\arg\max_a\pi_\theta(a\mid\ell_t)$.
 
 \subsection{Sampling planner and metareasoning gate}
 \label{sec:planner}
@@ -291,6 +303,8 @@ A language model cannot sit in the control loop: one call takes seconds, the loo
 \paragraph{Gap to human learning.} Inferring the boss is not the same as learning to fight it. Carrying beliefs across deaths gives the agent a human-like jump after its first death, but the belief converges within one fight while people keep improving after their beliefs about the timings have settled, which implies that what they learn later is largely a change of policy (spacing, when to commit). Policy change between deaths through a coach's knobs did nothing (\S\ref{sec:llm}); \FMrehdisc{} Its dodge timing is human; its style (over-rolling, rare punishes, attacks outside openings) is not.
 
 \paragraph{Limitations.} (1) \emph{Exact likelihood}: Eq.~\ref{eq:post} and the reader exploit deterministic wind-ups (A2) and observed move identities (A3); real bosses vary and must be recognized from pixels. (2) \emph{Simulator only}: bosses are procedural and the arena is flat; commercial games need licensed copies and none was used. (3) \emph{Seeds}: Stage B was run twice, other stages once; seed spread is as large as several effects we report. (4) The planner is unseeded. (5) The coach sets only four coarse knobs. (6) Human data come from Elden Ring footage, not \textsc{SoulsSim} players.
+
+\paragraph{Future work.} Three steps follow from the error analysis. (i) Replace A2--A3 with stochastic wind-ups and moves recognized from pose, so that the posterior stays uncertain for several sightings and the Bayesian channel has work to do. (ii) Target the cause of the remaining losses, commitment against fast bosses, with a policy-level change between deaths (for example a learned commitment threshold or practice against bosses imagined from the posterior) rather than further belief updates. (iii) Run human players in \textsc{SoulsSim} itself, to compare deaths-to-first-win and style on identical bosses.
 
 
 
@@ -483,7 +497,8 @@ Hybrid vs.\ instinct (final) & $+0.070$ & $0.16$ & $0.12$ \\
 Hybrid vs.\ instinct (Stage B$'$) & $+0.091$ & $0.10$ & $0.08$ \\
 Hybrid vs.\ instinct, both seeds pooled & $+0.081$ & $0.06$ & $0.05$ \\
 \quad fights 1--3 / 4--8 (pooled) & $+0.188$ / $+0.017$ & $<10^{-4}$ / $0.76$ & -- \\
-Reader kept vs.\ reset, fights 2--8 (seed 1 / 2 / pooled; 4 runs) & $+0.104$ / $+0.045$ / $+0.075$ & $<10^{-4}$ / $0.006$ / $<10^{-4}$ & -- \\
+Reader kept vs.\ reset, fights 2--8: seed 1 & $+0.104$ & $<10^{-4}$ & -- \\
+\quad seed 2 / pooled (4 runs per boss) & $+0.045$ / $+0.075$ & $0.006$ / $<10^{-4}$ & -- \\
 Hybrid vs.\ instinct (Stage A) & $+0.190$ & $<10^{-4}$ & $1.6\times10^{-6}$ \\
 Final vs.\ punish fine-tune (instinct) & $+0.083$ & $0.09$ & $0.13$ \\
 Slope per fight, instinct (final) & $+0.006$ & $0.50$ & -- \\
